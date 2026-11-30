@@ -54,7 +54,16 @@ jobs:
           rm -rf "$HOME/Desktop/Ayaz Kovalamaca.app"
           cp -R "$APP" "$HOME/Desktop/Ayaz Kovalamaca.app"
           DST="$HOME/Desktop/Ayaz Kovalamaca.app/Contents/MacOS"
-          for d in "$UE"/Engine/Source/ThirdParty/Intel/TBB/Deploy/*/Mac/lib; do cp -n "$d"/*.dylib "$DST"/ 2>/dev/null || true; done
+          find out -maxdepth 5 | head -60 > ci/5_layout.log
+          for pass in 1 2 3 4; do
+            for f in "$DST"/*; do
+              otool -L "$f" 2>/dev/null | awk '/@rpath\//{print $1}' | sed 's#@rpath/##' | while read lib; do
+                [ -f "$DST/$lib" ] && continue
+                src=$(find "$UE/Engine" -name "$lib" -path "*Mac*" 2>/dev/null | head -1)
+                [ -n "$src" ] && cp "$src" "$DST/" && echo "added $lib" | tee -a ci/5_layout.log
+              done
+            done
+          done
           ls "$DST"
           codesign --force --deep -s - "$HOME/Desktop/Ayaz Kovalamaca.app" 2>&1 | tail -3 || true
       - name: Ekran goruntuleri
