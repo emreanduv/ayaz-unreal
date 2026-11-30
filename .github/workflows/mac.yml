@@ -53,6 +53,10 @@ jobs:
           echo "$APP"
           rm -rf "$HOME/Desktop/Ayaz Kovalamaca.app"
           cp -R "$APP" "$HOME/Desktop/Ayaz Kovalamaca.app"
+          DST="$HOME/Desktop/Ayaz Kovalamaca.app/Contents/MacOS"
+          for d in "$UE"/Engine/Source/ThirdParty/Intel/TBB/Deploy/*/Mac/lib; do cp -n "$d"/*.dylib "$DST"/ 2>/dev/null || true; done
+          ls "$DST"
+          codesign --force --deep -s - "$HOME/Desktop/Ayaz Kovalamaca.app" 2>&1 | tail -3 || true
       - name: Ekran goruntuleri
         run: |
           rm -rf "$SHOTS"; mkdir -p "$SHOTS"
