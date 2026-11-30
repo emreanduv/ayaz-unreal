@@ -22,7 +22,7 @@ jobs:
           clean: false
       - name: Ortam
         run: |
-          mkdir -p ci
+          rm -rf ci; mkdir -p ci
           { echo "== xcode"; xcodebuild -version; echo "== ue"; ls "$UE"; cat "$UE/Engine/Build/Build.version"; df -h ~ | tail -1; } 2>&1 | tee ci/0_env.log
       - name: Metal araci
         run: |
@@ -60,8 +60,8 @@ jobs:
               otool -L "$f" 2>/dev/null | awk '/@rpath\//{print $1}' | sed 's#@rpath/##' | while read lib; do
                 [ -f "$DST/$lib" ] && continue
                 src=$(find "$UE/Engine" -name "$lib" -path "*Mac*" 2>/dev/null | head -1)
-                [ -n "$src" ] && cp "$src" "$DST/" && echo "added $lib" | tee -a ci/5_layout.log
-              done
+                if [ -n "$src" ]; then cp "$src" "$DST/"; echo "added $lib" >> ci/5_layout.log; fi
+              done || true
             done
           done
           ls "$DST"
