@@ -46,7 +46,7 @@ jobs:
       - name: Paketle
         run: |
           set -o pipefail
-          "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/AyazUnreal.uproject" -platform=Mac -clientconfig=Development -build -cook -stage -pak -iostore -archive -archivedirectory="$PWD/out" -unattended -nop4 -utf8output -nocompileeditor 2>&1 | tee ci/3_package.log | grep -E "error|Error|BUILD SUCCESSFUL|AutomationTool exiting" | tail -80
+          "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/AyazUnreal.uproject" -platform=Mac -clientconfig=Development -build -cook -stage -package -pak -iostore -archive -archivedirectory="$PWD/out" -unattended -nop4 -utf8output -nocompileeditor 2>&1 | tee ci/3_package.log | grep -E "error|Error|BUILD SUCCESSFUL|AutomationTool exiting" | tail -80
       - name: Masaustune kur
         run: |
           APP=$(find out -maxdepth 3 -name "*.app" | head -1)
@@ -68,15 +68,17 @@ jobs:
           codesign --force --deep -s - "$HOME/Desktop/Ayaz Kovalamaca.app" 2>&1 | tail -3 || true
       - name: Ekran goruntuleri
         run: |
-          rm -rf "$SHOTS"; mkdir -p "$SHOTS"
+          rm -rf "$SHOTS"; mkdir -p "$SHOTS"; touch /tmp/ayaz_marker
           APP="$HOME/Desktop/Ayaz Kovalamaca.app"
           EXE=$(ls "$APP/Contents/MacOS/" | head -1)
-          ( "$APP/Contents/MacOS/$EXE" -windowed -ResX=1280 -ResY=720 -autoshot=$SHOTS -log > ci/4_run.log 2>&1 ) &
+          ( "$APP/Contents/MacOS/$EXE" -windowed -ResX=1280 -ResY=720 -autoshot=saved -log > ci/4_run.log 2>&1 ) &
           PID=$!
           for i in $(seq 1 120); do sleep 1; kill -0 $PID 2>/dev/null || break; done
           kill $PID 2>/dev/null || true
           pkill -f "Ayaz Kovalamaca.app" 2>/dev/null || true
-          mkdir -p ci/shots; cp "$SHOTS"/*.png ci/shots/ 2>/dev/null || true
+          mkdir -p ci/shots
+          find "$HOME/Library" "$HOME/Desktop/Ayaz Kovalamaca.app" -path "*AutoShots*" -name "*.png" -newer /tmp/ayaz_marker 2>/dev/null | while read f; do cp "$f" ci/shots/; done || true
+          find "$HOME/Library" -path "*AyazUnreal*" -name "AyazUnreal.log" -newer /tmp/ayaz_marker 2>/dev/null | head -1 | while read f; do grep -E "AYAZ|Error|Fatal" "$f" | head -60 > ci/6_gamelog.log; done || true
           ls ci/shots
       - name: CI ciktisini yayinla
         if: always()

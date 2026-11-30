@@ -326,6 +326,8 @@ void AAyazGameMode::BeginPlay()
 	MakeSnd(2, WindW, WindA);
 
 	bAuto = FParse::Value(FCommandLine::Get(), TEXT("autoshot="), ShotDir);
+	if (bAuto && (ShotDir == TEXT("saved") || ShotDir.IsEmpty())) ShotDir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AutoShots")));
+	if (bAuto) UE_LOG(LogTemp, Log, TEXT("AYAZ autoshot dir %s"), *ShotDir);
 	PlaceAtStart();
 	Phase = EAyazPhase::Lang;
 }
