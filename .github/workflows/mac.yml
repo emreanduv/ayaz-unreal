@@ -24,6 +24,12 @@ jobs:
         run: |
           mkdir -p ci
           { echo "== xcode"; xcodebuild -version; echo "== ue"; ls "$UE"; cat "$UE/Engine/Build/Build.version"; df -h ~ | tail -1; } 2>&1 | tee ci/0_env.log
+      - name: Metal araci
+        run: |
+          if xcrun metal -v >/dev/null 2>&1; then echo "metal ok"; else
+            xcodebuild -downloadComponent MetalToolchain 2>&1 | tail -20 | tee ci/0_metal.log
+            xcrun metal -v 2>&1 | tee -a ci/0_metal.log
+          fi
       - name: Editor modulu derle
         run: |
           set -o pipefail
