@@ -1,0 +1,70 @@
+name: mac
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mac
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 240
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.1.1.app/Contents/Developer
+      UE: /Users/Shared/Epic Games/UE_5.8
+      SHOTS: /tmp/ayazshots
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - name: Ortam
+        run: |
+          mkdir -p ci
+          { echo "== xcode"; xcodebuild -version; echo "== ue"; ls "$UE"; cat "$UE/Engine/Build/Build.version"; df -h ~ | tail -1; } 2>&1 | tee ci/0_env.log
+      - name: Editor modulu derle
+        run: |
+          set -o pipefail
+          "$UE/Engine/Build/BatchFiles/Mac/Build.sh" AyazUnrealEditor Mac Development -Project="$PWD/AyazUnreal.uproject" -WaitMutex 2>&1 | tee ci/1_editor.log | tail -40
+      - name: Materyalleri uret
+        run: |
+          set -o pipefail
+          rm -rf Content/Gen
+          "$UE/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor-Cmd" "$PWD/AyazUnreal.uproject" -run=pythonscript -script="$PWD/Tools/make_content.py" -unattended -nop4 -nosplash -NullRHI -stdout -FullStdOutLogOutput 2>&1 | tee ci/2_content.log | grep -E "AYAZ|Error|LogPython" | tail -40
+          ls -la Content/Gen | tee -a ci/2_content.log
+      - name: Paketle
+        run: |
+          set -o pipefail
+          "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/AyazUnreal.uproject" -platform=Mac -clientconfig=Development -build -cook -stage -pak -iostore -archive -archivedirectory="$PWD/out" -unattended -nop4 -utf8output -nocompileeditor 2>&1 | tee ci/3_package.log | grep -E "error|Error|BUILD SUCCESSFUL|AutomationTool exiting" | tail -80
+      - name: Masaustune kur
+        run: |
+          APP=$(find out -maxdepth 3 -name "*.app" | head -1)
+          echo "$APP"
+          rm -rf "$HOME/Desktop/Ayaz Kovalamaca.app"
+          cp -R "$APP" "$HOME/Desktop/Ayaz Kovalamaca.app"
+      - name: Ekran goruntuleri
+        run: |
+          rm -rf "$SHOTS"; mkdir -p "$SHOTS"
+          APP="$HOME/Desktop/Ayaz Kovalamaca.app"
+          EXE=$(ls "$APP/Contents/MacOS/" | head -1)
+          ( "$APP/Contents/MacOS/$EXE" -windowed -ResX=1280 -ResY=720 -autoshot=$SHOTS -log > ci/4_run.log 2>&1 ) &
+          PID=$!
+          for i in $(seq 1 120); do sleep 1; kill -0 $PID 2>/dev/null || break; done
+          kill $PID 2>/dev/null || true
+          pkill -f "Ayaz Kovalamaca.app" 2>/dev/null || true
+          mkdir -p ci/shots; cp "$SHOTS"/*.png ci/shots/ 2>/dev/null || true
+          ls ci/shots
+      - name: CI ciktisini yayinla
+        if: always()
+        run: |
+          [ -d ci ] || exit 0
+          cd ci
+          for f in *.log; do [ -f "$f" ] && tail -c 300000 "$f" > "$f.t" && mv "$f.t" "$f"; done
+          rm -rf .git
+          git init -q .
+          git checkout -q -b ci
+          git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "ci $GITHUB_RUN_NUMBER ${{ job.status }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci

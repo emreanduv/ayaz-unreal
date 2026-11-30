@@ -1,0 +1,123 @@
+#include "AyazGame.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/Font.h"
+
+void AAyazHUD::Txt(const FString& Str, float X, float Y, float Scale, FLinearColor C, bool bCenter, bool bBig)
+{
+	UFont* F = bBig ? GEngine->GetLargeFont() : GEngine->GetMediumFont();
+	float W = 0, H = 0;
+	GetTextSize(Str, W, H, F, Scale * S);
+	const float PX = bCenter ? X - W * 0.5f : X;
+	DrawText(Str, FLinearColor(0, 0, 0, C.A * 0.7f), PX + 2.f * S, Y + 2.f * S, F, Scale * S);
+	DrawText(Str, C, PX, Y, F, Scale * S);
+}
+
+void AAyazHUD::Btn(AAyazGameMode* GM, int32 Id, float X, float Y, float W, float H, const FString& Label, bool bSel, float Scale)
+{
+	const bool bHover = GM->Hover == Id;
+	const FLinearColor Fill = bSel ? FLinearColor(0.95f, 0.55f, 0.15f, 0.92f) : FLinearColor(0.02f, 0.025f, 0.035f, bHover ? 0.9f : 0.72f);
+	DrawRect(Fill, X, Y, W, H);
+	const FLinearColor Edge = bSel || bHover ? FLinearColor(1.f, 0.7f, 0.35f, 1.f) : FLinearColor(0.6f, 0.65f, 0.75f, 0.5f);
+	DrawRect(Edge, X, Y, W, 2.f * S);
+	DrawRect(Edge, X, Y + H - 2.f * S, W, 2.f * S);
+	DrawRect(Edge, X, Y, 2.f * S, H);
+	DrawRect(Edge, X + W - 2.f * S, Y, 2.f * S, H);
+	Txt(Label, X + W * 0.5f, Y + H * 0.5f - 16.f * Scale * S, Scale, bSel ? FLinearColor(0.05f, 0.03f, 0.02f) : FLinearColor(0.93f, 0.94f, 0.97f), true);
+	GM->BtnRects.Add(FBox2D(FVector2D(X, Y), FVector2D(X + W, Y + H)));
+	GM->BtnIds.Add(Id);
+}
+
+void AAyazHUD::DrawHUD()
+{
+	Super::DrawHUD();
+	AAyazGameMode* GM = Cast<AAyazGameMode>(GetWorld()->GetAuthGameMode());
+	if (!GM || !Canvas) return;
+	GM->BtnRects.Reset();
+	GM->BtnIds.Reset();
+	const float W = Canvas->ClipX, H = Canvas->ClipY;
+	S = H / 1080.f;
+	const FLinearColor White(0.93f, 0.94f, 0.97f), Amber(1.f, 0.62f, 0.22f), Dim(0.6f, 0.65f, 0.75f, 0.9f);
+	const FString Sig = TEXT("Bir Mr. Anduv! yapımıdır.");
+
+	auto Sign = [&]() { Txt(Sig, W * 0.5f, H - 60.f * S, 0.9f, Dim, true, false); };
+
+	if (GM->Phase == EAyazPhase::Lang)
+	{
+		DrawRect(FLinearColor(0.f, 0.f, 0.02f, 0.55f), 0, 0, W, H);
+		Txt(TEXT("AYAZ"), W * 0.5f, H * 0.2f, 4.2f, White, true);
+		Txt(TEXT("KÖPRÜ  ·  THE BRIDGE"), W * 0.5f, H * 0.2f + 135.f * S, 1.1f, Amber, true);
+		Txt(TEXT("Dil seçin  /  Choose your language"), W * 0.5f, H * 0.47f, 1.0f, White, true);
+		const float BW = 300.f * S, BH = 74.f * S, Y = H * 0.55f;
+		Btn(GM, 1, W * 0.5f - BW - 20.f * S, Y, BW, BH, TEXT("Türkçe"), false, 1.1f);
+		Btn(GM, 2, W * 0.5f + 20.f * S, Y, BW, BH, TEXT("English"), false, 1.1f);
+		Sign();
+		return;
+	}
+	if (GM->Phase == EAyazPhase::Menu)
+	{
+		DrawRect(FLinearColor(0.f, 0.f, 0.02f, 0.35f), 0, 0, W, H);
+		Txt(TEXT("AYAZ"), 90.f * S, 70.f * S, 3.0f, White);
+		Txt(GM->T(TEXT("Köprü"), TEXT("The Bridge")), 96.f * S, 175.f * S, 1.1f, Amber);
+		const float TW = 340.f * S, TH = 70.f * S, TY = 300.f * S;
+		Btn(GM, 10, 90.f * S, TY, TW, TH, GM->T(TEXT("Serbest Sürüş"), TEXT("Free Ride")), GM->Mode == 0, 1.0f);
+		Btn(GM, 11, 90.f * S + TW + 16.f * S, TY, TW, TH, GM->T(TEXT("Kovalamaca"), TEXT("The Chase")), GM->Mode == 1, 1.0f);
+		DrawRect(FLinearColor(0.01f, 0.012f, 0.02f, 0.75f), 90.f * S, TY + TH + 16.f * S, TW * 2.f + 16.f * S, 260.f * S);
+		const float CX = 120.f * S;
+		float CY = TY + TH + 40.f * S;
+		if (GM->Mode == 0)
+		{
+			Txt(GM->T(TEXT("Karlı gece, Galata Köprüsü."), TEXT("Snowy night on the Galata Bridge.")), CX, CY, 1.0f, White); CY += 50.f * S;
+			Txt(GM->T(TEXT("Eminönü'nden Kabataş'a sahil yolunda dilediğin gibi sür."), TEXT("Drive the coast road from Eminönü to Kabataş at your own pace.")), CX, CY, 0.75f, Dim); CY += 38.f * S;
+			Txt(GM->T(TEXT("Yol buz tutmuş: fren mesafesine dikkat."), TEXT("The road is icy: mind your braking distance.")), CX, CY, 0.75f, Dim);
+		}
+		else
+		{
+			Txt(GM->T(TEXT("Bölüm 1923 · Köprüden kaçış"), TEXT("Chapter 1923 · Escape over the bridge")), CX, CY, 1.0f, White); CY += 50.f * S;
+			Txt(GM->T(TEXT("Arkanda üç ekip aracı var. Kabataş'a kadar yakalanmadan ulaş."), TEXT("Three patrol cars on your tail. Reach Kabataş without being boxed in.")), CX, CY, 0.75f, Dim); CY += 38.f * S;
+			Txt(GM->T(TEXT("Yavaşladıkça takip barı dolar. Trafiği kalkan gibi kullan."), TEXT("Slow down and the pursuit bar fills. Use the traffic as cover.")), CX, CY, 0.75f, Dim); CY += 38.f * S;
+			if (GM->BestTime > 0.f) Txt(FString::Printf(TEXT("%s %.1f s"), *GM->T(TEXT("En iyi süre:"), TEXT("Best time:")), GM->BestTime), CX, CY, 0.75f, Amber);
+		}
+		Btn(GM, 20, 90.f * S, TY + TH + 296.f * S, 300.f * S, 74.f * S, GM->T(TEXT("BAŞLA"), TEXT("START")), true, 1.2f);
+		Txt(GM->T(TEXT("W/S gaz-fren   A/D direksiyon   Boşluk el freni   Esc menü"), TEXT("W/S throttle-brake   A/D steer   Space handbrake   Esc menu")), 90.f * S, H - 120.f * S, 0.7f, Dim, false, false);
+		Sign();
+		return;
+	}
+
+	// ---------------- in game / end
+	const float Kmh = FMath::Abs(GM->Fs) * 3.6f;
+	Txt(FString::Printf(TEXT("%d"), FMath::RoundToInt(Kmh)), W - 120.f * S, H - 190.f * S, 3.2f, White, true);
+	Txt(TEXT("km/h"), W - 120.f * S, H - 85.f * S, 0.8f, Dim, true);
+	const float Left = FMath::Max(0.f, GM->City->Len - 35.f - GM->PD);
+	Txt(FString::Printf(TEXT("Kabataş  %d m"), FMath::RoundToInt(Left)), 60.f * S, 50.f * S, 1.0f, White);
+	const float Prog = 1.f - Left / FMath::Max(1.f, GM->City->Len - 35.f - 12.f);
+	DrawRect(FLinearColor(1, 1, 1, 0.15f), 60.f * S, 100.f * S, 420.f * S, 6.f * S);
+	DrawRect(Amber, 60.f * S, 100.f * S, 420.f * S * FMath::Clamp(Prog, 0.f, 1.f), 6.f * S);
+	if (GM->Mode == 1)
+	{
+		Txt(GM->T(TEXT("TAKİP"), TEXT("PURSUIT")), 60.f * S, 130.f * S, 0.8f, Dim);
+		DrawRect(FLinearColor(1, 1, 1, 0.15f), 60.f * S, 170.f * S, 420.f * S, 14.f * S);
+		const FLinearColor HC = FMath::Lerp(FLinearColor(0.2f, 0.45f, 1.f), FLinearColor(1.f, 0.1f, 0.08f), GM->Heat);
+		DrawRect(HC, 60.f * S, 170.f * S, 420.f * S * GM->Heat, 14.f * S);
+		Txt(FString::Printf(TEXT("%.1f s"), GM->RunTime), 500.f * S, 160.f * S, 0.8f, Dim);
+	}
+	if (GM->Phase == EAyazPhase::Play && GM->Countdown > 0.f)
+	{
+		const int32 N = FMath::CeilToInt(GM->Countdown);
+		Txt(FString::Printf(TEXT("%d"), N), W * 0.5f, H * 0.3f, 5.f, Amber, true);
+	}
+	if (GM->Phase == EAyazPhase::End)
+	{
+		DrawRect(FLinearColor(0.f, 0.f, 0.02f, 0.5f), 0, 0, W, H);
+		FString Title, Sub;
+		if (GM->Result == 1) { Title = GM->T(TEXT("KURTULDUN"), TEXT("YOU GOT AWAY")); Sub = FString::Printf(TEXT("%s  %.1f s"), *GM->T(TEXT("Kabataş'a vardın."), TEXT("You made it to Kabataş.")), GM->RunTime); }
+		else if (GM->Result == 2) { Title = GM->T(TEXT("YAKALANDIN"), TEXT("BUSTED")); Sub = GM->T(TEXT("Ekip araçları seni sıkıştırdı."), TEXT("The patrol cars boxed you in.")); }
+		else { Title = TEXT("KABATAŞ"); Sub = GM->T(TEXT("Sahil yolunun sonu. Kar hâlâ yağıyor."), TEXT("End of the coast road. Still snowing.")); }
+		Txt(Title, W * 0.5f, H * 0.28f, 3.4f, GM->Result == 2 ? FLinearColor(1.f, 0.3f, 0.25f) : Amber, true);
+		Txt(Sub, W * 0.5f, H * 0.28f + 125.f * S, 1.0f, White, true);
+		const float BW = 300.f * S, BH = 72.f * S, Y = H * 0.55f;
+		Btn(GM, 30, W * 0.5f - BW - 20.f * S, Y, BW, BH, GM->T(TEXT("Tekrar"), TEXT("Retry")), true, 1.1f);
+		Btn(GM, 31, W * 0.5f + 20.f * S, Y, BW, BH, GM->T(TEXT("Menü"), TEXT("Menu")), false, 1.1f);
+		Sign();
+	}
+}
