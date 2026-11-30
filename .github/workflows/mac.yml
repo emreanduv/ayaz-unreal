@@ -32,7 +32,10 @@ jobs:
         run: |
           set -o pipefail
           rm -rf Content/Gen
-          "$UE/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor-Cmd" "$PWD/AyazUnreal.uproject" -run=pythonscript -script="$PWD/Tools/make_content.py" -unattended -nop4 -nosplash -NullRHI -stdout -FullStdOutLogOutput 2>&1 | tee ci/2_content.log | grep -E "AYAZ|Error|LogPython" | tail -40
+          ED="$UE/Engine/Binaries/Mac/UnrealEditor-Cmd"
+          [ -x "$ED" ] || ED="$UE/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+          echo "editor: $ED"
+          "$ED" "$PWD/AyazUnreal.uproject" -run=pythonscript -script="$PWD/Tools/make_content.py" -unattended -nop4 -nosplash -NullRHI -stdout -FullStdOutLogOutput 2>&1 | tee ci/2_content.log | grep -E "AYAZ|Error|LogPython" | tail -40
           ls -la Content/Gen | tee -a ci/2_content.log
       - name: Paketle
         run: |
