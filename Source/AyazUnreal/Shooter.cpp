@@ -188,16 +188,15 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 			Mi->SetScalarParameterValue(TEXT("Rough"), Rough);
 			return Mi;
 		};
-		const bool bSuit = bPlayer || InHP > 150.f;
-		UMaterialInterface* BodyM = TexMat(TEXT("T_Superhero_Male_Dark"), bSuit ? Suit : FLinearColor(0.9f, 0.85f, 0.8f), 0.55f);
+		UMaterialInterface* BodyM = TexMat(TEXT("T_Superhero_Male_Dark"), FLinearColor(0.9f, 0.85f, 0.8f), 0.55f);
 		for (int32 i = 0; i < M->GetNumMaterials(); ++i)
 		{
 			const FString N = i < M->GetMaterialSlotNames().Num() ? M->GetMaterialSlotNames()[i].ToString().ToLower() : FString();
 			M->SetMaterial(i, N.Contains(TEXT("eye")) ? C->Mat(FLinearColor(0.01f, 0.01f, 0.01f), 0, 0.2f, 0.f) : BodyM);
 		}
 		const bool bBoss = !bPlayer && InHP > 150.f;
-		const TCHAR* Outfit = (bPlayer || bBoss) ? TEXT("SK_Ranger") : TEXT("SK_Peasant");
-		const TCHAR* OutTex = (bPlayer || bBoss) ? TEXT("T_Ranger_BaseColor") : TEXT("T_Peasant_BaseColor");
+		const TCHAR* Outfit = TEXT("SK_Peasant");
+		const TCHAR* OutTex = TEXT("T_Peasant_BaseColor");
 		const FLinearColor HairC = bBoss ? FLinearColor(0.55f, 0.53f, 0.5f) : (bPlayer ? FLinearColor(0.22f, 0.15f, 0.1f) : FLinearColor(0.1f, 0.08f, 0.07f));
 		auto AddPart = [this, M](const TCHAR* Asset, UMaterialInterface* Mt)
 		{
@@ -212,7 +211,7 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 			for (int32 k = 0; k < P->GetNumMaterials(); ++k) P->SetMaterial(k, Mt);
 			Parts.Add(P);
 		};
-		if (!bSuit) AddPart(Outfit, TexMat(OutTex, Suit, 0.75f));
+		AddPart(Outfit, TexMat(OutTex, Suit, 0.75f));
 		UMaterialInterface* HairM = TexMat(TEXT("T_Hair_1_BaseColor"), HairC, 0.5f);
 		AddPart((bPlayer || bBoss) ? TEXT("SK_HairParted") : TEXT("SK_HairBuzzed"), HairM);
 		AddPart(TEXT("SK_Brows"), HairM);
@@ -370,7 +369,7 @@ void AAyazGameMode::StartShooter()
 	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	const FVector O = City->ArenaO * 100.f;
 	Hero = W->SpawnActor<AAyazFighter>(O + FVector(300.f, 0, 95.f), FRotator::ZeroRotator, SP);
-	Hero->Setup(this, true, FLinearColor(0.3f, 0.33f, 0.42f), FLinearColor(0.09f, 0.07f, 0.06f), 100.f);
+	Hero->Setup(this, true, FLinearColor(0.2f, 0.24f, 0.36f), FLinearColor(0.09f, 0.07f, 0.06f), 100.f);
 	Hero->Play(AIdle, true);
 	FRandomStream R(FPlatformTime::Cycles());
 	for (int32 i = 0; i < City->CoverSpots.Num(); ++i)
