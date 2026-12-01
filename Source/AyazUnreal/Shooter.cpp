@@ -388,7 +388,7 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 	if (Hand != NAME_None) GunRoot->AttachToComponent(M, FAttachmentTransformRules::SnapToTargetNotIncludingScale, Hand);
 	else GunRoot->AttachToComponent(GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
 	UMaterialInterface* Metal = GM->City->Mat(FLinearColor(0.05f, 0.05f, 0.055f), 0, 0.3f, 1.f);
-	auto Part = [this, GM, Metal](FVector L, FVector S)
+	auto Part = [this, GM, Metal](FVector L, FVector S) -> UStaticMeshComponent*
 	{
 		UStaticMeshComponent* P = NewObject<UStaticMeshComponent>(this);
 		P->SetStaticMesh(GM->City->Cube);
@@ -398,9 +398,14 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		P->AttachToComponent(GunRoot, FAttachmentTransformRules::KeepRelativeTransform);
 		P->SetRelativeLocation(L);
 		P->SetRelativeScale3D(S);
+		return P;
 	};
-	Part(FVector(6, 0, 3), FVector(0.2f, 0.035f, 0.06f));
-	Part(FVector(0, 0, -3), FVector(0.05f, 0.03f, 0.1f));
+	PistolParts.Add(Part(FVector(6, 0, 3), FVector(0.2f, 0.035f, 0.06f)));
+	PistolParts.Add(Part(FVector(0, 0, -3), FVector(0.05f, 0.03f, 0.1f)));
+	ShotgunParts.Add(Part(FVector(25, 0, 4), FVector(0.7f, 0.035f, 0.045f)));
+	ShotgunParts.Add(Part(FVector(-8, 0, 1), FVector(0.3f, 0.05f, 0.09f)));
+	ShotgunParts.Add(Part(FVector(12, 0, 0), FVector(0.22f, 0.05f, 0.05f)));
+	SetShotgun(false);
 	Flash = NewObject<UPointLightComponent>(this);
 	Flash->SetMobility(EComponentMobility::Movable);
 	Flash->RegisterComponent();
@@ -430,6 +435,12 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		Cam->AttachToComponent(Arm, FAttachmentTransformRules::KeepRelativeTransform, USpringArmComponent::SocketName);
 		Cam->SetFieldOfView(78.f);
 	}
+}
+
+void AAyazFighter::SetShotgun(bool bOn)
+{
+	for (UStaticMeshComponent* C : PistolParts) if (C) C->SetVisibility(!bOn);
+	for (UStaticMeshComponent* C : ShotgunParts) if (C) C->SetVisibility(bOn);
 }
 
 void AAyazFighter::Play(UAnimSequence* A, bool bLoop, float Rate)
@@ -528,7 +539,24 @@ void AAyazGameMode::StartShooter()
 	Hero->Setup(this, true, FLinearColor(0.2f, 0.24f, 0.36f), FLinearColor(0.09f, 0.07f, 0.06f), 100.f);
 	Hero->Play(AIdle, true);
 	Stage = 0; bReinforced = false; StageMsgT = 0.f; TeaMsgT = 0.f;
-	Ammo = 12; ReloadT = 0.f; KillCamT = 0.f;
+	Ammo = 12; ReloadT = 0.f; KillCamT = 0.f; Shells = 0;
+	if (!ShotgunPickup)
+	{
+		ShotgunPickup = NewObject<UStaticMeshComponent>(City);
+		ShotgunPickup->SetupAttachment(City->Root);
+		UStaticMesh* SG = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Chars/SM_Shotgun.SM_Shotgun"));
+		ShotgunPickup->SetStaticMesh(SG ? SG : City->Cube);
+		ShotgunPickup->SetMaterial(0, City->Mat(FLinearColor(0.3f, 0.22f, 0.15f), 0, 0.4f, 0.5f));
+		ShotgunPickup->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		ShotgunPickup->RegisterComponent();
+		if (SG)
+		{
+			const float Ln = SG->GetBounds().BoxExtent.GetMax() * 2.f;
+			ShotgunPickup->SetWorldScale3D(FVector(Ln > 1.f ? 90.f / Ln : 1.f));
+		}
+		else ShotgunPickup->SetWorldScale3D(FVector(0.9f, 0.08f, 0.08f));
+	}
+	ShotgunPickup->SetVisibility(false);
 	City->ClearFx();
 	City->SetGate(0, false);
 	City->SetGate(1, false);
@@ -689,7 +717,48 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 		ReloadT -= RDt;
 		if (ReloadT <= 0.f) { Ammo = 12; if (FxW) FxW->Hit = 1.f; }
 	}
-	if (Tg && ReloadT <= 0.f && Hero->FireCd <= 0.f && FMath::Abs(FMath::FindDeltaAngleDegrees(Hero->GetActorRotation().Yaw, WantYaw)) < 25.f)
+	if (ShotgunPickup && ShotgunPickup->IsVisible())
+	{
+		ShotgunPickup->AddWorldRotation(FRotator(0, 120.f * RDt, 0));
+		if (FVector::Dist2D(ShotgunPickup->GetComponentLocation(), Hero->GetActorLocation()) < 140.f)
+		{
+			ShotgunPickup->SetVisibility(false);
+			Shells = 8;
+			ReloadT = 0.f;
+			Hero->SetShotgun(true);
+			if (FxW) FxW->Hit = 1.f;
+		}
+	}
+	const float Range = Shells > 0 ? 1600.f : 4200.f;
+	if (Tg && Shells > 0 && FVector::Dist(Tg->GetActorLocation(), Hero->GetActorLocation()) > Range) Tg = nullptr;
+	if (Tg && Shells > 0 && Hero->FireCd <= 0.f && FMath::Abs(FMath::FindDeltaAngleDegrees(Hero->GetActorRotation().Yaw, WantYaw)) < 25.f)
+	{
+		// pompalı: one heavy blast, pellets spray
+		Hero->Fire();
+		if (GunW) GunW->Hit = 1.f;
+		if (FxW) FxW->Hit = 0.5f;
+		Hero->FireCd = 0.75f;
+		Shake = FMath::Max(Shake, 0.35f);
+		for (int32 k = 0; k < 5; ++k)
+			Impact(Hero->Muzzle(), Tg->Chest() + FVector(Rn.FRandRange(-120, 120), Rn.FRandRange(-120, 120), Rn.FRandRange(-60, 80)));
+		const float D = FVector::Dist(Tg->GetActorLocation(), Hero->GetActorLocation());
+		Tg->HP -= D < 700.f ? 110.f : 60.f;
+		Tg->HitT = 0.45f;
+		City->Burst(Tg->Chest(), (Hero->GetActorLocation() - Tg->GetActorLocation()).GetSafeNormal(), 1);
+		if (Tg->HP <= 0.f)
+		{
+			Tg->bDead = true;
+			Tg->Play(ADeath ? ADeath : AIdle, false);
+			Tg->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Tg->LaunchCharacter((Tg->GetActorLocation() - Hero->GetActorLocation()).GetSafeNormal2D() * 500.f + FVector(0, 0, 200.f), true, true);
+			--FoesLeft;
+			SlowOn = FMath::Min(1.f, SlowOn + 0.2f);
+			if (Tg->MaxHP > 150.f) KillCamT = 2.6f;
+		}
+		else if (AHit) { Tg->Cur = nullptr; Tg->Play(AHit, false, 1.1f); }
+		if (--Shells <= 0) Hero->SetShotgun(false);
+	}
+	else if (Tg && Shells <= 0 && ReloadT <= 0.f && Hero->FireCd <= 0.f && FMath::Abs(FMath::FindDeltaAngleDegrees(Hero->GetActorRotation().Yaw, WantYaw)) < 25.f)
 	{
 		Hero->Fire();
 		if (GunW) GunW->Hit = 1.f;
@@ -712,6 +781,12 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 				--FoesLeft;
 				SlowOn = FMath::Min(1.f, SlowOn + 0.2f);
 				if (Tg->MaxHP > 150.f) KillCamT = 2.6f;
+				if (bReinforced && Stage == 2 && ShotgunPickup && !ShotgunPickup->IsVisible() && Shells == 0)
+				{
+					ShotgunPickup->SetWorldLocation(Tg->GetActorLocation() - FVector(0, 0, 80.f));
+					ShotgunPickup->SetVisibility(true);
+					StageMsgT = 2.f;
+				}
 			}
 		}
 		else Impact(Hero->Muzzle(), Tg->Chest() + FVector(Rn.FRandRange(-80, 80), Rn.FRandRange(-80, 80), Rn.FRandRange(-40, 60)));

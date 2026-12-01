@@ -3,6 +3,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
 #include "Engine/Texture2D.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
 
 void AAyazHUD::Txt(const FString& Str, float X, float Y, float Scale, FLinearColor C, bool bCenter, bool bBig)
@@ -138,7 +139,9 @@ void AAyazHUD::DrawHUD()
 			DrawRect(FLinearColor(1, 1, 1, 0.15f), 60.f * S, 80.f * S * TB, 420.f * S, 14.f * S);
 			DrawRect(FLinearColor(0.85f, 0.2f, 0.15f), 60.f * S, 80.f * S * TB, 420.f * S * FMath::Clamp(GM->Hero->HP / 100.f, 0.f, 1.f), 14.f * S);
 			Txt(GM->T(TEXT("AĞIR ÇEKİM"), TEXT("BULLET TIME")), 60.f * S, 110.f * S * TB, 0.75f, Dim);
-			const FString AmmoS = GM->ReloadT > 0.f ? GM->T(TEXT("ŞARJÖR DEĞİŞİYOR"), TEXT("RELOADING")) : FString::Printf(TEXT("%s %d / 12"), *GM->T(TEXT("Mermi"), TEXT("Ammo")), GM->Ammo);
+			const FString AmmoS = GM->Shells > 0 ? FString::Printf(TEXT("%s  %d"), *GM->T(TEXT("POMPALI"), TEXT("SHOTGUN")), GM->Shells)
+				: (GM->ReloadT > 0.f ? GM->T(TEXT("ŞARJÖR DEĞİŞİYOR"), TEXT("RELOADING")) : FString::Printf(TEXT("%s %d / 12"), *GM->T(TEXT("Mermi"), TEXT("Ammo")), GM->Ammo));
+			if (GM->ShotgunPickup && GM->ShotgunPickup->IsVisible()) Txt(GM->T(TEXT("Yerde pompalı var!"), TEXT("A shotgun on the floor!")), W * 0.5f, H * 0.3f, 1.0f, Amber, true);
 			Txt(AmmoS, 60.f * S, 180.f * S * TB, 0.8f, GM->ReloadT > 0.f ? FLinearColor(1.f, 0.4f, 0.3f) : White);
 			DrawRect(FLinearColor(1, 1, 1, 0.15f), 60.f * S, 150.f * S * TB, 420.f * S, 10.f * S);
 			DrawRect(GM->bSlow ? FLinearColor(1.f, 0.85f, 0.4f) : Amber, 60.f * S, 150.f * S * TB, 420.f * S * GM->SlowOn, 10.f * S);

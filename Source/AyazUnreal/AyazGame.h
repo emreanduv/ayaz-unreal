@@ -174,6 +174,9 @@ public:
 	float RunT = 0.f;
 	FVector LastPos = FVector::ZeroVector;
 	UPROPERTY() TArray<USkeletalMeshComponent*> Parts;
+	UPROPERTY() TArray<UStaticMeshComponent*> PistolParts;
+	UPROPERTY() TArray<UStaticMeshComponent*> ShotgunParts;
+	void SetShotgun(bool bOn);
 };
 
 // ---------------------------------------------------------------- game
@@ -226,6 +229,8 @@ public:
 	UPROPERTY() UAudioComponent* MusicA;
 	UAnimSequence* AReload = nullptr;
 	int32 Ammo = 12;
+	int32 Shells = 0;      // > 0 while carrying the shotgun
+	UPROPERTY() UStaticMeshComponent* ShotgunPickup;
 	float ReloadT = 0.f, KillCamT = 0.f;
 	int32 ComicSet = 0, ComicIdx = 0;
 	float ComicT = 0.f;
