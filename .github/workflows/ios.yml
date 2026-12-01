@@ -2,7 +2,7 @@ name: ios
 on:
   push:
     branches: [main]
-    paths-ignore: ['store/TETIK-MAC', '**.md']
+    paths-ignore: ['store/TETIK-MAC', '**.md', 'Tools/testflight_internal.py', '.github/workflows/testflight.yml']
   workflow_dispatch:
 permissions:
   contents: write
