@@ -437,9 +437,9 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 	auto Clear = [W, &Q](const FVector& A, const FVector& B) { return !W->LineTraceTestByChannel(A, B, ECC_Visibility, Q); };
 
 	APlayerController* PC = W->GetFirstPlayerController();
-	for (AAyazFighter* F : Foes) if (F) { F->FlashT -= RDt; if (F->Flash) F->Flash->SetIntensity(F->FlashT > 0.f ? 3000.f : 0.f); }
+	for (AAyazFighter* F : Foes) if (F) { F->FlashT -= RDt; if (F->Flash) F->Flash->SetIntensity(F->FlashT > 0.f ? 1500.f : 0.f); }
 	Hero->FlashT -= RDt;
-	if (Hero->Flash) Hero->Flash->SetIntensity(Hero->FlashT > 0.f ? 1400.f : 0.f);
+	if (Hero->Flash) Hero->Flash->SetIntensity(Hero->FlashT > 0.f ? 450.f : 0.f);
 
 	if (Hero->bDead) return;
 
