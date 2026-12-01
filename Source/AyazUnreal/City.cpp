@@ -262,9 +262,10 @@ void ACity::BuildAll()
 	UExponentialHeightFogComponent* Fog = NewObject<UExponentialHeightFogComponent>(this);
 	Fog->SetupAttachment(Root);
 	Fog->RegisterComponent();
-	Fog->SetFogDensity(0.035f);
+	const bool bMobile = PLATFORM_IOS || PLATFORM_ANDROID;
+	Fog->SetFogDensity(bMobile ? 0.009f : 0.035f);
 	Fog->SetFogHeightFalloff(0.12f);
-	Fog->SetFogInscatteringColor(FLinearColor(0.05f, 0.07f, 0.11f));
+	Fog->SetFogInscatteringColor(bMobile ? FLinearColor(0.012f, 0.016f, 0.03f) : FLinearColor(0.05f, 0.07f, 0.11f));
 	Fog->SetStartDistance(600.f);
 	Fog->SetVolumetricFog(true);
 	Fog->SetVolumetricFogScatteringDistribution(0.55f);
@@ -277,7 +278,7 @@ void ACity::BuildAll()
 	S.bOverride_AutoExposureMethod = true; S.AutoExposureMethod = EAutoExposureMethod::AEM_Histogram;
 	S.bOverride_AutoExposureMinBrightness = true; S.AutoExposureMinBrightness = -3.f;
 	S.bOverride_AutoExposureMaxBrightness = true; S.AutoExposureMaxBrightness = 1.5f;
-	S.bOverride_AutoExposureBias = true; S.AutoExposureBias = 0.3f;
+	S.bOverride_AutoExposureBias = true; S.AutoExposureBias = bMobile ? -0.8f : 0.3f;
 	S.bOverride_BloomIntensity = true; S.BloomIntensity = 1.1f;
 	S.bOverride_VignetteIntensity = true; S.VignetteIntensity = 0.6f;
 	S.bOverride_FilmGrainIntensity = true; S.FilmGrainIntensity = 0.22f;
@@ -449,7 +450,7 @@ void ACity::BuildAll()
 	// ---- falling snow
 	SnowISM = NewObject<UInstancedStaticMeshComponent>(this);
 	SnowISM->SetStaticMesh(Sph);
-	SnowISM->SetMaterial(0, Mat(FLinearColor(0.85f, 0.9f, 1.f), 1, 0.5f, 1.6f));
+	SnowISM->SetMaterial(0, Mat(FLinearColor(0.85f, 0.9f, 1.f), 1, 0.5f, (PLATFORM_IOS || PLATFORM_ANDROID) ? 8.f : 1.6f));
 	SnowISM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	SnowISM->SetCastShadow(false);
 	SnowISM->SetupAttachment(Root);
