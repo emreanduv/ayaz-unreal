@@ -188,7 +188,8 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 			Mi->SetScalarParameterValue(TEXT("Rough"), Rough);
 			return Mi;
 		};
-		UMaterialInterface* BodyM = TexMat(TEXT("T_Superhero_Male_Dark"), FLinearColor(0.9f, 0.85f, 0.8f), 0.6f);
+		const bool bSuit = bPlayer || InHP > 150.f;
+		UMaterialInterface* BodyM = TexMat(TEXT("T_Superhero_Male_Dark"), bSuit ? Suit : FLinearColor(0.9f, 0.85f, 0.8f), 0.55f);
 		for (int32 i = 0; i < M->GetNumMaterials(); ++i)
 		{
 			const FString N = i < M->GetMaterialSlotNames().Num() ? M->GetMaterialSlotNames()[i].ToString().ToLower() : FString();
@@ -211,7 +212,7 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 			for (int32 k = 0; k < P->GetNumMaterials(); ++k) P->SetMaterial(k, Mt);
 			Parts.Add(P);
 		};
-		AddPart(Outfit, TexMat(OutTex, Suit, 0.75f));
+		if (!bSuit) AddPart(Outfit, TexMat(OutTex, Suit, 0.75f));
 		UMaterialInterface* HairM = TexMat(TEXT("T_Hair_1_BaseColor"), HairC, 0.5f);
 		AddPart((bPlayer || bBoss) ? TEXT("SK_HairParted") : TEXT("SK_HairBuzzed"), HairM);
 		AddPart(TEXT("SK_Brows"), HairM);
@@ -369,7 +370,7 @@ void AAyazGameMode::StartShooter()
 	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	const FVector O = City->ArenaO * 100.f;
 	Hero = W->SpawnActor<AAyazFighter>(O + FVector(300.f, 0, 95.f), FRotator::ZeroRotator, SP);
-	Hero->Setup(this, true, FLinearColor(0.42f, 0.42f, 0.48f), FLinearColor(0.09f, 0.07f, 0.06f), 100.f);
+	Hero->Setup(this, true, FLinearColor(0.3f, 0.33f, 0.42f), FLinearColor(0.09f, 0.07f, 0.06f), 100.f);
 	Hero->Play(AIdle, true);
 	FRandomStream R(FPlatformTime::Cycles());
 	for (int32 i = 0; i < City->CoverSpots.Num(); ++i)
@@ -377,8 +378,8 @@ void AAyazGameMode::StartShooter()
 		const bool bBoss = i == City->CoverSpots.Num() - 1;
 		const FVector S = City->CoverSpots[i];
 		AAyazFighter* F = W->SpawnActor<AAyazFighter>(O + S * 100.f + FVector(0, 0, 95.f), FRotator(0, 180.f, 0), SP);
-		static const FLinearColor Tints[] = { {0.55f, 0.5f, 0.45f}, {0.38f, 0.4f, 0.45f}, {0.5f, 0.36f, 0.28f}, {0.32f, 0.32f, 0.3f} };
-		F->Setup(this, false, bBoss ? FLinearColor(0.62f, 0.42f, 0.3f) : Tints[i % 4], FLinearColor(0.15f, 0.14f, 0.13f), bBoss ? 260.f : 100.f);
+		static const FLinearColor Tints[] = { {0.32f, 0.3f, 0.28f}, {0.24f, 0.26f, 0.3f}, {0.34f, 0.26f, 0.2f}, {0.22f, 0.22f, 0.21f} };
+		F->Setup(this, false, bBoss ? FLinearColor(0.5f, 0.34f, 0.24f) : Tints[i % 4], FLinearColor(0.15f, 0.14f, 0.13f), bBoss ? 260.f : 100.f);
 		F->Spot = S;
 		F->StateT = R.FRandRange(0.f, 2.f);
 		F->Play(ACrouch ? ACrouch : AIdle, true);
