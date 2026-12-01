@@ -625,8 +625,9 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			Par(Sph, FVector(2.22f, s * 0.6f, 0.74f), FVector(0.22f, 0.2f, 0.2f), FRotator::ZeroRotator, Far);    // yuvarlak far
 			Par(Sph, FVector(-2.27f, s * 0.62f, 0.8f), FVector(0.12f, 0.18f, 0.12f), FRotator::ZeroRotator, Stop);
 		}
-		Par(Sph, FVector(-0.2f, 0, 1.12f), FVector(2.4f, 1.5f, 0.75f), FRotator::ZeroRotator, Cam);   // cam kubbe
-		Par(Sph, FVector(-0.25f, 0, 1.2f), FVector(1.9f, 1.42f, 0.62f), FRotator::ZeroRotator, Bo);    // tavan
+		Par(Cube, FVector(-0.2f, 0, 1.1f), FVector(2.1f, 1.48f, 0.46f), FRotator::ZeroRotator, Cam);   // camlar
+		Par(Sph, FVector(-0.25f, 0, 1.33f), FVector(2.0f, 1.46f, 0.22f), FRotator::ZeroRotator, Bo);    // yuvarlak tavan
+		for (int32 s = -1; s <= 1; s += 2) Par(Cube, FVector(0.82f, s * 0.72f, 1.1f), FVector(0.1f, 0.06f, 0.46f), FRotator(0, 0, 0), Bo);
 		Par(Cube, FVector(2.3f, 0, 0.48f), FVector(0.14f, 1.8f, 0.16f), FRotator::ZeroRotator, Krom);
 		Par(Cube, FVector(-2.33f, 0, 0.5f), FVector(0.14f, 1.8f, 0.16f), FRotator::ZeroRotator, Krom);
 		Par(Cube, FVector(2.26f, 0, 0.66f), FVector(0.06f, 0.8f, 0.2f), FRotator::ZeroRotator, Krom);   // ızgara
@@ -837,6 +838,7 @@ static void KameraTak(ATurArac* A)
 void ATurOyun::BeginPlay()
 {
 	Super::BeginPlay();
+	if (GEngine) GEngine->bEnableOnScreenDebugMessages = false;
 	UWorld* Wd = GetWorld();
 	G = Wd->SpawnActor<ACity>(FVector::ZeroVector, FRotator::ZeroRotator);
 	G->LoadBase();
@@ -1515,7 +1517,7 @@ void ATurHUD::DrawHUD()
 	if (!O || !Canvas || !O->H) return;
 	O->DugmeR.Reset(); O->DugmeId.Reset();
 	const float W = Canvas->ClipX, Hh = Canvas->ClipY;
-	S = Hh / 1080.f; TB = O->bDokunmatik ? 1.6f : 1.f;
+	S = Hh / 1080.f; TB = O->bDokunmatik ? 2.2f : 1.7f;
 	const FLinearColor Beyaz(1.f, 1.f, 1.f), Lacivert(0.06f, 0.1f, 0.2f), Kirmizi(0.85f, 0.12f, 0.1f), Sari(1.f, 0.82f, 0.2f);
 	const FString Imza = TEXT("Bir Mr. Anduv! yapımıdır.");
 	auto Baslik = [&]()
