@@ -95,6 +95,80 @@ try:
     mel.recompile_material(m)
     eal.save_asset(m.get_path_name(), only_if_is_dirty=False)
     unreal.log('AYAZ atlas material ok')
+
+    # environment textures (Poly Haven CC0) + comic panels
+    for sub, names in [('Env', ['T_brick', 'T_concrete', 'T_wood', 'T_container', 'T_plaster']), ('Comic', ['C_yard', 'C_crate', 'C_door', 'C_rustem', 'C_dawn'])]:
+        for t in names:
+            tk = unreal.AssetImportTask()
+            tk.set_editor_property('filename', os.path.join(ART, sub, t + '.png'))
+            tk.set_editor_property('destination_path', TX)
+            tk.set_editor_property('automated', True)
+            tk.set_editor_property('save', True)
+            tk.set_editor_property('replace_existing', True)
+            at.import_asset_tasks([tk])
+    for c in ['C_yard', 'C_crate', 'C_door', 'C_rustem', 'C_dawn']:
+        tex = eal.load_asset(TX + '/' + c)
+        if tex:
+            tex.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+            tex.set_editor_property('lod_group', unreal.TextureGroup.TEXTUREGROUP_UI)
+            tex.set_editor_property('never_stream', True)
+            eal.save_asset(tex.get_path_name(), only_if_is_dirty=False)
+    # triplanar world-aligned material: Tex, Size (cm per tile), Tint, Rough
+    if eal.does_asset_exist(ROOT + '/M_WTex'):
+        eal.delete_asset(ROOT + '/M_WTex')
+    w = at.create_asset('M_WTex', ROOT, unreal.Material, unreal.MaterialFactoryNew())
+    E = lambda cls, x, y: mel.create_material_expression(w, cls, x, y)
+    wp = E(unreal.MaterialExpressionWorldPosition, -1400, 0)
+    size = E(unreal.MaterialExpressionScalarParameter, -1400, 200)
+    size.set_editor_property('parameter_name', 'Size'); size.set_editor_property('default_value', 300.0)
+    div = E(unreal.MaterialExpressionDivide, -1200, 0)
+    mel.connect_material_expressions(wp, '', div, 'A'); mel.connect_material_expressions(size, '', div, 'B')
+    def mask(r, g, b, y):
+        k = E(unreal.MaterialExpressionComponentMask, -1000, y)
+        k.set_editor_property('r', r); k.set_editor_property('g', g); k.set_editor_property('b', b); k.set_editor_property('a', False)
+        mel.connect_material_expressions(div, '', k, '')
+        return k
+    def samp(uv, y):
+        t = E(unreal.MaterialExpressionTextureSampleParameter2D, -800, y)
+        t.set_editor_property('parameter_name', 'Tex')
+        t.set_editor_property('texture', eal.load_asset(TX + '/T_concrete'))
+        mel.connect_material_expressions(uv, '', t, 'UVs')
+        return t
+    sxy = samp(mask(True, True, False, -300), -300)
+    sxz = samp(mask(True, False, True, 0), 0)
+    syz = samp(mask(False, True, True, 300), 300)
+    nrm = E(unreal.MaterialExpressionVertexNormalWS, -1000, 600)
+    ab = E(unreal.MaterialExpressionAbs, -800, 600)
+    mel.connect_material_expressions(nrm, '', ab, '')
+    def nm(r, g, b, y):
+        k = E(unreal.MaterialExpressionComponentMask, -600, y)
+        k.set_editor_property('r', r); k.set_editor_property('g', g); k.set_editor_property('b', b); k.set_editor_property('a', False)
+        mel.connect_material_expressions(ab, '', k, '')
+        return k
+    def mul(a, b, y, pa='RGB'):
+        m2 = E(unreal.MaterialExpressionMultiply, -400, y)
+        mel.connect_material_expressions(a, pa, m2, 'A'); mel.connect_material_expressions(b, '', m2, 'B')
+        return m2
+    c1 = mul(sxy, nm(False, False, True, 500), -300)
+    c2 = mul(sxz, nm(False, True, False, 700), 0)
+    c3 = mul(syz, nm(True, False, False, 900), 300)
+    a1 = E(unreal.MaterialExpressionAdd, -250, 0)
+    mel.connect_material_expressions(c1, '', a1, 'A'); mel.connect_material_expressions(c2, '', a1, 'B')
+    a2 = E(unreal.MaterialExpressionAdd, -150, 100)
+    mel.connect_material_expressions(a1, '', a2, 'A'); mel.connect_material_expressions(c3, '', a2, 'B')
+    tint = E(unreal.MaterialExpressionVectorParameter, -250, 300)
+    tint.set_editor_property('parameter_name', 'Color'); tint.set_editor_property('default_value', unreal.LinearColor(1, 1, 1, 1))
+    fin = E(unreal.MaterialExpressionMultiply, -80, 100)
+    mel.connect_material_expressions(a2, '', fin, 'A'); mel.connect_material_expressions(tint, '', fin, 'B')
+    mel.connect_material_property(fin, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    rg = E(unreal.MaterialExpressionScalarParameter, -250, 450)
+    rg.set_editor_property('parameter_name', 'Rough'); rg.set_editor_property('default_value', 0.8)
+    mel.connect_material_property(rg, '', unreal.MaterialProperty.MP_ROUGHNESS)
+    for flag in ('used_with_skeletal_mesh', 'used_with_instanced_static_meshes'):
+        w.set_editor_property(flag, True)
+    mel.recompile_material(w)
+    eal.save_asset(w.get_path_name(), only_if_is_dirty=False)
+    unreal.log('AYAZ wtex material ok')
     # clean animation names: A_<Take>
     for p in eal.list_assets(CH, recursive=False):
         a = eal.load_asset(p)

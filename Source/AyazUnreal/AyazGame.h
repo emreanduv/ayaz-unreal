@@ -38,6 +38,7 @@ public:
 	float Freq = 50.f;
 	float Gain = 0.f;
 	float Hit = 0.f;
+	float Hit2 = 0.f;
 	int32 Mode = 0;
 	double Ph = 0, Ph2 = 0, Tm = 0;
 	float Lp = 0, Lp2 = 0;
@@ -101,6 +102,18 @@ public:
 	UPROPERTY() UMaterialInterface* BaseGlow;
 	UPROPERTY() UMaterialInterface* BaseWater;
 	UPROPERTY() UMaterialInterface* BaseFallback;
+	UPROPERTY() UMaterialInterface* BaseWTex;
+	// fx
+	UPROPERTY() TArray<UStaticMeshComponent*> Bits;
+	UPROPERTY() UInstancedStaticMeshComponent* Holes;
+	TArray<FVector> BitV;
+	TArray<float> BitT;
+	TArray<uint8> BitK;
+	int32 BitNext = 0;
+	void Burst(const FVector& P, const FVector& N, int32 Kind);
+	void Casing(const FVector& P, const FVector& V);
+	void Hole(const FVector& P, const FVector& N);
+	void ClearFx();
 
 	TArray<FVector> Flakes;
 	TArray<FTransform> FlakeXf;
@@ -165,7 +178,7 @@ public:
 
 // ---------------------------------------------------------------- game
 UENUM()
-enum class EAyazPhase : uint8 { Lang, Menu, Play, End };
+enum class EAyazPhase : uint8 { Lang, Menu, Play, End, Comic };
 
 UCLASS()
 class AAyazGameMode : public AGameModeBase
@@ -207,6 +220,16 @@ public:
 	UPROPERTY() TArray<UAnimSequence*> AllAnims;
 	UPROPERTY() USynthWave* GunW;
 	UPROPERTY() UAudioComponent* GunA;
+	UPROPERTY() USynthWave* FxW;
+	UPROPERTY() UAudioComponent* FxA;
+	UPROPERTY() USynthWave* MusicW;
+	UPROPERTY() UAudioComponent* MusicA;
+	UAnimSequence* AReload = nullptr;
+	int32 Ammo = 12;
+	float ReloadT = 0.f, KillCamT = 0.f;
+	int32 ComicSet = 0, ComicIdx = 0;
+	float ComicT = 0.f;
+	void NextComic();
 	UAnimSequence *AIdle = nullptr, *AAim = nullptr, *AShoot = nullptr, *AJog = nullptr, *ASprint = nullptr, *ACrouch = nullptr, *ADeath = nullptr, *ADive = nullptr, *AHit = nullptr, *AWalk = nullptr;
 	float Slow = 1.f, SlowOn = 0.f, DiveT = 0.f, CamYaw = 0.f, KillFlash = 0.f;
 	bool bSlow = false;

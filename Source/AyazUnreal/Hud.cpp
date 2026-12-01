@@ -2,6 +2,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
 
 void AAyazHUD::Txt(const FString& Str, float X, float Y, float Scale, FLinearColor C, bool bCenter, bool bBig)
@@ -45,6 +46,39 @@ void AAyazHUD::DrawHUD()
 
 	auto Sign = [&]() { Txt(Sig, W * 0.5f, H - 60.f * S, 0.9f, Dim, true, false); };
 
+	if (GM->Phase == EAyazPhase::Comic)
+	{
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 1.f), 0, 0, W, H);
+		static const TCHAR* Names[2][3] = { { TEXT("C_yard"), TEXT("C_crate"), TEXT("C_door") }, { TEXT("C_rustem"), TEXT("C_dawn"), nullptr } };
+		static const TCHAR* Tr[2][3] = {
+			{ TEXT("Karaköy. Gece yarısı. Kar, antreponun kapısını çoktan gömmüştü."),
+			  TEXT("Rüstem'in sandıkları limandan buraya iniyordu. Mühür sahte, kâğıtlar tertemiz."),
+			  TEXT("Kepenk aralıktı. İçeriden çay kokusu ve silah yağı geliyordu.") },
+			{ TEXT("Rüstem yere düştüğünde, sandıklardaki sırrı da yanında götürmek istedi."),
+			  TEXT("Sabah ezanı Haliç'in üstüne yayılırken kar hâlâ yağıyordu."), nullptr } };
+		static const TCHAR* En[2][3] = {
+			{ TEXT("Karaköy. Midnight. The snow had long since buried the warehouse door."),
+			  TEXT("Rüstem's crates came up from the port. Fake seals, spotless papers."),
+			  TEXT("The shutter was ajar. It smelled of tea and gun oil inside.") },
+			{ TEXT("When Rüstem went down, he meant to take the crates' secret with him."),
+			  TEXT("Morning prayer rolled over the Golden Horn. Still snowing."), nullptr } };
+		const int32 Set = FMath::Clamp(GM->ComicSet, 0, 1), Idx = FMath::Clamp(GM->ComicIdx, 0, 2);
+		if (Names[Set][Idx])
+		{
+			const FString Path = FString::Printf(TEXT("/Game/Gen/Tex/%s.%s"), Names[Set][Idx], Names[Set][Idx]);
+			UTexture2D* Tx = LoadObject<UTexture2D>(nullptr, *Path);
+			const float IW = W * 0.62f, IH = IW * 0.625f;
+			const float IX = (W - IW) * 0.5f, IY = H * 0.06f;
+			const float A = FMath::Clamp(GM->ComicT * 2.5f, 0.f, 1.f);
+			DrawRect(FLinearColor(0.9f, 0.88f, 0.82f, A), IX - 6.f * S, IY - 6.f * S, IW + 12.f * S, IH + 12.f * S);
+			if (Tx) DrawTexture(Tx, IX, IY, IW, IH, 0, 0, 1, 1, FLinearColor(A, A, A, 1.f));
+			const FString Cap = GM->bTr ? Tr[Set][Idx] : En[Set][Idx];
+			const int32 Chars = FMath::Clamp(FMath::FloorToInt(GM->ComicT * 45.f), 0, Cap.Len());
+			Txt(Cap.Left(Chars), W * 0.5f, IY + IH + 40.f * S, 1.0f, FLinearColor(0.95f, 0.92f, 0.85f), true);
+			Txt(GM->T(TEXT("Devam için dokun"), TEXT("Tap to continue")), W * 0.5f, H - 90.f * S, 0.7f, Dim, true, false);
+		}
+		return;
+	}
 	if (GM->Phase == EAyazPhase::Lang)
 	{
 		DrawRect(FLinearColor(0.f, 0.f, 0.02f, 0.55f), 0, 0, W, H);
@@ -104,6 +138,8 @@ void AAyazHUD::DrawHUD()
 			DrawRect(FLinearColor(1, 1, 1, 0.15f), 60.f * S, 80.f * S * TB, 420.f * S, 14.f * S);
 			DrawRect(FLinearColor(0.85f, 0.2f, 0.15f), 60.f * S, 80.f * S * TB, 420.f * S * FMath::Clamp(GM->Hero->HP / 100.f, 0.f, 1.f), 14.f * S);
 			Txt(GM->T(TEXT("AĞIR ÇEKİM"), TEXT("BULLET TIME")), 60.f * S, 110.f * S * TB, 0.75f, Dim);
+			const FString AmmoS = GM->ReloadT > 0.f ? GM->T(TEXT("ŞARJÖR DEĞİŞİYOR"), TEXT("RELOADING")) : FString::Printf(TEXT("%s %d / 12"), *GM->T(TEXT("Mermi"), TEXT("Ammo")), GM->Ammo);
+			Txt(AmmoS, 60.f * S, 180.f * S * TB, 0.8f, GM->ReloadT > 0.f ? FLinearColor(1.f, 0.4f, 0.3f) : White);
 			DrawRect(FLinearColor(1, 1, 1, 0.15f), 60.f * S, 150.f * S * TB, 420.f * S, 10.f * S);
 			DrawRect(GM->bSlow ? FLinearColor(1.f, 0.85f, 0.4f) : Amber, 60.f * S, 150.f * S * TB, 420.f * S * GM->SlowOn, 10.f * S);
 			Txt(FString::Printf(TEXT("%s %d/3   %s %d   %.0f s"), *GM->T(TEXT("Aşama"), TEXT("Stage")), GM->Stage, *GM->T(TEXT("Kalan:"), TEXT("Left:")), GM->FoesLeft, GM->RunTime), W * 0.5f, 40.f * S, 0.9f, White, true);

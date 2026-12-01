@@ -73,6 +73,24 @@ void USynthWave::Gen(USoundWaveProcedural* W, int32 Samples)
 			Lp += (Nz - Lp) * 0.35f;
 			V = (Lp * 1.6f * Hit + FMath::Sin((float)(Ph * 2.0 * PI)) * Hit * Hit * 0.9f) * G;
 		}
+		else if (Mode == 4)     // fx: reload clicks (Hit) + brass casing tinks (Hit2)
+		{
+			Hit *= 0.9985f; Hit2 *= 0.99965f;
+			Ph += 2100.0 / SR; if (Ph > 1.0) Ph -= 1.0;
+			Ph2 += 3900.0 / SR; if (Ph2 > 1.0) Ph2 -= 1.0;
+			V = ((Ph < 0.5 ? 1.f : -1.f) * Hit * 0.5f + Nz * Hit * 0.3f + FMath::Sin((float)(Ph2 * 2.0 * PI)) * Hit2 * 0.35f) * G;
+		}
+		else if (Mode == 5)     // music: dark pulsing drone
+		{
+			const double Beat = FMath::Fmod(Tm, 1.6) / 1.6;
+			const float Env = (float)FMath::Exp(-Beat * 5.0);
+			Ph += 55.0 / SR; if (Ph > 1.0) Ph -= 1.0;
+			Ph2 += 82.4 / SR; if (Ph2 > 1.0) Ph2 -= 1.0;
+			const float Saw = (float)(2.0 * Ph - 1.0) * 0.5f + (float)(2.0 * Ph2 - 1.0) * 0.3f;
+			Lp += (Saw - Lp) * 0.02f;
+			const float Hi = FMath::Sin((float)(Tm * 2.0 * PI * 659.25)) * 0.05f * (0.5f + 0.5f * FMath::Sin((float)Tm * 0.21f));
+			V = (Lp * (0.55f + Env * 0.9f) + FMath::Sin((float)(Tm * 2.0 * PI * 41.2)) * Env * 0.5f + Hi) * G;
+		}
 		else                    // winter wind
 		{
 			const float Cut = 0.006f + 0.012f * (0.5f + 0.5f * FMath::Sin((float)Tm * 0.37f) * FMath::Sin((float)Tm * 0.11f + 1.f));
@@ -350,6 +368,9 @@ void AAyazGameMode::BeginPlay()
 	MakeSnd(1, SirenW, SirenA);
 	MakeSnd(2, WindW, WindA);
 	MakeSnd(3, GunW, GunA);
+	MakeSnd(4, FxW, FxA);
+	MakeSnd(5, MusicW, MusicA);
+	if (FxW) FxW->Gain = 0.8f;
 	if (GunW) GunW->Gain = 0.9f;
 
 	bAuto = FParse::Value(FCommandLine::Get(), TEXT("autoshot="), ShotDir);
@@ -415,10 +436,27 @@ void AAyazGameMode::Press(int32 Id)
 	case 10: Mode = 0; break;
 	case 11: Mode = 1; break;
 	case 12: Mode = 2; break;
-	case 20: StartRun(); break;
+	case 20:
+		if (Mode == 2) { ComicSet = 0; ComicIdx = 0; ComicT = 0.f; Phase = EAyazPhase::Comic; City->BuildArena(); }
+		else StartRun();
+		break;
 	case 30: StartRun(); break;
 	case 31: ToMenu(); break;
 	default: break;
+	}
+}
+
+void AAyazGameMode::NextComic()
+{
+	++ComicIdx;
+	ComicT = 0.f;
+	const int32 N = ComicSet == 0 ? 3 : 2;
+	if (ComicIdx < N) return;
+	if (ComicSet == 0) StartShooter();
+	else
+	{
+		Phase = EAyazPhase::End;
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = true;
 	}
 }
 
@@ -676,6 +714,14 @@ void AAyazGameMode::Tick(float Dt)
 		if (Hit(EKeys::Two) || Hit(EKeys::Right)) Press(11);
 		if (Hit(EKeys::Enter) || Hit(EKeys::SpaceBar) || Hit(EKeys::Gamepad_FaceButton_Bottom)) Press(20);
 		break;
+	case EAyazPhase::Comic:
+	{
+		ComicT += Dt;
+		bool bTap = Hit(EKeys::Enter) || Hit(EKeys::SpaceBar) || Hit(EKeys::LeftMouseButton) || Hit(EKeys::Gamepad_FaceButton_Bottom);
+		for (int32 t = 0; t < 5; ++t) bTap |= TBegan[t];
+		if (bTap && ComicT > 0.35f) NextComic();
+		break;
+	}
 	case EAyazPhase::End:
 		if (Hit(EKeys::Enter) || Hit(EKeys::R) || Hit(EKeys::Gamepad_FaceButton_Bottom)) Press(30);
 		if (Hit(EKeys::Escape) || Hit(EKeys::Gamepad_Special_Right)) Press(31);
@@ -819,4 +865,5 @@ void AAyazGameMode::Tick(float Dt)
 	}
 	if (SirenW) SirenW->Gain = (Mode == 1 && Phase != EAyazPhase::Lang) ? 0.32f * FMath::Clamp(1.f - (NearPolice - 8.f) / 90.f, 0.15f, 1.f) : 0.f;
 	if (WindW) WindW->Gain = 0.18f + Sp * 0.004f;
+	if (MusicW) MusicW->Gain = (Mode == 2 && (Phase == EAyazPhase::Play || Phase == EAyazPhase::Comic)) ? 0.16f : 0.05f;
 }

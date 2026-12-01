@@ -10,6 +10,7 @@
 #include "Components/TextRenderComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture.h"
 
 // Galata Köprüsü (south: Eminönü) → Karaköy → sahil yolu → Kabataş. X = north, Y = east, metres.
 static const FVector GRoute[] = {
@@ -31,8 +32,22 @@ UMaterialInterface* ACity::Mat(FLinearColor C, int32 Kind, float Rough, float Po
 {
 	const FString Key = FString::Printf(TEXT("%d|%.3f|%.3f|%.3f|%.2f|%.2f"), Kind, C.R, C.G, C.B, Rough, Power);
 	if (UMaterialInstanceDynamic** Found = Mids.Find(Key)) return *Found;
+	if (Kind >= 3 && BaseWTex)
+	{
+		static const TCHAR* TexN[] = { TEXT("T_brick"), TEXT("T_concrete"), TEXT("T_wood"), TEXT("T_container"), TEXT("T_plaster") };
+		static const float TexS[] = { 260.f, 420.f, 150.f, 320.f, 380.f };
+		const int32 K = FMath::Clamp(Kind - 3, 0, 4);
+		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(BaseWTex, this);
+		if (UTexture* T = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/Gen/Tex/%s.%s"), TexN[K], TexN[K]))) M->SetTextureParameterValue(TEXT("Tex"), T);
+		M->SetScalarParameterValue(TEXT("Size"), TexS[K]);
+		M->SetVectorParameterValue(TEXT("Color"), C);
+		M->SetScalarParameterValue(TEXT("Rough"), Rough);
+		Mids.Add(Key, M);
+		return M;
+	}
 	UMaterialInterface* Base = Kind == 1 ? BaseGlow : (Kind == 2 ? BaseWater : BaseSurf);
 	FLinearColor Col = C;
+	if (Kind >= 3) Col = C * 0.35f;
 	if (!Base)
 	{
 		Base = BaseFallback;
@@ -141,7 +156,7 @@ void ACity::Building(FVector BaseM, float W, float D, float H, float Yaw, int32 
 	const FRotator R(0, Yaw, 0);
 	const FVector F = R.Vector();            // facade normal
 	const FVector Rt(-F.Y, F.X, 0);
-	Box(BaseM + FVector(0, 0, H * 0.5f), FVector(D, W, H), Yaw, Wall, 0, 0.85f);
+	Box(BaseM + FVector(0, 0, H * 0.5f), FVector(D, W, H), Yaw, Wall * 3.2f, (Style % 3 == 0) ? 3 : 7, 0.85f);
 	Box(BaseM + FVector(0, 0, H + 0.12f), FVector(D + 0.3f, W + 0.3f, 0.24f), Yaw, FLinearColor(0.78f, 0.8f, 0.84f), 0, 0.9f); // snowy roof
 	Box(BaseM + FVector(0, 0, H + 0.05f) + F * (D * 0.5f + 0.25f), FVector(0.5f, W + 0.3f, 0.35f), Yaw, Wall * 0.7f, 0, 0.8f); // cornice
 	// windows
@@ -233,6 +248,7 @@ void ACity::BuildAll()
 	BaseGlow = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_Glow.M_Glow"));
 	BaseWater = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_Water.M_Water"));
 	BaseFallback = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	BaseWTex = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_WTex.M_WTex"));
 	UE_LOG(LogTemp, Log, TEXT("AYAZ materials surf=%d glow=%d water=%d"), BaseSurf != nullptr, BaseGlow != nullptr, BaseWater != nullptr);
 
 	// ---- route
@@ -319,7 +335,7 @@ void ACity::BuildAll()
 		for (int32 s = -1; s <= 1; s += 2)
 		{
 			Box(C + R * (s * (HW + 0.12f)) + FVector(0, 0, 0.1f), FVector(4.5f, 0.25f, 0.4f), Yaw, FLinearColor(0.2f, 0.2f, 0.21f), 0, 0.7f);
-			Box(C + R * (s * (HW + 2.4f)) + FVector(0, 0, 0.05f), FVector(4.5f, 4.5f, 0.5f), Yaw, FLinearColor(0.42f, 0.43f, 0.46f), 0, 0.85f);
+			Box(C + R * (s * (HW + 2.4f)) + FVector(0, 0, 0.05f), FVector(4.5f, 4.5f, 0.5f), Yaw, FLinearColor(0.75f, 0.76f, 0.8f), 4, 0.85f);
 			if (Rng.FRand() < 0.8f)
 			{
 				const float H = Rng.FRandRange(0.15f, 0.5f);
@@ -345,7 +361,7 @@ void ACity::BuildAll()
 			else if (D > BridgeEndD && s > 0 && C.Y > 60.f)
 			{
 				// quay wall on the sea side
-				Box(C + R * (HW + 5.2f) - FVector(0, 0, 2.2f), FVector(4.5f, 1.2f, 5.f), Yaw, FLinearColor(0.16f, 0.15f, 0.14f), 0, 0.9f);
+				Box(C + R * (HW + 5.2f) - FVector(0, 0, 2.2f), FVector(4.5f, 1.2f, 5.f), Yaw, FLinearColor(0.5f, 0.47f, 0.44f), 3, 0.9f);
 				if (Step % 3 == 0)
 					Shape(Cyl, C + R * (HW + 4.2f) + FVector(0, 0, 0.6f), FVector(0.35f, 0.35f, 0.6f), FRotator::ZeroRotator, FLinearColor(0.03f, 0.03f, 0.03f), 0, 0.4f, 0.5f);
 			}

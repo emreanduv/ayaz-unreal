@@ -18,6 +18,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/Texture.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/TextRenderComponent.h"
 
 // ================================================================ arena: Karaköy antreposu
 void ACity::BuildArena()
@@ -30,14 +31,15 @@ void ACity::BuildArena()
 	const FLinearColor Concrete(0.07f, 0.07f, 0.075f), Brick(0.11f, 0.065f, 0.045f), Wood(0.2f, 0.12f, 0.06f);
 	const FLinearColor Rust(0.24f, 0.06f, 0.035f), Navy(0.04f, 0.08f, 0.15f), Steel(0.06f, 0.065f, 0.07f);
 
-	Box(P(30, 0, -0.5f), FVector(64, 48, 1), 0, Concrete, 0, 0.55f);
-	Box(P(-0.3f, 0, 5), FVector(0.6f, 45, 10), 0, Brick, 0, 0.9f);
-	Box(P(60.3f, 0, 5), FVector(0.6f, 45, 10), 0, Brick, 0, 0.9f);
-	Box(P(30, 22.3f, 5), FVector(61, 0.6f, 10), 0, Brick, 0, 0.9f);
-	Box(P(30, -22.3f, 5), FVector(61, 0.6f, 10), 0, Brick, 0, 0.9f);
+	const FLinearColor TexCon(0.55f, 0.55f, 0.57f), TexBrick(0.75f, 0.62f, 0.55f), TexWood(0.95f, 0.8f, 0.65f);
+	Box(P(30, 0, -0.5f), FVector(64, 48, 1), 0, TexCon, 4, 0.5f);
+	Box(P(-0.3f, 0, 5), FVector(0.6f, 45, 10), 0, TexBrick, 3, 0.9f);
+	Box(P(60.3f, 0, 5), FVector(0.6f, 45, 10), 0, TexBrick, 3, 0.9f);
+	Box(P(30, 22.3f, 5), FVector(61, 0.6f, 10), 0, TexBrick, 3, 0.9f);
+	Box(P(30, -22.3f, 5), FVector(61, 0.6f, 10), 0, TexBrick, 3, 0.9f);
 	for (int32 i = 0; i < 3; ++i)
 		for (int32 j = 0; j < 2; ++j)
-			Box(P(15.f + i * 15.f, j ? 11.f : -11.f, 5), FVector(0.9f, 0.9f, 10), 0, Concrete, 0, 0.8f);
+			Box(P(15.f + i * 15.f, j ? 11.f : -11.f, 5), FVector(0.9f, 0.9f, 10), 0, TexCon, 4, 0.8f);
 
 	struct FC { float X, Y, W, D, H; int32 K; };
 	const FC Covers[] = {
@@ -48,15 +50,15 @@ void ACity::BuildArena()
 	};
 	for (const FC& C : Covers)
 	{
-		const FLinearColor Col = C.K == 0 ? Wood : (C.K == 1 ? Rust : Navy);
-		Box(P(C.X, C.Y, C.H * 0.5f), FVector(C.W, C.D, C.H), 0, Col, 0, 0.8f);
+		const FLinearColor Col = C.K == 0 ? TexWood : (C.K == 1 ? FLinearColor(1.f, 0.35f, 0.25f) : FLinearColor(0.35f, 0.55f, 0.9f));
+		Box(P(C.X, C.Y, C.H * 0.5f), FVector(C.W, C.D, C.H), 0, Col, C.K == 0 ? 5 : 6, 0.8f);
 		if (C.K == 0) Box(P(C.X, C.Y, C.H + 0.02f), FVector(C.W + 0.04f, C.D + 0.04f, 0.04f), 0, Wood * 0.6f, 0, 0.9f);
 		CoverSpots.Add(FVector(C.X + C.W * 0.5f + 0.9f, C.Y, 0.f));
 	}
 	// inner brick wall between the loading bay and the main hall (door at y=0)
-	Box(P(20.f, -12.f, 5), FVector(0.6f, 20.f, 10), 0, Brick, 0, 0.9f);
-	Box(P(20.f, 12.f, 5), FVector(0.6f, 20.f, 10), 0, Brick, 0, 0.9f);
-	Box(P(20.f, 0.f, 7.5f), FVector(0.6f, 4.f, 5.f), 0, Brick, 0, 0.9f);
+	Box(P(20.f, -12.f, 5), FVector(0.6f, 20.f, 10), 0, TexBrick, 3, 0.9f);
+	Box(P(20.f, 12.f, 5), FVector(0.6f, 20.f, 10), 0, TexBrick, 3, 0.9f);
+	Box(P(20.f, 0.f, 7.5f), FVector(0.6f, 4.f, 5.f), 0, TexBrick, 3, 0.9f);
 	// office desks (cover for the guards)
 	Box(P(57.5f, -8.f, 0.55f), FVector(1.3f, 2.4f, 1.1f), 0, Wood * 0.5f, 0, 0.6f);
 	Box(P(57.5f, 8.f, 0.55f), FVector(1.3f, 2.4f, 1.1f), 0, Wood * 0.5f, 0, 0.6f);
@@ -66,7 +68,39 @@ void ACity::BuildArena()
 		const float X = 4.f + i * 4.6f;
 		const float Y = (i % 2 == 0) ? -20.5f : 20.5f;
 		const float H = 1.2f * (1 + Rng.RandRange(0, 2));
-		Box(P(X, Y, H * 0.5f), FVector(2.2f, 2.2f, H), Rng.FRandRange(-6.f, 6.f), Wood * Rng.FRandRange(0.7f, 1.1f), 0, 0.85f);
+		Box(P(X, Y, H * 0.5f), FVector(2.2f, 2.2f, H), Rng.FRandRange(-6.f, 6.f), TexWood * Rng.FRandRange(0.6f, 1.f), 5, 0.85f);
+	}
+	// pallets, a forklift, oil stains
+	for (int32 i = 0; i < 8; ++i)
+	{
+		const FVector Pp(Rng.FRandRange(3.f, 52.f), Rng.FRandRange(-19.f, 19.f), 0.f);
+		if (FMath::Abs(Pp.X - 20.f) < 2.f || FMath::Abs(Pp.Y) < 3.f) continue;
+		Box(P(Pp.X, Pp.Y, 0.07f), FVector(1.2f, 1.0f, 0.14f), Rng.FRandRange(0.f, 90.f), TexWood * 0.8f, 5, 0.9f);
+	}
+	{
+		const FVector Fk = P(35.f, -19.5f, 0.f);
+		const FLinearColor Yel(0.75f, 0.52f, 0.05f);
+		Box(Fk + FVector(0, 0, 0.75f), FVector(2.4f, 1.2f, 1.1f), 0, Yel, 0, 0.45f, 0.3f);
+		Box(Fk + FVector(-0.3f, 0, 1.9f), FVector(1.2f, 1.1f, 0.08f), 0, Steel, 0, 0.5f, 0.6f);
+		Box(Fk + FVector(1.35f, 0, 1.6f), FVector(0.12f, 1.0f, 3.2f), 0, Steel, 0, 0.5f, 0.6f);
+		Box(Fk + FVector(1.8f, 0, 0.12f), FVector(1.1f, 0.9f, 0.06f), 0, Steel, 0, 0.5f, 0.6f);
+		for (int32 w = -1; w <= 1; w += 2) for (int32 a = -1; a <= 1; a += 2)
+			Shape(Cyl, Fk + FVector(a * 0.8f, w * 0.62f, 0.3f), FVector(0.6f, 0.6f, 0.25f), FRotator(0, 0, 90.f), FLinearColor(0.02f, 0.02f, 0.02f), 0, 0.7f);
+	}
+	for (int32 i = 0; i < 10; ++i)
+		Box(P(Rng.FRandRange(3.f, 53.f), Rng.FRandRange(-19.f, 19.f), 0.005f), FVector(Rng.FRandRange(0.8f, 2.4f), Rng.FRandRange(0.6f, 1.8f), 0.01f), Rng.FRandRange(0.f, 180.f), FLinearColor(0.01f, 0.01f, 0.012f), 0, 0.05f, 0.f);
+	// sign on the north wall: ANTREPO 1923
+	{
+		UTextRenderComponent* T = NewObject<UTextRenderComponent>(this);
+		T->SetupAttachment(Root);
+		T->RegisterComponent();
+		T->SetWorldLocation(P(59.9f, 0.f, 6.2f) * 100.f);
+		T->SetWorldRotation(FRotator(0, 180.f, 0));
+		T->SetText(FText::FromString(TEXT("ANTREPO 1923")));
+		T->SetHorizontalAlignment(EHTA_Center);
+		T->SetVerticalAlignment(EVRTA_TextCenter);
+		T->SetWorldSize(130.f);
+		T->SetTextRenderColor(FColor(190, 175, 150));
 	}
 	// office partition with lit windows
 	Box(P(55, -12.5f, 1.6f), FVector(0.3f, 19, 3.2f), 0, Steel, 0, 0.6f);
@@ -83,6 +117,8 @@ void ACity::BuildArena()
 	for (int32 i = 0; i < 5; ++i)
 		for (int32 s = -1; s <= 1; s += 2)
 			Box(P(8.f + i * 11.f, s * 21.95f, 7.5f), FVector(5.f, 0.05f, 1.6f), 0, FLinearColor(0.45f, 0.55f, 0.85f), 1, 0.5f, 2.5f);
+	for (int32 i = 0; i < 6; ++i)
+		Box(P(6.f + i * 9.f, (i % 2 ? 6.f : -6.f), 7.2f), FVector(0.05f, 0.05f, 5.6f), 0, Steel, 0, 0.4f, 0.9f);
 	// hanging lamps
 	const FVector2D Lamps[] = { {10, 0}, {25, -8}, {25, 8}, {40, 0}, {50, -10}, {47, 12} };
 	for (int32 i = 0; i < 6; ++i)
@@ -150,6 +186,24 @@ void ACity::BuildArena()
 		Tracers.Add(T);
 		TracerT.Add(0.f);
 	}
+	for (int32 i = 0; i < 48; ++i)
+	{
+		UStaticMeshComponent* B = NewObject<UStaticMeshComponent>(this);
+		B->SetStaticMesh(Cube);
+		B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		B->SetCastShadow(false);
+		B->SetupAttachment(Root);
+		B->RegisterComponent();
+		B->SetVisibility(false);
+		Bits.Add(B); BitV.Add(FVector::ZeroVector); BitT.Add(0.f); BitK.Add(0);
+	}
+	Holes = NewObject<UInstancedStaticMeshComponent>(this);
+	Holes->SetStaticMesh(Cube);
+	Holes->SetMaterial(0, Mat(FLinearColor(0.01f, 0.008f, 0.006f), 0, 0.9f, 0.f));
+	Holes->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Holes->SetCastShadow(false);
+	Holes->SetupAttachment(Root);
+	Holes->RegisterComponent();
 	UE_LOG(LogTemp, Log, TEXT("AYAZ arena built, spots=%d"), CoverSpots.Num());
 }
 
@@ -162,6 +216,51 @@ void ACity::Tracer(const FVector& A, const FVector& B)
 	Tracers[Next]->SetWorldTransform(FTransform(D.Rotation(), (A + B) * 0.5f, FVector(D.Size() / 100.f, 0.018f, 0.018f)));
 	Tracers[Next]->SetVisibility(true);
 	TracerT[Next] = 0.06f;
+}
+
+void ACity::Burst(const FVector& P, const FVector& N, int32 Kind)
+{
+	if (Bits.Num() == 0) return;
+	UMaterialInterface* M = Kind == 0 ? Mat(FLinearColor(1.f, 0.6f, 0.2f), 1, 0.5f, 40.f) : Mat(FLinearColor(0.12f, 0.03f, 0.02f), 0, 0.9f, 0.f);
+	for (int32 i = 0; i < 6; ++i)
+	{
+		BitNext = (BitNext + 1) % Bits.Num();
+		UStaticMeshComponent* B = Bits[BitNext];
+		B->SetMaterial(0, M);
+		B->SetWorldLocation(P);
+		B->SetWorldScale3D(FVector(Kind == 0 ? 0.025f : 0.05f));
+		B->SetVisibility(true);
+		BitV[BitNext] = (N + FVector(Rng.FRandRange(-0.8f, 0.8f), Rng.FRandRange(-0.8f, 0.8f), Rng.FRandRange(0.f, 0.9f))).GetSafeNormal() * Rng.FRandRange(200.f, 600.f);
+		BitT[BitNext] = Kind == 0 ? Rng.FRandRange(0.12f, 0.3f) : 0.35f;
+		BitK[BitNext] = (uint8)Kind;
+	}
+}
+
+void ACity::Casing(const FVector& P, const FVector& V)
+{
+	if (Bits.Num() == 0) return;
+	BitNext = (BitNext + 1) % Bits.Num();
+	UStaticMeshComponent* B = Bits[BitNext];
+	B->SetMaterial(0, Mat(FLinearColor(0.75f, 0.55f, 0.2f), 0, 0.3f, 1.f));
+	B->SetWorldLocation(P);
+	B->SetWorldScale3D(FVector(0.025f, 0.01f, 0.01f));
+	B->SetVisibility(true);
+	BitV[BitNext] = V;
+	BitT[BitNext] = 3.f;
+	BitK[BitNext] = 2;
+}
+
+void ACity::Hole(const FVector& P, const FVector& N)
+{
+	if (!Holes) return;
+	if (Holes->GetInstanceCount() > 90) Holes->ClearInstances();
+	Holes->AddInstance(FTransform(N.Rotation(), P + N * 0.6f, FVector(0.004f, 0.07f, 0.07f)), true);
+}
+
+void ACity::ClearFx()
+{
+	if (Holes) Holes->ClearInstances();
+	for (int32 i = 0; i < Bits.Num(); ++i) { BitT[i] = 0.f; Bits[i]->SetVisibility(false); }
 }
 
 void ACity::SetGate(int32 I, bool bOpen)
@@ -180,6 +279,18 @@ void ACity::TickFx(float RealDt)
 			TracerT[i] -= RealDt;
 			if (TracerT[i] <= 0.f) Tracers[i]->SetVisibility(false);
 		}
+	}
+	const float FloorZ = ArenaO.Z * 100.f + 1.f;
+	for (int32 i = 0; i < Bits.Num(); ++i)
+	{
+		if (BitT[i] <= 0.f) continue;
+		BitT[i] -= RealDt;
+		if (BitT[i] <= 0.f) { Bits[i]->SetVisibility(false); continue; }
+		BitV[i].Z -= (BitK[i] == 0 ? 300.f : 980.f) * RealDt;
+		FVector Pn = Bits[i]->GetComponentLocation() + BitV[i] * RealDt;
+		if (Pn.Z < FloorZ) { Pn.Z = FloorZ; BitV[i] *= FVector(0.4f, 0.4f, -0.25f); }
+		Bits[i]->SetWorldLocation(Pn);
+		if (BitK[i] == 2) Bits[i]->AddWorldRotation(FRotator(0, 900.f * RealDt, 600.f * RealDt));
 	}
 	for (UPointLightComponent* L : Flicker)
 		L->SetIntensity(Rng.FRand() < 0.08f ? 150.f : 2200.f);
@@ -380,6 +491,7 @@ void AAyazGameMode::LoadAnims()
 	ADeath = FindAnim({ TEXT("Death01"), TEXT("Death") });
 	ADive = FindAnim({ TEXT("Dive"), TEXT("Roll"), TEXT("Jump_Start"), TEXT("Jump") });
 	AHit = FindAnim({ TEXT("Hit_Chest"), TEXT("Hit") });
+	AReload = FindAnim({ TEXT("Pistol_Reload") });
 	FString Names;
 	for (UAnimSequence* S : AllAnims) Names += S->GetName() + TEXT(" ");
 	UE_LOG(LogTemp, Log, TEXT("AYAZ anims %d: %s"), AllAnims.Num(), *Names.Left(1500));
@@ -416,6 +528,8 @@ void AAyazGameMode::StartShooter()
 	Hero->Setup(this, true, FLinearColor(0.2f, 0.24f, 0.36f), FLinearColor(0.09f, 0.07f, 0.06f), 100.f);
 	Hero->Play(AIdle, true);
 	Stage = 0; bReinforced = false; StageMsgT = 0.f; TeaMsgT = 0.f;
+	Ammo = 12; ReloadT = 0.f; KillCamT = 0.f;
+	City->ClearFx();
 	City->SetGate(0, false);
 	City->SetGate(1, false);
 	for (UStaticMeshComponent* T : City->Teas) T->SetVisibility(true);
@@ -498,7 +612,8 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 	if (bSlowPressed) bSlow = !bSlow && SlowOn > 0.1f;
 	if (bSlow) { SlowOn -= RDt * 0.16f; if (SlowOn <= 0.f) { SlowOn = 0.f; bSlow = false; } }
 	DiveT -= RDt;
-	const float Want = (bSlow || DiveT > 0.f || (FoesLeft == 0 && KillFlash < 1.4f)) ? 0.28f : 1.f;
+	KillCamT -= RDt;
+	const float Want = KillCamT > 0.f ? 0.12f : ((bSlow || DiveT > 0.f || (FoesLeft == 0 && KillFlash < 1.4f)) ? 0.28f : 1.f);
 	Slow = FMath::FInterpTo(Slow, Want, RDt, 7.f);
 	UGameplayStatics::SetGlobalTimeDilation(this, Slow);
 
@@ -518,7 +633,8 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 	if (Hero->bDead) return;
 
 	// movement relative to camera
-	CamYaw += LookX;
+	CamYaw += LookX + (KillCamT > 0.f ? 55.f * RDt : 0.f);
+	if (Hero->Arm) Hero->Arm->TargetArmLength = FMath::FInterpTo(Hero->Arm->TargetArmLength, KillCamT > 0.f ? 210.f : 330.f, RDt, 3.f);
 	const FVector Fw = FRotator(0, CamYaw, 0).Vector();
 	const FVector Rt = FRotator(0, CamYaw + 90.f, 0).Vector();
 	const FVector Dir = Fw * Move.X + Rt * Move.Y;
@@ -537,7 +653,7 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 		const FVector D = Mag > 0.1f ? Dir.GetSafeNormal() : Hero->GetActorForwardVector();
 		Hero->LaunchCharacter(D * 1150.f + FVector(0, 0, 330.f), true, true);
 		DiveT = 0.9f;
-		Hero->Play(ADive ? ADive : AJog, false, 1.15f);
+		if (AAim) Hero->Play(AAim, true);
 	}
 
 	// auto-aim: nearest foe in sight
@@ -555,15 +671,36 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 	Hero->SetActorRotation(FRotator(0, FMath::FixedTurn(CurYaw, WantYaw, 900.f * RDt), 0));
 	Hero->FireCd -= RDt;
 	FRandomStream& Rn = City->Rng;
-	if (Tg && Hero->FireCd <= 0.f && FMath::Abs(FMath::FindDeltaAngleDegrees(Hero->GetActorRotation().Yaw, WantYaw)) < 25.f)
+	// impact helper: trace a miss into the world, leave a hole and sparks
+	auto Impact = [this, W, &Q](const FVector& From, const FVector& Aim)
+	{
+		const FVector Dr = (Aim - From).GetSafeNormal();
+		FHitResult Hr;
+		if (W->LineTraceSingleByChannel(Hr, From, From + Dr * 6000.f, ECC_Visibility, Q))
+		{
+			City->Tracer(From, Hr.ImpactPoint);
+			City->Hole(Hr.ImpactPoint, Hr.ImpactNormal);
+			City->Burst(Hr.ImpactPoint, Hr.ImpactNormal, 0);
+		}
+		else City->Tracer(From, From + Dr * 3000.f);
+	};
+	if (ReloadT > 0.f)
+	{
+		ReloadT -= RDt;
+		if (ReloadT <= 0.f) { Ammo = 12; if (FxW) FxW->Hit = 1.f; }
+	}
+	if (Tg && ReloadT <= 0.f && Hero->FireCd <= 0.f && FMath::Abs(FMath::FindDeltaAngleDegrees(Hero->GetActorRotation().Yaw, WantYaw)) < 25.f)
 	{
 		Hero->Fire();
 		if (GunW) GunW->Hit = 1.f;
+		if (FxW) FxW->Hit2 = 0.6f;
 		Hero->FireCd = 0.2f;
+		City->Casing(Hero->Muzzle() - Hero->GetActorForwardVector() * 30.f, Hero->GetActorRightVector() * 220.f + FVector(0, 0, 260.f));
 		const float P = (bSlow || DiveT > 0.f) ? 0.93f : 0.68f;
 		if (Rn.FRand() < P)
 		{
 			City->Tracer(Hero->Muzzle(), Tg->Chest());
+			City->Burst(Tg->Chest(), (Hero->GetActorLocation() - Tg->GetActorLocation()).GetSafeNormal(), 1);
 			Tg->HP -= 34.f;
 			Tg->HitT = 0.35f;
 			if (AHit && Tg->HP > 0.f) { Tg->Cur = nullptr; Tg->Play(AHit, false, 1.3f); }
@@ -574,14 +711,29 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 				Tg->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				--FoesLeft;
 				SlowOn = FMath::Min(1.f, SlowOn + 0.2f);
+				if (Tg->MaxHP > 150.f) KillCamT = 2.6f;
 			}
 		}
-		else City->Tracer(Hero->Muzzle(), Tg->Chest() + FVector(Rn.FRandRange(-80, 80), Rn.FRandRange(-80, 80), Rn.FRandRange(-40, 60)));
+		else Impact(Hero->Muzzle(), Tg->Chest() + FVector(Rn.FRandRange(-80, 80), Rn.FRandRange(-80, 80), Rn.FRandRange(-40, 60)));
+		if (--Ammo <= 0)
+		{
+			ReloadT = 1.5f;
+			if (FxW) FxW->Hit = 0.8f;
+			if (AReload) { Hero->Cur = nullptr; Hero->Play(AReload, false, 1.2f); }
+		}
 	}
 
 	// hero animation
 	const float Sp = Hero->GetVelocity().Size2D();
-	if (DiveT <= 0.f || (Hero->GetCharacterMovement()->IsMovingOnGround() && DiveT < 0.5f))
+	// shootdodge pose: body horizontal while flying
+	{
+		const float Tilt = DiveT > 0.f ? FMath::Clamp(DiveT / 0.15f, 0.f, 1.f) * -78.f : 0.f;
+		const FQuat Base = FRotator(0, Hero->BaseYawOff, 0).Quaternion();
+		Hero->GetMesh()->SetRelativeRotation(FRotator(Tilt, 0, 0).Quaternion() * Base);
+	}
+	if (DiveT > 0.f && AAim) Hero->Play(AAim, true);
+	else if (ReloadT > 0.f && AReload) {}
+	else if (DiveT <= 0.f || (Hero->GetCharacterMovement()->IsMovingOnGround() && DiveT < 0.5f))
 	{
 		if (Sp > 320.f) Hero->Play(AJog ? AJog : AIdle, true, FMath::Clamp(Sp / 470.f, 0.6f, 1.3f));
 		else if (Sp > 40.f) Hero->Play(AWalk ? AWalk : (AJog ? AJog : AIdle), true);
@@ -655,7 +807,7 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 						Hero->HP -= F->MaxHP > 150.f ? 10.f : 6.f;
 						Shake = FMath::Max(Shake, 0.5f);
 					}
-					else City->Tracer(F->Muzzle(), Hero->Chest() + FVector(Rn.FRandRange(-120, 120), Rn.FRandRange(-120, 120), Rn.FRandRange(-30, 90)));
+					else Impact(F->Muzzle(), Hero->Chest() + FVector(Rn.FRandRange(-120, 120), Rn.FRandRange(-120, 120), Rn.FRandRange(-30, 90)));
 				}
 			}
 			if (F->StateT <= 0.f) { F->AIState = 0; F->StateT = Rn.FRandRange(1.0f, 2.2f); }
@@ -714,10 +866,10 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 		if (KillFlash > 1.6f)
 		{
 			Result = 4;
-			Phase = EAyazPhase::End;
 			if (BestTime <= 0.f || RunTime < BestTime) BestTime = RunTime;
 			UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
-			if (PC) PC->bShowMouseCursor = true;
+			if (bAuto) Phase = EAyazPhase::End;
+			else { Phase = EAyazPhase::Comic; ComicSet = 1; ComicIdx = 0; ComicT = 0.f; }
 		}
 	}
 }
