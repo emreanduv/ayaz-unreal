@@ -1,0 +1,22 @@
+name: bundle-id
+on:
+  push:
+    branches: [main]
+    paths: ['store/TETIK-BUNDLE']
+permissions:
+  contents: write
+env:
+  ASC_KEY_ID: DJSHKK6T3P
+  ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
+jobs:
+  kaydet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { P8: "${{ secrets.ASC_KEY_P8 }}" }
+        run: mkdir -p ~/private_keys && printf '%s' "$P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8 && pip3 install -q pyjwt cryptography
+      - run: mkdir -p out && python3 Tools/bundle_kaydet.py 2>&1 | tee out/bundle.log
+      - if: always()
+        run: |
+          cd out && git init -q . && git checkout -q -b ci-bundle && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm b
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-bundle
