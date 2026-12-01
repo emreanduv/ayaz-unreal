@@ -596,15 +596,15 @@ void AAyazGameMode::UpdatePolice(float Dt)
 
 void AAyazGameMode::AutoPilot(float& Thr, float& Steer)
 {
-	float Target = 2.2f;
+	float LaneT = 2.2f;
 	for (const ACarBody* C : Traffic)
 	{
 		const float Ahead = C->D - PD;
-		if (Ahead > 0.f && Ahead < 40.f && FMath::Abs(C->Lat - 2.2f) < 1.5f) Target = 6.f;
+		if (Ahead > 0.f && Ahead < 40.f && FMath::Abs(C->Lat - 2.2f) < 1.5f) LaneT = 6.f;
 	}
 	const float RouteYaw = City->Fwd(PD + 8.f).Rotation().Yaw;
 	const float YawErr = FMath::FindDeltaAngleDegrees(Yaw, RouteYaw);
-	Steer = FMath::Clamp(YawErr * 0.06f + (Target - PLat) * 0.05f, -1.f, 1.f);
+	Steer = FMath::Clamp(YawErr * 0.06f + (LaneT - PLat) * 0.05f, -1.f, 1.f);
 	Thr = 0.9f;
 }
 
