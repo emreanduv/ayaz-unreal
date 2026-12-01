@@ -1,0 +1,33 @@
+# AYAZ (Unreal) — Yol haritası
+
+Bir Mr. Anduv! yapımıdır. İstanbul'da geçen, karlı gece noir'ı; Max Payne 1–2 iskeleti, kendi evrenimizin hikâyesi.
+Bu dosya otomatik çalışan haftalık görevin pusulasıdır: her çalışma **tek bir maddeyi** bitirir, işaretler ve aşağıdaki günlüğe bir satır yazar.
+
+## Kurallar (değişmez)
+- Nişan otomatik kalır; **yumuşatma/zorlaştırma Emre söyleyene kadar yapılmaz.**
+- Kaynaklar yalnızca ücretsiz/açık (CC0, Poly Haven, Quaternius). Ücretli varlık yok.
+- Ana ekranda "Bir Mr. Anduv! yapımıdır.", açılışta dil sorusu, ilk sekme serbest mod; 1923 imzası korunur.
+- Oyun içi reklam/tabela yalnızca Mr. Anduv! markası ve oyunları.
+- Konu kelimeleri ("yerli ve milli" vb.) oyunda yazı olarak geçmez.
+- Her çalışma: Mac'te otomatik ekran görüntüsüyle doğrula (store/TETIK-MAC) → sonra TestFlight (store/TETIK-IOS).
+
+## Durum
+- [x] Bölüm 1 — **Köprü**: Galata Köprüsü → Kabataş kar gecesi kovalamacası (serbest sürüş + kovalamaca)
+- [x] Bölüm 2 — **Antrepo**: 3 aşama, takviye, çay, şarjör, pompalı, ağır çekim, atlayış, killcam, çizgi roman kareleri
+- [ ] **Bekliyor (Emre):** modern kıyafetli CC0 karakter paketi (palto, takım elbise) → gelince Ayaz/Rüstem/adamlar yeniden giydirilir
+- [ ] **Bekliyor (Emre):** nişan ayarı
+
+## Sıradaki maddeler (yukarıdan aşağıya)
+1. [ ] Menüye **bölüm seçimi** (Köprü → Antrepo → …) ve kilit/ilerleme kaydı (SaveGame)
+2. [ ] Antrepo: düşmanlara el bombası/molotof yerine **siperden siper koşarak kuşatma** ve çömelerek ateş; patronun ikinci fazı
+3. [ ] Bölüm 3 — **Tersane (Haliç Tersanesi)**: gemi gövdesi iskelesi, vinçler, iki katlı yürüme yolları, keskin nişancı
+4. [ ] Bölüm 3 çizgi roman kareleri (yeni noir kareler, oyun içi sahneden render)
+5. [ ] Bölüm 4 — **Tünel (Karaköy Tüneli)**: dar koridor, raylı vagon, karanlık + fener
+6. [ ] Bölüm 5 — **Final: Rüstem'in yalısı (Kuruçeşme)**: bahçe → salon → çatı; boğaz ışıkları
+7. [ ] Bölümler arası **araç sahneleri**: kovalamaca mekaniğiyle bölüm geçişleri (Kabataş → Tersane yolu vb.)
+8. [ ] Ses: silah başına ayrı ses, düşman bağırışları (TR), Mr. Anduv! FM'den müzik entegrasyonu
+9. [ ] Mobil performans turu (iPhone'da 60 fps hedefi, LOD, ışık sayısı)
+10. [ ] Steam (Mac/Windows) paketleme hazırlığı ve Android derleme hattı
+
+## Günlük
+- 2026-12-01 — Köprü + Antrepo bölümleri TestFlight'ta (iOS build 1.0.13).
