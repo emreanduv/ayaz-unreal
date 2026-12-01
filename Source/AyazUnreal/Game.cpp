@@ -135,8 +135,9 @@ void ACarBody::Build(ACity* City, int32 InKind, FLinearColor Paint, const FStrin
 			Part(Cyl, FVector(a * 1.38f, s * 0.8f, 0.32f), FVector(0.64f, 0.64f, 0.24f), FRotator(0, 0, 90.f), Black);
 
 	const bool bLights = Kind != 4;
-	UMaterialInterface* Head = City->Mat(FLinearColor(1.f, 0.93f, 0.78f), 1, 0.5f, bLights ? 40.f : 0.2f);
-	UMaterialInterface* Tail = City->Mat(FLinearColor(1.f, 0.04f, 0.02f), 1, 0.5f, bLights ? 14.f : 0.2f);
+	const bool bMob = PLATFORM_IOS || PLATFORM_ANDROID;
+	UMaterialInterface* Head = City->Mat(FLinearColor(1.f, 0.93f, 0.78f), 1, 0.5f, bLights ? (bMob ? 5.f : 40.f) : 0.2f);
+	UMaterialInterface* Tail = City->Mat(FLinearColor(1.f, 0.04f, 0.02f), 1, 0.5f, bLights ? (bMob ? 4.f : 14.f) : 0.2f);
 	for (int32 s = -1; s <= 1; s += 2)
 	{
 		Part(Cube, FVector(2.22f, s * 0.62f, 0.7f), FVector(0.06f, 0.3f, 0.18f), FRotator::ZeroRotator, Head);
@@ -206,7 +207,7 @@ void ACarBody::Build(ACity* City, int32 InKind, FLinearColor Paint, const FStrin
 			L->SetRelativeLocation(FVector(235.f, s * 62.f, 70.f));
 			L->SetRelativeRotation(FRotator(-6.f, 0, 0));
 			L->SetIntensityUnits(ELightUnits::Candelas);
-			L->SetIntensity(Kind == 0 ? 12000.f : 6000.f);
+			L->SetIntensity((Kind == 0 ? 12000.f : 6000.f) * (bMob ? 0.25f : 1.f));
 			L->SetAttenuationRadius(6500.f);
 			L->SetInnerConeAngle(12.f);
 			L->SetOuterConeAngle(32.f);

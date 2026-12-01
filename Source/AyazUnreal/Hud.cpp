@@ -7,6 +7,7 @@ void AAyazHUD::Txt(const FString& Str, float X, float Y, float Scale, FLinearCol
 {
 	UFont* F = bBig ? GEngine->GetLargeFont() : GEngine->GetMediumFont();
 	float W = 0, H = 0;
+	Scale *= TB;
 	GetTextSize(Str, W, H, F, Scale * S);
 	const float PX = bCenter ? X - W * 0.5f : X;
 	DrawText(Str, FLinearColor(0, 0, 0, C.A * 0.7f), PX + 2.f * S, Y + 2.f * S, F, Scale * S);
@@ -23,7 +24,7 @@ void AAyazHUD::Btn(AAyazGameMode* GM, int32 Id, float X, float Y, float W, float
 	DrawRect(Edge, X, Y + H - 2.f * S, W, 2.f * S);
 	DrawRect(Edge, X, Y, 2.f * S, H);
 	DrawRect(Edge, X + W - 2.f * S, Y, 2.f * S, H);
-	Txt(Label, X + W * 0.5f, Y + H * 0.5f - 16.f * Scale * S, Scale, bSel ? FLinearColor(0.05f, 0.03f, 0.02f) : FLinearColor(0.93f, 0.94f, 0.97f), true);
+	Txt(Label, X + W * 0.5f, Y + H * 0.5f - 16.f * Scale * TB * S, Scale, bSel ? FLinearColor(0.05f, 0.03f, 0.02f) : FLinearColor(0.93f, 0.94f, 0.97f), true);
 	GM->BtnRects.Add(FBox2D(FVector2D(X, Y), FVector2D(X + W, Y + H)));
 	GM->BtnIds.Add(Id);
 }
@@ -37,6 +38,7 @@ void AAyazHUD::DrawHUD()
 	GM->BtnIds.Reset();
 	const float W = Canvas->ClipX, H = Canvas->ClipY;
 	S = H / 1080.f;
+	TB = GM->bTouchUI ? 1.7f : 1.f;
 	const FLinearColor White(0.93f, 0.94f, 0.97f), Amber(1.f, 0.62f, 0.22f), Dim(0.6f, 0.65f, 0.75f, 0.9f);
 	const FString Sig = TEXT("Bir Mr. Anduv! yapımıdır.");
 

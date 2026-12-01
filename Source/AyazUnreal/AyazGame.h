@@ -186,4 +186,5 @@ private:
 	void Txt(const FString& S, float X, float Y, float Scale, FLinearColor C, bool bCenter = false, bool bBig = true);
 	void Btn(AAyazGameMode* GM, int32 Id, float X, float Y, float W, float H, const FString& Label, bool bSel, float Scale);
 	float S = 1.f;
+	float TB = 1.f;
 };

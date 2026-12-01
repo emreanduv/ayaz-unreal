@@ -122,7 +122,7 @@ void ACity::Lamp(FVector BaseM, float Yaw, bool bLight)
 	const FVector Out = R.Vector();
 	Shape(Cyl, BaseM + FVector(0, 0, 4.3f), FVector(0.16f, 0.16f, 8.6f), FRotator::ZeroRotator, Pole, 0, 0.4f, 0.6f);
 	Box(BaseM + FVector(0, 0, 8.5f) + Out * 0.8f, FVector(1.7f, 0.12f, 0.12f), Yaw, Pole, 0, 0.4f, 0.6f);
-	Box(BaseM + FVector(0, 0, 8.35f) + Out * 1.55f, FVector(0.7f, 0.32f, 0.18f), Yaw, FLinearColor(1.f, 0.55f, 0.18f), 1, 0.5f, 40.f);
+	Box(BaseM + FVector(0, 0, 8.35f) + Out * 1.55f, FVector(0.7f, 0.32f, 0.18f), Yaw, FLinearColor(1.f, 0.55f, 0.18f), 1, 0.5f, (PLATFORM_IOS || PLATFORM_ANDROID) ? 8.f : 40.f);
 	Box(BaseM + FVector(0, 0, 8.6f) + Out * 1.4f, FVector(0.9f, 0.4f, 0.06f), Yaw, FLinearColor(0.8f, 0.82f, 0.86f), 0, 0.9f, 0.f); // snow cap
 	if (bLight) Light(BaseM + FVector(0, 0, 7.9f) + Out * 1.55f, FLinearColor(1.f, 0.62f, 0.3f), 2600.f, 26.f);
 }
@@ -279,7 +279,7 @@ void ACity::BuildAll()
 	S.bOverride_AutoExposureMinBrightness = true; S.AutoExposureMinBrightness = -3.f;
 	S.bOverride_AutoExposureMaxBrightness = true; S.AutoExposureMaxBrightness = 1.5f;
 	S.bOverride_AutoExposureBias = true; S.AutoExposureBias = bMobile ? -0.8f : 0.3f;
-	S.bOverride_BloomIntensity = true; S.BloomIntensity = 1.1f;
+	S.bOverride_BloomIntensity = true; S.BloomIntensity = bMobile ? 0.45f : 1.1f;
 	S.bOverride_VignetteIntensity = true; S.VignetteIntensity = 0.6f;
 	S.bOverride_FilmGrainIntensity = true; S.FilmGrainIntensity = 0.22f;
 	S.bOverride_SceneFringeIntensity = true; S.SceneFringeIntensity = 0.7f;
