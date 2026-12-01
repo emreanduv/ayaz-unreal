@@ -106,7 +106,18 @@ void AAyazHUD::DrawHUD()
 			Txt(GM->T(TEXT("AĞIR ÇEKİM"), TEXT("BULLET TIME")), 60.f * S, 110.f * S * TB, 0.75f, Dim);
 			DrawRect(FLinearColor(1, 1, 1, 0.15f), 60.f * S, 150.f * S * TB, 420.f * S, 10.f * S);
 			DrawRect(GM->bSlow ? FLinearColor(1.f, 0.85f, 0.4f) : Amber, 60.f * S, 150.f * S * TB, 420.f * S * GM->SlowOn, 10.f * S);
-			Txt(FString::Printf(TEXT("%s %d"), *GM->T(TEXT("Kalan:"), TEXT("Left:")), GM->FoesLeft), W * 0.5f, 40.f * S, 0.9f, White, true);
+			Txt(FString::Printf(TEXT("%s %d/3   %s %d   %.0f s"), *GM->T(TEXT("Aşama"), TEXT("Stage")), GM->Stage, *GM->T(TEXT("Kalan:"), TEXT("Left:")), GM->FoesLeft, GM->RunTime), W * 0.5f, 40.f * S, 0.9f, White, true);
+			if (GM->StageMsgT > 0.f)
+			{
+				const FLinearColor Mc(1.f, 0.7f, 0.3f, FMath::Clamp(GM->StageMsgT, 0.f, 1.f));
+				FString Msg;
+				if (GM->bReinforced && GM->Stage == 2) Msg = GM->T(TEXT("Takviye geldi! Yan kapı"), TEXT("Reinforcements! Side door"));
+				else if (GM->Stage == 1) Msg = GM->T(TEXT("Yükleme alanı"), TEXT("Loading bay"));
+				else if (GM->Stage == 2) Msg = GM->T(TEXT("Kepenk açıldı · Ana salon"), TEXT("Shutter open · Main hall"));
+				else Msg = GM->T(TEXT("Ofis · Rüstem içeride"), TEXT("Office · Rüstem is inside"));
+				Txt(Msg, W * 0.5f, H * 0.22f, 1.4f, Mc, true);
+			}
+			if (GM->TeaMsgT > 0.f) Txt(GM->T(TEXT("Sıcak çay · +35"), TEXT("Hot tea · +35")), W * 0.5f, H * 0.3f, 1.0f, FLinearColor(1.f, 0.55f, 0.2f, FMath::Clamp(GM->TeaMsgT, 0.f, 1.f)), true);
 			if (GM->Target && !GM->Target->bDead && PlayerOwner)
 			{
 				FVector2D Sp;

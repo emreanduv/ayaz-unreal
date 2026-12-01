@@ -76,6 +76,9 @@ public:
 	UPROPERTY() TArray<UStaticMeshComponent*> Tracers;
 	UPROPERTY() TArray<UPointLightComponent*> Flicker;
 	UPROPERTY() class UExponentialHeightFogComponent* Fog;
+	UPROPERTY() TArray<UStaticMeshComponent*> Gates;
+	UPROPERTY() TArray<UStaticMeshComponent*> Teas;
+	void SetGate(int32 I, bool bOpen);
 
 	bool IsBridge(float D) const;
 	float HalfWidthAt(float D) const;
@@ -194,6 +197,12 @@ public:
 	static FBox2D TouchRect2(int32 K, float W, float H);   // 0 stick, 1 dive, 2 slow-mo
 	UPROPERTY() AAyazFighter* Hero;
 	UPROPERTY() AAyazFighter* Target;
+	AAyazFighter* SpawnFoe(const FVector& SpotM, bool bBoss, const FVector* EntryM);
+	void BeginStage(int32 S);
+	int32 Stage = 1;
+	bool bReinforced = false;
+	float StageMsgT = 0.f;
+	float TeaMsgT = 0.f;
 	UPROPERTY() TArray<AAyazFighter*> Foes;
 	UPROPERTY() TArray<UAnimSequence*> AllAnims;
 	UPROPERTY() USynthWave* GunW;

@@ -41,7 +41,8 @@ void ACity::BuildArena()
 
 	struct FC { float X, Y, W, D, H; int32 K; };
 	const FC Covers[] = {
-		{8, -6, 1.2f, 2.6f, 1.3f, 0}, {8, 7, 1.2f, 2.6f, 1.3f, 0}, {16, 0.5f, 1.3f, 4.f, 1.3f, 0}, {20, -15, 6.f, 2.6f, 2.6f, 1},
+		{8, -6, 1.2f, 2.6f, 1.3f, 0}, {8, 7, 1.2f, 2.6f, 1.3f, 0}, {16, 0.5f, 1.3f, 4.f, 1.3f, 0}, {12, -14, 1.3f, 3.f, 1.3f, 0}, {12, 14, 1.3f, 3.f, 1.3f, 0},
+		{25, -15, 6.f, 2.6f, 2.6f, 1},
 		{22, 12, 1.3f, 3.f, 1.3f, 0}, {30, -5, 1.3f, 3.f, 1.3f, 0}, {33, 15, 6.f, 2.6f, 2.6f, 2}, {38, 4, 1.3f, 3.f, 1.3f, 0},
 		{44, -12, 1.3f, 3.f, 1.3f, 0}, {48, 9, 1.3f, 2.6f, 1.3f, 0}, {52, -2, 1.3f, 4.f, 1.3f, 0}
 	};
@@ -52,6 +53,13 @@ void ACity::BuildArena()
 		if (C.K == 0) Box(P(C.X, C.Y, C.H + 0.02f), FVector(C.W + 0.04f, C.D + 0.04f, 0.04f), 0, Wood * 0.6f, 0, 0.9f);
 		CoverSpots.Add(FVector(C.X + C.W * 0.5f + 0.9f, C.Y, 0.f));
 	}
+	// inner brick wall between the loading bay and the main hall (door at y=0)
+	Box(P(20.f, -12.f, 5), FVector(0.6f, 20.f, 10), 0, Brick, 0, 0.9f);
+	Box(P(20.f, 12.f, 5), FVector(0.6f, 20.f, 10), 0, Brick, 0, 0.9f);
+	Box(P(20.f, 0.f, 7.5f), FVector(0.6f, 4.f, 5.f), 0, Brick, 0, 0.9f);
+	// office desks (cover for the guards)
+	Box(P(57.5f, -8.f, 0.55f), FVector(1.3f, 2.4f, 1.1f), 0, Wood * 0.5f, 0, 0.6f);
+	Box(P(57.5f, 8.f, 0.55f), FVector(1.3f, 2.4f, 1.1f), 0, Wood * 0.5f, 0, 0.6f);
 	// stacked crates along the walls
 	for (int32 i = 0; i < 12; ++i)
 	{
@@ -96,8 +104,37 @@ void ACity::BuildArena()
 		PL->SetVolumetricScatteringIntensity(0.6f);
 		if (i == 3 || i == 5) Flicker.Add(PL);
 	}
-	// office foe spot (boss)
+	// office spots: guards behind desks, boss behind the big desk
+	CoverSpots.Add(FVector(58.9f, -8.f, 0.f));
+	CoverSpots.Add(FVector(58.9f, 8.f, 0.f));
 	CoverSpots.Add(FVector(57.5f, 0.f, 0.f));
+	// gates (steel shutters): 0 loading bay -> hall, 1 hall -> office
+	for (int32 g = 0; g < 2; ++g)
+	{
+		UStaticMeshComponent* G = NewObject<UStaticMeshComponent>(this);
+		G->SetStaticMesh(Cube);
+		G->SetMaterial(0, Mat(FLinearColor(0.16f, 0.14f, 0.12f), 0, 0.5f, 0.8f));
+		G->SetCollisionProfileName(TEXT("BlockAll"));
+		G->SetupAttachment(Root);
+		G->RegisterComponent();
+		G->SetWorldLocation(P(g == 0 ? 20.f : 55.f, 0.f, g == 0 ? 2.5f : 1.6f) * 100.f);
+		G->SetWorldScale3D(g == 0 ? FVector(0.4f, 4.f, 5.f) : FVector(0.3f, 6.f, 3.2f));
+		Gates.Add(G);
+	}
+	// glasses of tea that restore health
+	const FVector TeaAt[] = { {4.5f, -19.f, 1.25f}, {12.f, 14.f, 1.35f}, {30.f, -5.f, 1.35f}, {44.f, 18.f, 0.f}, {52.f, -2.f, 1.35f} };
+	for (const FVector& T : TeaAt)
+	{
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+		C->SetStaticMesh(Cyl);
+		C->SetMaterial(0, Mat(FLinearColor(0.85f, 0.25f, 0.05f), 1, 0.3f, 6.f));
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetupAttachment(Root);
+		C->RegisterComponent();
+		C->SetWorldLocation(P(T.X, T.Y, T.Z + 0.06f) * 100.f);
+		C->SetWorldScale3D(FVector(0.07f, 0.07f, 0.11f));
+		Teas.Add(C);
+	}
 
 	// tracers
 	for (int32 i = 0; i < 16; ++i)
@@ -125,6 +162,13 @@ void ACity::Tracer(const FVector& A, const FVector& B)
 	Tracers[Next]->SetWorldTransform(FTransform(D.Rotation(), (A + B) * 0.5f, FVector(D.Size() / 100.f, 0.018f, 0.018f)));
 	Tracers[Next]->SetVisibility(true);
 	TracerT[Next] = 0.06f;
+}
+
+void ACity::SetGate(int32 I, bool bOpen)
+{
+	if (!Gates.IsValidIndex(I)) return;
+	Gates[I]->SetVisibility(!bOpen);
+	Gates[I]->SetCollisionEnabled(bOpen ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
 }
 
 void ACity::TickFx(float RealDt)
@@ -371,20 +415,11 @@ void AAyazGameMode::StartShooter()
 	Hero = W->SpawnActor<AAyazFighter>(O + FVector(300.f, 0, 95.f), FRotator::ZeroRotator, SP);
 	Hero->Setup(this, true, FLinearColor(0.2f, 0.24f, 0.36f), FLinearColor(0.09f, 0.07f, 0.06f), 100.f);
 	Hero->Play(AIdle, true);
-	FRandomStream R(FPlatformTime::Cycles());
-	for (int32 i = 0; i < City->CoverSpots.Num(); ++i)
-	{
-		const bool bBoss = i == City->CoverSpots.Num() - 1;
-		const FVector S = City->CoverSpots[i];
-		AAyazFighter* F = W->SpawnActor<AAyazFighter>(O + S * 100.f + FVector(0, 0, 95.f), FRotator(0, 180.f, 0), SP);
-		static const FLinearColor Tints[] = { {0.32f, 0.3f, 0.28f}, {0.24f, 0.26f, 0.3f}, {0.34f, 0.26f, 0.2f}, {0.22f, 0.22f, 0.21f} };
-		F->Setup(this, false, bBoss ? FLinearColor(0.5f, 0.34f, 0.24f) : Tints[i % 4], FLinearColor(0.15f, 0.14f, 0.13f), bBoss ? 260.f : 100.f);
-		F->Spot = S;
-		F->StateT = R.FRandRange(0.f, 2.f);
-		F->Play(ACrouch ? ACrouch : AIdle, true);
-		Foes.Add(F);
-	}
-	FoesLeft = Foes.Num();
+	Stage = 0; bReinforced = false; StageMsgT = 0.f; TeaMsgT = 0.f;
+	City->SetGate(0, false);
+	City->SetGate(1, false);
+	for (UStaticMeshComponent* T : City->Teas) T->SetVisibility(true);
+	BeginStage(1);
 	Target = nullptr;
 	CamYaw = 0.f;
 	if (City->Fog) { City->Fog->SetFogDensity(0.004f); City->Fog->SetVolumetricFogExtinctionScale(0.4f); }
@@ -398,6 +433,45 @@ void AAyazGameMode::StartShooter()
 	Phase = EAyazPhase::Play;
 	Result = 0; RunTime = 0.f; Countdown = 0.f;
 	StickTouch = LookTouch = -1; StickV = FVector2D::ZeroVector;
+}
+
+AAyazFighter* AAyazGameMode::SpawnFoe(const FVector& SpotM, bool bBoss, const FVector* EntryM)
+{
+	FActorSpawnParameters SP;
+	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const FVector O = City->ArenaO * 100.f;
+	const FVector At = O + (EntryM ? *EntryM : SpotM) * 100.f + FVector(0, 0, 95.f);
+	AAyazFighter* F = GetWorld()->SpawnActor<AAyazFighter>(At, FRotator(0, 180.f, 0), SP);
+	static const FLinearColor Tints[] = { {0.32f, 0.3f, 0.28f}, {0.24f, 0.26f, 0.3f}, {0.34f, 0.26f, 0.2f}, {0.22f, 0.22f, 0.21f} };
+	F->Setup(this, false, bBoss ? FLinearColor(0.5f, 0.34f, 0.24f) : Tints[Foes.Num() % 4], FLinearColor(0.15f, 0.14f, 0.13f), bBoss ? 300.f : 100.f);
+	F->Spot = SpotM;
+	F->StateT = City->Rng.FRandRange(0.f, 1.5f);
+	if (EntryM) { F->bActive = true; F->AIState = 2; F->StateT = 6.f; F->Play(AJog ? AJog : AIdle, true); }
+	else F->Play(ACrouch ? ACrouch : AIdle, true);
+	Foes.Add(F);
+	return F;
+}
+
+void AAyazGameMode::BeginStage(int32 S)
+{
+	Stage = S;
+	StageMsgT = 3.f;
+	const TArray<FVector>& Sp = City->CoverSpots;
+	for (int32 i = 0; i < Sp.Num(); ++i)
+	{
+		const float X = Sp[i].X;
+		const bool bOffice = X > 55.f;
+		const int32 Want = X < 20.f ? 1 : (bOffice ? 3 : 2);
+		if (Want != S) continue;
+		const bool bBoss = bOffice && FMath::Abs(Sp[i].Y) < 1.f;
+		SpawnFoe(Sp[i], bBoss, nullptr);
+	}
+	if (S >= 2) City->SetGate(0, true);
+	if (S >= 3) City->SetGate(1, true);
+	int32 Alive = 0;
+	for (AAyazFighter* F : Foes) if (F && !F->bDead) ++Alive;
+	FoesLeft = Alive;
+	UE_LOG(LogTemp, Log, TEXT("AYAZ stage %d, foes %d"), S, Alive);
 }
 
 void AAyazGameMode::EndShooter()
@@ -549,7 +623,9 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 					const FVector HeroL = (Hero->GetActorLocation() / 100.f) - City->ArenaO;
 					for (int32 Try = 0; Try < 6 && !bMoved; ++Try)
 					{
-						const FVector Cand = City->CoverSpots[Rn.RandRange(0, City->CoverSpots.Num() - 2)];
+						const FVector Cand = City->CoverSpots[Rn.RandRange(0, City->CoverSpots.Num() - 1)];
+						auto Zone = [](float X) { return X < 20.f ? 1 : (X > 55.f ? 3 : 2); };
+						if (Zone(Cand.X) != Zone(F->Spot.X) || Zone(Cand.X) == 3) continue;
 						const float Dm = FVector::Dist2D(Cand, Me);
 						if (Dm < 4.f || Dm > 16.f || FVector::Dist2D(Cand, HeroL) < 6.f) continue;
 						bool bTaken = false;
@@ -586,6 +662,38 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 		}
 	}
 
+	// reinforcements burst in through the side door when the hall thins out
+	if (Stage == 2 && !bReinforced && FoesLeft <= 2)
+	{
+		bReinforced = true;
+		StageMsgT = 2.5f;
+		const FVector Door(40.f, 21.f, 0.f);
+		int32 Made = 0;
+		for (const FVector& C : City->CoverSpots)
+		{
+			if (Made >= 3 || C.X < 22.f || C.X > 54.f) continue;
+			bool bTaken = false;
+			for (AAyazFighter* O2 : Foes) if (O2 && !O2->bDead && FVector::Dist2D(O2->Spot, C) < 1.5f) bTaken = true;
+			if (bTaken) continue;
+			SpawnFoe(C, false, &Door);
+			++Made;
+			++FoesLeft;
+		}
+	}
+	// tea
+	StageMsgT -= RDt;
+	TeaMsgT -= RDt;
+	for (UStaticMeshComponent* T : City->Teas)
+	{
+		if (!T->IsVisible()) continue;
+		T->AddLocalRotation(FRotator(0, 90.f * RDt, 0));
+		if (FVector::Dist2D(T->GetComponentLocation(), Hero->GetActorLocation()) < 130.f && Hero->HP < 100.f)
+		{
+			T->SetVisibility(false);
+			Hero->HP = FMath::Min(100.f, Hero->HP + 35.f);
+			TeaMsgT = 1.5f;
+		}
+	}
 	if (Hero->HP <= 0.f)
 	{
 		Hero->bDead = true;
@@ -594,6 +702,11 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 		Phase = EAyazPhase::End;
 		UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
 		if (PC) PC->bShowMouseCursor = true;
+	}
+	else if (FoesLeft <= 0 && Stage < 3)
+	{
+		BeginStage(Stage + 1);
+		bReinforced = false;
 	}
 	else if (FoesLeft <= 0)
 	{
