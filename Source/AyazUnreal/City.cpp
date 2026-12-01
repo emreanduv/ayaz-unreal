@@ -264,7 +264,7 @@ void ACity::BuildAll()
 	Sky->RegisterComponent();
 	Sky->SetIntensity(1.5f);
 
-	UExponentialHeightFogComponent* Fog = NewObject<UExponentialHeightFogComponent>(this);
+	Fog = NewObject<UExponentialHeightFogComponent>(this);
 	Fog->SetupAttachment(Root);
 	Fog->RegisterComponent();
 	const bool bMobile = PLATFORM_IOS || PLATFORM_ANDROID;

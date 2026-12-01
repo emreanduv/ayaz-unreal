@@ -75,6 +75,7 @@ public:
 	TArray<float> TracerT;
 	UPROPERTY() TArray<UStaticMeshComponent*> Tracers;
 	UPROPERTY() TArray<UPointLightComponent*> Flicker;
+	UPROPERTY() class UExponentialHeightFogComponent* Fog;
 
 	bool IsBridge(float D) const;
 	float HalfWidthAt(float D) const;

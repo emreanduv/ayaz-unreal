@@ -15,6 +15,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Modules/ModuleManager.h"
+#include "Components/ExponentialHeightFogComponent.h"
 
 // ================================================================ arena: Karaköy antreposu
 void ACity::BuildArena()
@@ -90,7 +91,7 @@ void ACity::BuildArena()
 		PL->SetAttenuationRadius(2000.f);
 		PL->SetLightColor(FLinearColor(1.f, 0.66f, 0.36f));
 		PL->SetCastShadows(i < 3 && !(PLATFORM_IOS || PLATFORM_ANDROID));
-		PL->SetVolumetricScatteringIntensity(2.f);
+		PL->SetVolumetricScatteringIntensity(0.6f);
 		if (i == 3 || i == 5) Flicker.Add(PL);
 	}
 	// office foe spot (boss)
@@ -179,9 +180,10 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		{
 			const FString N = i < M->GetMaterialSlotNames().Num() ? M->GetMaterialSlotNames()[i].ToString().ToLower() : FString();
 			FLinearColor Col = Suit;
-			if (N.Contains(TEXT("skin")) || N.Contains(TEXT("face")) || N.Contains(TEXT("head")) || N.Contains(TEXT("body"))) Col = FLinearColor(0.42f, 0.28f, 0.2f);
+			if (N.Contains(TEXT("skin")) || N.Contains(TEXT("face"))) Col = FLinearColor(0.36f, 0.24f, 0.17f);
 			else if (N.Contains(TEXT("eye")) || N.Contains(TEXT("hair")) || N.Contains(TEXT("brow"))) Col = FLinearColor(0.015f, 0.012f, 0.01f);
 			else if (i % 2 == 1) Col = Accent;
+			UE_LOG(LogTemp, Log, TEXT("AYAZ slot %d %s"), i, *N);
 			M->SetMaterial(i, C->Mat(Col, 0, 0.55f, 0.f));
 		}
 		UE_LOG(LogTemp, Log, TEXT("AYAZ fighter mesh=%s h=%.1f slots=%d"), *SK->GetName(), H, M->GetNumMaterials());
@@ -353,6 +355,7 @@ void AAyazGameMode::StartShooter()
 	}
 	FoesLeft = Foes.Num();
 	CamYaw = 0.f;
+	if (City->Fog) { City->Fog->SetFogDensity(0.004f); City->Fog->SetVolumetricFogExtinctionScale(0.4f); }
 	if (APlayerController* PC = W->GetFirstPlayerController())
 	{
 		PC->Possess(Hero);
@@ -372,6 +375,7 @@ void AAyazGameMode::EndShooter()
 	for (AAyazFighter* F : Foes) if (F) F->Destroy();
 	Foes.Reset();
 	if (Hero) { Hero->Destroy(); Hero = nullptr; }
+	if (City->Fog) { const bool bMob = PLATFORM_IOS || PLATFORM_ANDROID; City->Fog->SetFogDensity(bMob ? 0.009f : 0.035f); City->Fog->SetVolumetricFogExtinctionScale(1.6f); }
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->Possess(Player);
 }
 
