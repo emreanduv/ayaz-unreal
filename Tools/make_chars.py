@@ -55,6 +55,46 @@ try:
         imp('UAL2_Standard.fbx', 'UAL2', skeleton=sk, mesh=False, anims=True)
         imp('Superhero_Male_FullBody.fbx', 'SK_Hero', skeleton=sk, mesh=True, anims=False)
     imp('Pistol_1.fbx', 'SM_Pistol', static=True, anims=False)
+    if sk:
+        for f, n in [('Male_Ranger.fbx', 'SK_Ranger'), ('Male_Peasant.fbx', 'SK_Peasant'), ('Hair_SimpleParted.fbx', 'SK_HairParted'),
+                     ('Hair_Buzzed.fbx', 'SK_HairBuzzed'), ('Hair_Beard.fbx', 'SK_Beard'), ('Eyebrows_Regular.fbx', 'SK_Brows')]:
+            try:
+                imp(f, n, skeleton=sk, mesh=True, anims=False)
+            except Exception as e:
+                unreal.log_error('AYAZ outfit %s: %s' % (f, e))
+    # textures + atlas material
+    TX = ROOT + '/Tex'
+    for t in ['T_Ranger_BaseColor', 'T_Peasant_BaseColor', 'T_Hair_1_BaseColor', 'T_Superhero_Male_Dark']:
+        tk = unreal.AssetImportTask()
+        tk.set_editor_property('filename', os.path.join(ART, 'Tex', t + '.png'))
+        tk.set_editor_property('destination_path', TX)
+        tk.set_editor_property('automated', True)
+        tk.set_editor_property('save', True)
+        tk.set_editor_property('replace_existing', True)
+        at.import_asset_tasks([tk])
+    mel = unreal.MaterialEditingLibrary
+    if eal.does_asset_exist(ROOT + '/M_Atlas'):
+        eal.delete_asset(ROOT + '/M_Atlas')
+    m = at.create_asset('M_Atlas', ROOT, unreal.Material, unreal.MaterialFactoryNew())
+    tx = mel.create_material_expression(m, unreal.MaterialExpressionTextureSampleParameter2D, -700, 0)
+    tx.set_editor_property('parameter_name', 'Tex')
+    tx.set_editor_property('texture', eal.load_asset(TX + '/T_Ranger_BaseColor'))
+    tint = mel.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -700, 300)
+    tint.set_editor_property('parameter_name', 'Tint')
+    tint.set_editor_property('default_value', unreal.LinearColor(1, 1, 1, 1))
+    mul = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -350, 100)
+    mel.connect_material_expressions(tx, 'RGB', mul, 'A')
+    mel.connect_material_expressions(tint, '', mul, 'B')
+    mel.connect_material_property(mul, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    rr = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -350, 300)
+    rr.set_editor_property('parameter_name', 'Rough')
+    rr.set_editor_property('default_value', 0.7)
+    mel.connect_material_property(rr, '', unreal.MaterialProperty.MP_ROUGHNESS)
+    for flag in ('used_with_skeletal_mesh', 'used_with_instanced_static_meshes', 'used_with_morph_targets'):
+        m.set_editor_property(flag, True)
+    mel.recompile_material(m)
+    eal.save_asset(m.get_path_name(), only_if_is_dirty=False)
+    unreal.log('AYAZ atlas material ok')
     # clean animation names: A_<Take>
     for p in eal.list_assets(CH, recursive=False):
         a = eal.load_asset(p)

@@ -15,6 +15,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Modules/ModuleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/Texture.h"
 #include "Components/ExponentialHeightFogComponent.h"
 
 // ================================================================ arena: Karaköy antreposu
@@ -175,17 +177,45 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		M->SetRelativeScale3D(FVector(Sc));
 		M->SetRelativeLocation(FVector(0, 0, -90.f - (B.Origin.Z - B.BoxExtent.Z) * Sc));
 		M->SetRelativeRotation(FRotator(0, BaseYawOff, 0));
+		UMaterialInterface* Atlas = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_Atlas.M_Atlas"));
 		ACity* C = GM->City;
+		auto TexMat = [this, Atlas, C](const TCHAR* Tex, FLinearColor Tint, float Rough) -> UMaterialInterface*
+		{
+			if (!Atlas) return C->Mat(Tint * 0.3f, 0, Rough, 0.f);
+			UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Atlas, this);
+			if (UTexture* T = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/Gen/Tex/%s.%s"), Tex, Tex))) Mi->SetTextureParameterValue(TEXT("Tex"), T);
+			Mi->SetVectorParameterValue(TEXT("Tint"), Tint);
+			Mi->SetScalarParameterValue(TEXT("Rough"), Rough);
+			return Mi;
+		};
+		UMaterialInterface* BodyM = TexMat(TEXT("T_Superhero_Male_Dark"), FLinearColor(0.9f, 0.85f, 0.8f), 0.6f);
 		for (int32 i = 0; i < M->GetNumMaterials(); ++i)
 		{
 			const FString N = i < M->GetMaterialSlotNames().Num() ? M->GetMaterialSlotNames()[i].ToString().ToLower() : FString();
-			FLinearColor Col = Suit;
-			if (N.Contains(TEXT("skin")) || N.Contains(TEXT("face"))) Col = FLinearColor(0.36f, 0.24f, 0.17f);
-			else if (N.Contains(TEXT("eye")) || N.Contains(TEXT("hair")) || N.Contains(TEXT("brow"))) Col = FLinearColor(0.015f, 0.012f, 0.01f);
-			else if (i % 2 == 1) Col = Accent;
-			UE_LOG(LogTemp, Log, TEXT("AYAZ slot %d %s"), i, *N);
-			M->SetMaterial(i, C->Mat(Col, 0, 0.55f, 0.f));
+			M->SetMaterial(i, N.Contains(TEXT("eye")) ? C->Mat(FLinearColor(0.01f, 0.01f, 0.01f), 0, 0.2f, 0.f) : BodyM);
 		}
+		const bool bBoss = !bPlayer && InHP > 150.f;
+		const TCHAR* Outfit = (bPlayer || bBoss) ? TEXT("SK_Ranger") : TEXT("SK_Peasant");
+		const TCHAR* OutTex = (bPlayer || bBoss) ? TEXT("T_Ranger_BaseColor") : TEXT("T_Peasant_BaseColor");
+		const FLinearColor HairC = bBoss ? FLinearColor(0.55f, 0.53f, 0.5f) : (bPlayer ? FLinearColor(0.22f, 0.15f, 0.1f) : FLinearColor(0.1f, 0.08f, 0.07f));
+		auto AddPart = [this, M](const TCHAR* Asset, UMaterialInterface* Mt)
+		{
+			USkeletalMesh* PM = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/Chars/%s.%s"), Asset, Asset));
+			if (!PM) return;
+			USkeletalMeshComponent* P = NewObject<USkeletalMeshComponent>(this);
+			P->SetSkeletalMeshAsset(PM);
+			P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			P->RegisterComponent();
+			P->AttachToComponent(M, FAttachmentTransformRules::KeepRelativeTransform);
+			P->SetLeaderPoseComponent(M);
+			for (int32 k = 0; k < P->GetNumMaterials(); ++k) P->SetMaterial(k, Mt);
+			Parts.Add(P);
+		};
+		AddPart(Outfit, TexMat(OutTex, Suit, 0.75f));
+		UMaterialInterface* HairM = TexMat(TEXT("T_Hair_1_BaseColor"), HairC, 0.5f);
+		AddPart((bPlayer || bBoss) ? TEXT("SK_HairParted") : TEXT("SK_HairBuzzed"), HairM);
+		AddPart(TEXT("SK_Brows"), HairM);
+		if (bPlayer || bBoss) AddPart(TEXT("SK_Beard"), HairM);
 		UE_LOG(LogTemp, Log, TEXT("AYAZ fighter mesh=%s h=%.1f slots=%d"), *SK->GetName(), H, M->GetNumMaterials());
 	}
 	M->SetAnimationMode(EAnimationMode::AnimationSingleNode);
@@ -339,7 +369,7 @@ void AAyazGameMode::StartShooter()
 	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	const FVector O = City->ArenaO * 100.f;
 	Hero = W->SpawnActor<AAyazFighter>(O + FVector(300.f, 0, 95.f), FRotator::ZeroRotator, SP);
-	Hero->Setup(this, true, FLinearColor(0.025f, 0.025f, 0.03f), FLinearColor(0.09f, 0.07f, 0.06f), 100.f);
+	Hero->Setup(this, true, FLinearColor(0.42f, 0.42f, 0.48f), FLinearColor(0.09f, 0.07f, 0.06f), 100.f);
 	Hero->Play(AIdle, true);
 	FRandomStream R(FPlatformTime::Cycles());
 	for (int32 i = 0; i < City->CoverSpots.Num(); ++i)
@@ -347,13 +377,15 @@ void AAyazGameMode::StartShooter()
 		const bool bBoss = i == City->CoverSpots.Num() - 1;
 		const FVector S = City->CoverSpots[i];
 		AAyazFighter* F = W->SpawnActor<AAyazFighter>(O + S * 100.f + FVector(0, 0, 95.f), FRotator(0, 180.f, 0), SP);
-		F->Setup(this, false, bBoss ? FLinearColor(0.12f, 0.05f, 0.03f) : FLinearColor(0.04f, 0.045f, 0.05f), FLinearColor(0.15f, 0.14f, 0.13f), bBoss ? 260.f : 100.f);
+		static const FLinearColor Tints[] = { {0.55f, 0.5f, 0.45f}, {0.38f, 0.4f, 0.45f}, {0.5f, 0.36f, 0.28f}, {0.32f, 0.32f, 0.3f} };
+		F->Setup(this, false, bBoss ? FLinearColor(0.62f, 0.42f, 0.3f) : Tints[i % 4], FLinearColor(0.15f, 0.14f, 0.13f), bBoss ? 260.f : 100.f);
 		F->Spot = S;
 		F->StateT = R.FRandRange(0.f, 2.f);
 		F->Play(ACrouch ? ACrouch : AIdle, true);
 		Foes.Add(F);
 	}
 	FoesLeft = Foes.Num();
+	Target = nullptr;
 	CamYaw = 0.f;
 	if (City->Fog) { City->Fog->SetFogDensity(0.004f); City->Fog->SetVolumetricFogExtinctionScale(0.4f); }
 	if (APlayerController* PC = W->GetFirstPlayerController())
@@ -372,6 +404,7 @@ void AAyazGameMode::EndShooter()
 {
 	UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
 	Slow = 1.f;
+	Target = nullptr;
 	for (AAyazFighter* F : Foes) if (F) F->Destroy();
 	Foes.Reset();
 	if (Hero) { Hero->Destroy(); Hero = nullptr; }
@@ -404,9 +437,9 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 	auto Clear = [W, &Q](const FVector& A, const FVector& B) { return !W->LineTraceTestByChannel(A, B, ECC_Visibility, Q); };
 
 	APlayerController* PC = W->GetFirstPlayerController();
-	for (AAyazFighter* F : Foes) if (F) { F->FlashT -= RDt; if (F->Flash) F->Flash->SetIntensity(F->FlashT > 0.f ? 5000.f : 0.f); }
+	for (AAyazFighter* F : Foes) if (F) { F->FlashT -= RDt; if (F->Flash) F->Flash->SetIntensity(F->FlashT > 0.f ? 3000.f : 0.f); }
 	Hero->FlashT -= RDt;
-	if (Hero->Flash) Hero->Flash->SetIntensity(Hero->FlashT > 0.f ? 5000.f : 0.f);
+	if (Hero->Flash) Hero->Flash->SetIntensity(Hero->FlashT > 0.f ? 1400.f : 0.f);
 
 	if (Hero->bDead) return;
 
@@ -442,6 +475,7 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 		const float D = FVector::Dist(Hero->GetActorLocation(), F->GetActorLocation());
 		if (D < 4200.f && D < Best && Clear(Hero->Chest(), F->Chest())) { Best = D; Tg = F; }
 	}
+	Target = Tg;
 	const float CurYaw = Hero->GetActorRotation().Yaw;
 	const float WantYaw = Tg ? (Tg->GetActorLocation() - Hero->GetActorLocation()).Rotation().Yaw : (Mag > 0.1f ? Dir.Rotation().Yaw : CurYaw);
 	Hero->SetActorRotation(FRotator(0, FMath::FixedTurn(CurYaw, WantYaw, 900.f * RDt), 0));
@@ -457,7 +491,8 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 		{
 			City->Tracer(Hero->Muzzle(), Tg->Chest());
 			Tg->HP -= 34.f;
-			Tg->HitT = 0.2f;
+			Tg->HitT = 0.35f;
+			if (AHit && Tg->HP > 0.f) { Tg->Cur = nullptr; Tg->Play(AHit, false, 1.3f); }
 			if (Tg->HP <= 0.f)
 			{
 				Tg->bDead = true;
@@ -488,11 +523,43 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 		if (!F->bActive && (D < 2400.f || (D < 4200.f && Clear(Eye, Hero->Chest())))) { F->bActive = true; F->StateT = Rn.FRandRange(0.2f, 1.2f); F->AIState = 0; }
 		if (!F->bActive) continue;
 		F->StateT -= Dt;
+		F->HitT -= Dt;
+		if (F->HitT > 0.f) continue;
+		if (F->AIState == 2)
+		{
+			const FVector Goal = City->ArenaO * 100.f + F->Spot * 100.f;
+			FVector To = Goal - F->GetActorLocation(); To.Z = 0.f;
+			if (To.Size() < 70.f || F->StateT <= 0.f) { F->AIState = 0; F->StateT = Rn.FRandRange(0.6f, 1.4f); continue; }
+			F->SetActorRotation(FRotator(0, To.Rotation().Yaw, 0));
+			F->AddActorWorldOffset(To.GetSafeNormal() * 430.f * Dt, true);
+			F->Play(AJog ? AJog : AIdle, true, 1.1f);
+			continue;
+		}
 		F->SetActorRotation(FRotator(0, (Hero->GetActorLocation() - F->GetActorLocation()).Rotation().Yaw, 0));
 		if (F->AIState == 0)
 		{
 			F->Play(ACrouch ? ACrouch : AIdle, true);
-			if (F->StateT <= 0.f) { F->AIState = 1; F->StateT = Rn.FRandRange(1.4f, 2.6f); F->FireCd = Rn.FRandRange(0.35f, 0.7f); }
+			if (F->StateT <= 0.f)
+			{
+				// sometimes relocate to another free cover closer to Ayaz
+				bool bMoved = false;
+				if (F->MaxHP < 150.f && Rn.FRand() < 0.35f)
+				{
+					const FVector Me = (F->GetActorLocation() / 100.f) - City->ArenaO;
+					const FVector HeroL = (Hero->GetActorLocation() / 100.f) - City->ArenaO;
+					for (int32 Try = 0; Try < 6 && !bMoved; ++Try)
+					{
+						const FVector Cand = City->CoverSpots[Rn.RandRange(0, City->CoverSpots.Num() - 2)];
+						const float Dm = FVector::Dist2D(Cand, Me);
+						if (Dm < 4.f || Dm > 16.f || FVector::Dist2D(Cand, HeroL) < 6.f) continue;
+						bool bTaken = false;
+						for (AAyazFighter* O2 : Foes) if (O2 && !O2->bDead && O2 != F && FVector::Dist2D(O2->Spot, Cand) < 1.5f) bTaken = true;
+						if (bTaken) continue;
+						F->Spot = Cand; F->AIState = 2; F->StateT = 4.f; bMoved = true;
+					}
+				}
+				if (!bMoved) { F->AIState = 1; F->StateT = Rn.FRandRange(1.4f, 2.6f); F->FireCd = Rn.FRandRange(0.35f, 0.7f); }
+			}
 		}
 		else
 		{

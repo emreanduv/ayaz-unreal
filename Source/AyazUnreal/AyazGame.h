@@ -155,6 +155,9 @@ public:
 	int32 AIState = 0;   // 0 hidden, 1 peeking
 	FVector Spot = FVector::ZeroVector;
 	float BaseYawOff = -90.f;
+	float RunT = 0.f;
+	FVector LastPos = FVector::ZeroVector;
+	UPROPERTY() TArray<USkeletalMeshComponent*> Parts;
 };
 
 // ---------------------------------------------------------------- game
@@ -190,6 +193,7 @@ public:
 	void LoadAnims();
 	static FBox2D TouchRect2(int32 K, float W, float H);   // 0 stick, 1 dive, 2 slow-mo
 	UPROPERTY() AAyazFighter* Hero;
+	UPROPERTY() AAyazFighter* Target;
 	UPROPERTY() TArray<AAyazFighter*> Foes;
 	UPROPERTY() TArray<UAnimSequence*> AllAnims;
 	UPROPERTY() USynthWave* GunW;

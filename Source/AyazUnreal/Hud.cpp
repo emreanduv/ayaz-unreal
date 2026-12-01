@@ -2,6 +2,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "GameFramework/PlayerController.h"
 
 void AAyazHUD::Txt(const FString& Str, float X, float Y, float Scale, FLinearColor C, bool bCenter, bool bBig)
 {
@@ -106,6 +107,22 @@ void AAyazHUD::DrawHUD()
 			DrawRect(FLinearColor(1, 1, 1, 0.15f), 60.f * S, 150.f * S * TB, 420.f * S, 10.f * S);
 			DrawRect(GM->bSlow ? FLinearColor(1.f, 0.85f, 0.4f) : Amber, 60.f * S, 150.f * S * TB, 420.f * S * GM->SlowOn, 10.f * S);
 			Txt(FString::Printf(TEXT("%s %d"), *GM->T(TEXT("Kalan:"), TEXT("Left:")), GM->FoesLeft), W * 0.5f, 40.f * S, 0.9f, White, true);
+			if (GM->Target && !GM->Target->bDead && PlayerOwner)
+			{
+				FVector2D Sp;
+				if (PlayerOwner->ProjectWorldLocationToScreen(GM->Target->Chest() + FVector(0, 0, 20.f), Sp))
+				{
+					const float R = 70.f * S, Lw = 26.f * S, Th = 3.f * S;
+					const FLinearColor Bc = GM->Target->HitT > 0.f ? FLinearColor(1.f, 0.25f, 0.2f, 0.9f) : FLinearColor(1.f, 0.7f, 0.3f, 0.8f);
+					for (int32 cx = -1; cx <= 1; cx += 2)
+						for (int32 cy = -1; cy <= 1; cy += 2)
+						{
+							const float X0 = Sp.X + cx * R, Y0 = Sp.Y + cy * R * 1.4f;
+							DrawRect(Bc, cx < 0 ? X0 : X0 - Lw, Y0 - Th * 0.5f, Lw, Th);
+							DrawRect(Bc, X0 - Th * 0.5f, cy < 0 ? Y0 : Y0 - Lw, Th, Lw);
+						}
+				}
+			}
 			if (GM->Slow < 0.9f) DrawRect(FLinearColor(0.3f, 0.2f, 0.05f, 0.12f * (1.f - GM->Slow)), 0, 0, W, H);
 			if (GM->bTouchUI)
 			{
