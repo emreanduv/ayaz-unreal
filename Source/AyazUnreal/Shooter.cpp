@@ -505,11 +505,11 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 				{
 					F->Fire();
 					if (GunW) GunW->Hit = FMath::Max(GunW->Hit, 0.5f);
-					const float P = 0.3f * (DiveT > 0.f ? 0.2f : 1.f) * (Sp > 300.f ? 0.7f : 1.f);
+					const float P = 0.22f * (DiveT > 0.f || bSlow ? 0.25f : 1.f) * (Sp > 300.f ? 0.7f : 1.f);
 					if (Rn.FRand() < P)
 					{
 						City->Tracer(F->Muzzle(), Hero->Chest());
-						Hero->HP -= F->MaxHP > 150.f ? 12.f : 8.f;
+						Hero->HP -= F->MaxHP > 150.f ? 10.f : 6.f;
 						Shake = FMath::Max(Shake, 0.5f);
 					}
 					else City->Tracer(F->Muzzle(), Hero->Chest() + FVector(Rn.FRandRange(-120, 120), Rn.FRandRange(-120, 120), Rn.FRandRange(-30, 90)));
