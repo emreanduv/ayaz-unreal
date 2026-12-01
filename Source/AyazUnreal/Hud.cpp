@@ -79,15 +79,31 @@ void AAyazHUD::DrawHUD()
 			if (GM->BestTime > 0.f) Txt(FString::Printf(TEXT("%s %.1f s"), *GM->T(TEXT("En iyi süre:"), TEXT("Best time:")), GM->BestTime), CX, CY, 0.75f, Amber);
 		}
 		Btn(GM, 20, 90.f * S, TY + TH + 296.f * S, 300.f * S, 74.f * S, GM->T(TEXT("BAŞLA"), TEXT("START")), true, 1.2f);
-		Txt(GM->T(TEXT("W/S gaz-fren   A/D direksiyon   Boşluk el freni   Esc menü"), TEXT("W/S throttle-brake   A/D steer   Space handbrake   Esc menu")), 90.f * S, H - 120.f * S, 0.7f, Dim, false, false);
+		if (!GM->bTouchUI) Txt(GM->T(TEXT("W/S gaz-fren   A/D direksiyon   Boşluk el freni   Esc menü"), TEXT("W/S throttle-brake   A/D steer   Space handbrake   Esc menu")), 90.f * S, H - 120.f * S, 0.7f, Dim, false, false);
 		Sign();
 		return;
 	}
 
 	// ---------------- in game / end
+	if (GM->bTouchUI && GM->Phase == EAyazPhase::Play)
+	{
+		const TCHAR* Labels[] = { TEXT("<"), TEXT(">"), nullptr, nullptr, nullptr, TEXT("II") };
+		const FString L2 = GM->T(TEXT("FREN"), TEXT("BRAKE")), L3 = GM->T(TEXT("GAZ"), TEXT("GAS")), L4 = GM->T(TEXT("EL FRENİ"), TEXT("HANDBRAKE"));
+		for (int32 k = 0; k < 6; ++k)
+		{
+			const FBox2D R = AAyazGameMode::TouchRect(k, W, H);
+			const FVector2D Sz = R.GetSize();
+			DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.38f), R.Min.X, R.Min.Y, Sz.X, Sz.Y);
+			DrawRect(FLinearColor(1.f, 0.62f, 0.22f, 0.5f), R.Min.X, R.Max.Y - 4.f * S, Sz.X, 4.f * S);
+			const FString Lb = k == 2 ? L2 : (k == 3 ? L3 : (k == 4 ? L4 : FString(Labels[k])));
+			Txt(Lb, R.GetCenter().X, R.GetCenter().Y - 22.f * S, k < 2 ? 2.0f : 0.9f, White, true);
+		}
+	}
+
 	const float Kmh = FMath::Abs(GM->Fs) * 3.6f;
-	Txt(FString::Printf(TEXT("%d"), FMath::RoundToInt(Kmh)), W - 120.f * S, H - 190.f * S, 3.2f, White, true);
-	Txt(TEXT("km/h"), W - 120.f * S, H - 85.f * S, 0.8f, Dim, true);
+	const float SpY = GM->bTouchUI ? H * 0.5f - 160.f * S : H - 190.f * S;
+	Txt(FString::Printf(TEXT("%d"), FMath::RoundToInt(Kmh)), W - 140.f * S, SpY, 3.2f, White, true);
+	Txt(TEXT("km/h"), W - 140.f * S, SpY + 105.f * S, 0.8f, Dim, true);
 	const float Left = FMath::Max(0.f, GM->City->Len - 35.f - GM->PD);
 	Txt(FString::Printf(TEXT("Kabataş  %d m"), FMath::RoundToInt(Left)), 60.f * S, 50.f * S, 1.0f, White);
 	const float Prog = 1.f - Left / FMath::Max(1.f, GM->City->Len - 35.f - 12.f);

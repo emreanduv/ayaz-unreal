@@ -140,6 +140,9 @@ public:
 	void Crash(float Strength);
 	void AutoPilot(float& Thr, float& Steer);
 	void Shot(const TCHAR* Name);
+	static FBox2D TouchRect(int32 K, float W, float H);   // 0 left,1 right,2 brake,3 gas,4 handbrake,5 pause
+	bool bTouchUI = false;
+	bool PrevTouch[5] = { false, false, false, false, false };
 
 	UPROPERTY() ACity* City;
 	UPROPERTY() ACarBody* Player;

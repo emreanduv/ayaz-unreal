@@ -7,3 +7,4 @@ out/
 ci/
 *.xcworkspace
 .DS_Store
+out_ios/

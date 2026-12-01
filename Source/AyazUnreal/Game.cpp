@@ -18,6 +18,7 @@
 #include "Misc/Paths.h"
 #include "HAL/PlatformMisc.h"
 #include "InputCoreTypes.h"
+#include "Engine/GameViewportClient.h"
 
 // ================================================================ synth
 void USynthWave::Setup(int32 InMode)
@@ -255,6 +256,22 @@ AAyazGameMode::AAyazGameMode()
 	PrimaryActorTick.bCanEverTick = true;
 	DefaultPawnClass = nullptr;
 	HUDClass = AAyazHUD::StaticClass();
+	bTouchUI = PLATFORM_IOS || PLATFORM_ANDROID;
+}
+
+FBox2D AAyazGameMode::TouchRect(int32 K, float W, float H)
+{
+	const float S = H / 1080.f;
+	const float B = 230.f * S, M = 40.f * S, Y = H - B - M;
+	switch (K)
+	{
+	case 0: return FBox2D(FVector2D(M, Y), FVector2D(M + B, Y + B));
+	case 1: return FBox2D(FVector2D(M * 2 + B, Y), FVector2D(M * 2 + B * 2, Y + B));
+	case 2: return FBox2D(FVector2D(W - M * 2 - B * 2, Y), FVector2D(W - M * 2 - B, Y + B));
+	case 3: return FBox2D(FVector2D(W - M - B, Y - B * 0.4f), FVector2D(W - M, Y + B));
+	case 4: return FBox2D(FVector2D(W - M * 2 - B * 2, Y - B * 0.55f - M), FVector2D(W - M * 2 - B, Y - M));
+	default: return FBox2D(FVector2D(W - 150.f * S, 30.f * S), FVector2D(W - 30.f * S, 150.f * S));
+	}
 }
 
 static FString RandPlate(FRandomStream& R)
@@ -598,6 +615,35 @@ void AAyazGameMode::Tick(float Dt)
 			if (BtnRects[i].IsInside(FVector2D(Mx, My))) Hover = BtnIds[i];
 	if (Hit(EKeys::LeftMouseButton) && Hover >= 0) Press(Hover);
 
+	// touch: taps on HUD buttons + held driving zones
+	FVector2D VP(1920, 1080);
+	if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(VP);
+	bool TL = false, TR = false, TB = false, TG = false, TH = false;
+	for (int32 t = 0; t < 5; ++t)
+	{
+		float Tx = 0, Ty = 0; bool bP = false;
+		PC->GetInputTouchState((ETouchIndex::Type)t, Tx, Ty, bP);
+		if (bP)
+		{
+			bTouchUI = true;
+			const FVector2D P(Tx, Ty);
+			if (!PrevTouch[t])
+			{
+				for (int32 i = 0; i < BtnRects.Num(); ++i) if (BtnRects[i].IsInside(P)) { Press(BtnIds[i]); break; }
+				if (Phase == EAyazPhase::Play && TouchRect(5, VP.X, VP.Y).IsInside(P)) ToMenu();
+			}
+			if (Phase == EAyazPhase::Play)
+			{
+				TL |= TouchRect(0, VP.X, VP.Y).IsInside(P);
+				TR |= TouchRect(1, VP.X, VP.Y).IsInside(P);
+				TB |= TouchRect(2, VP.X, VP.Y).IsInside(P);
+				TG |= TouchRect(3, VP.X, VP.Y).IsInside(P);
+				TH |= TouchRect(4, VP.X, VP.Y).IsInside(P);
+			}
+		}
+		PrevTouch[t] = bP;
+	}
+
 	float Thr = 0.f, Steer = 0.f;
 	bool bHand = false;
 	switch (Phase)
@@ -621,7 +667,11 @@ void AAyazGameMode::Tick(float Dt)
 		if (Down(EKeys::S) || Down(EKeys::Down)) Thr -= 1.f;
 		if (Down(EKeys::D) || Down(EKeys::Right)) Steer += 1.f;
 		if (Down(EKeys::A) || Down(EKeys::Left)) Steer -= 1.f;
-		bHand = Down(EKeys::SpaceBar) || Down(EKeys::Gamepad_FaceButton_Right);
+		bHand = Down(EKeys::SpaceBar) || Down(EKeys::Gamepad_FaceButton_Right) || TH;
+		if (TG) Thr += 1.f;
+		if (TB) Thr -= 1.f;
+		if (TR) Steer += 1.f;
+		if (TL) Steer -= 1.f;
 		Thr += PC->GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis) - PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
 		Steer += PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
 		Thr = FMath::Clamp(Thr, -1.f, 1.f);

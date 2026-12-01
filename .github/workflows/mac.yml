@@ -2,11 +2,12 @@ name: mac
 on:
   push:
     branches: [main]
+    paths: ['store/TETIK-MAC']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: mac
+  group: unreal
   cancel-in-progress: true
 jobs:
   build:
