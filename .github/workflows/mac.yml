@@ -36,6 +36,7 @@ jobs:
           set -o pipefail
           "$UE/Engine/Build/BatchFiles/Mac/Build.sh" AyazUnrealEditor Mac Development -Project="$PWD/AyazUnreal.uproject" -WaitMutex 2>&1 | tee ci/1_editor.log | tail -40
       - name: Materyalleri uret
+        timeout-minutes: 15
         run: |
           set -o pipefail
           rm -rf Content/Gen
@@ -44,6 +45,14 @@ jobs:
           echo "editor: $ED"
           "$ED" "$PWD/AyazUnreal.uproject" -run=pythonscript -script="$PWD/Tools/make_content.py" -unattended -nop4 -nosplash -NullRHI -stdout -FullStdOutLogOutput 2>&1 | tee ci/2_content.log | grep -E "AYAZ|Error" | tail -60
           ls -la Content/Gen | tee -a ci/2_content.log
+      - name: Karakterleri aktar
+        timeout-minutes: 25
+        run: |
+          rm -rf Content/Gen/Chars
+          EDA="$UE/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+          perl -e 'alarm shift; exec @ARGV' 1300 "$EDA" "$PWD/AyazUnreal.uproject" -ExecutePythonScript="$PWD/Tools/make_chars.py" -unattended -nosplash -nullrhi -nop4 -stdout -FullStdOutLogOutput > ci/2b_chars.log 2>&1 || echo "editor exit $?"
+          grep -E "AYAZ|Error" ci/2b_chars.log | tail -40
+          ls -la Content/Gen/Chars 2>/dev/null | head -20 | tee -a ci/2b_chars.log || true
       - name: Paketle
         run: |
           set -o pipefail

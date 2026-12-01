@@ -43,12 +43,17 @@ jobs:
         run: |
           set -o pipefail
           "$UE/Engine/Build/BatchFiles/Mac/Build.sh" AyazUnrealEditor Mac Development -Project="$PWD/AyazUnreal.uproject" -WaitMutex 2>&1 | tee ci/1_editor.log | tail -5
-          if [ ! -f Content/Gen/M_Glow.uasset ] || [ ! -d Content/Gen/Chars ]; then
-            rm -rf Content/Gen
+          if [ ! -f Content/Gen/M_Glow.uasset ]; then
             ED="$UE/Engine/Binaries/Mac/UnrealEditor-Cmd"; [ -x "$ED" ] || ED="$UE/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
             "$ED" "$PWD/AyazUnreal.uproject" -run=pythonscript -script="$PWD/Tools/make_content.py" -unattended -nop4 -nosplash -NullRHI -stdout 2>&1 | tee ci/2_content.log | grep -E "AYAZ" | tail -20
           fi
           ls Content/Gen
+          if [ ! -f Content/Gen/Chars/SK_UAL.uasset ]; then
+            rm -rf Content/Gen/Chars
+            EDA="$UE/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+            perl -e 'alarm shift; exec @ARGV' 1300 "$EDA" "$PWD/AyazUnreal.uproject" -ExecutePythonScript="$PWD/Tools/make_chars.py" -unattended -nosplash -nullrhi -nop4 -stdout > ci/2b_chars.log 2>&1 || echo "editor exit $?"
+            grep -E "AYAZ" ci/2b_chars.log | tail -20
+          fi
       - name: iOS paketle (dagitim imzasi)
         run: |
           set -o pipefail
