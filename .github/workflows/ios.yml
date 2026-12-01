@@ -18,7 +18,7 @@ jobs:
       UE: /Users/Shared/Epic Games/UE_5.8
       ASC_KEY_ID: DJSHKK6T3P
       ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
-      BUNDLE_ID: com.anduv.ayazkopru
+      BUNDLE_ID: com.anduv.istanbulturu
       KEYDIR: /Users/Shared/ayaz-asc
     steps:
       - uses: actions/checkout@v4

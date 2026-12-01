@@ -10,7 +10,7 @@ jobs:
     env:
       ASC_KEY_ID: DJSHKK6T3P
       ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
-      APP_ID: "6841216037"
+      APP_ID: "6841711266"
       P8_PATH: /Users/Shared/ayaz-asc/AuthKey_DJSHKK6T3P.p8
     steps:
       - uses: actions/checkout@v4
