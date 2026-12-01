@@ -66,6 +66,13 @@ void USynthWave::Gen(USoundWaveProcedural* W, int32 Samples)
 			const float Tri = (float)(4.0 * FMath::Abs(Ph - 0.5) - 1.0);
 			V = (Tri * 0.7f + (Ph < 0.5 ? 0.22f : -0.22f)) * G;
 		}
+		else if (Mode == 3)     // gunshot: crack + low thump
+		{
+			Hit *= 0.99935f;
+			Ph += 62.0 / SR; if (Ph > 1.0) Ph -= 1.0;
+			Lp += (Nz - Lp) * 0.35f;
+			V = (Lp * 1.6f * Hit + FMath::Sin((float)(Ph * 2.0 * PI)) * Hit * Hit * 0.9f) * G;
+		}
 		else                    // winter wind
 		{
 			const float Cut = 0.006f + 0.012f * (0.5f + 0.5f * FMath::Sin((float)Tm * 0.37f) * FMath::Sin((float)Tm * 0.11f + 1.f));
@@ -342,8 +349,13 @@ void AAyazGameMode::BeginPlay()
 	MakeSnd(0, EngineW, EngineA);
 	MakeSnd(1, SirenW, SirenA);
 	MakeSnd(2, WindW, WindA);
+	MakeSnd(3, GunW, GunA);
+	if (GunW) GunW->Gain = 0.9f;
 
 	bAuto = FParse::Value(FCommandLine::Get(), TEXT("autoshot="), ShotDir);
+	int32 AutoMode = 1;
+	FParse::Value(FCommandLine::Get(), TEXT("automode="), AutoMode);
+	if (bAuto) Mode = AutoMode;
 	if (bAuto && (ShotDir == TEXT("saved") || ShotDir.IsEmpty())) ShotDir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AutoShots")));
 	if (bAuto) UE_LOG(LogTemp, Log, TEXT("AYAZ autoshot dir %s"), *ShotDir);
 	PlaceAtStart();
@@ -377,6 +389,8 @@ void AAyazGameMode::PlaceAtStart()
 
 void AAyazGameMode::StartRun()
 {
+	if (Mode == 2) { StartShooter(); return; }
+	if (Hero) EndShooter();
 	PlaceAtStart();
 	Heat = 0.f; RunTime = 0.f; Result = 0; Countdown = 3.f; ContactCd = 0.f;
 	for (ACarBody* P : Police) P->SetActorHiddenInGame(Mode != 1);
@@ -386,6 +400,7 @@ void AAyazGameMode::StartRun()
 
 void AAyazGameMode::ToMenu()
 {
+	if (Hero) EndShooter();
 	Phase = EAyazPhase::Menu;
 	PlaceAtStart();
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = true;
@@ -399,6 +414,7 @@ void AAyazGameMode::Press(int32 Id)
 	case 2: bTr = false; Phase = EAyazPhase::Menu; break;
 	case 10: Mode = 0; break;
 	case 11: Mode = 1; break;
+	case 12: Mode = 2; break;
 	case 20: StartRun(); break;
 	case 30: StartRun(); break;
 	case 31: ToMenu(); break;
@@ -620,10 +636,12 @@ void AAyazGameMode::Tick(float Dt)
 	FVector2D VP(1920, 1080);
 	if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(VP);
 	bool TL = false, TR = false, TB = false, TG = false, TH = false;
+	FVector2D TPos[5]; bool TDown[5] = { false, false, false, false, false }; bool TBegan[5] = { false, false, false, false, false };
 	for (int32 t = 0; t < 5; ++t)
 	{
 		float Tx = 0, Ty = 0; bool bP = false;
 		PC->GetInputTouchState((ETouchIndex::Type)t, Tx, Ty, bP);
+		TPos[t] = FVector2D(Tx, Ty); TDown[t] = bP; TBegan[t] = bP && !PrevTouch[t];
 		if (bP)
 		{
 			bTouchUI = true;
@@ -633,7 +651,7 @@ void AAyazGameMode::Tick(float Dt)
 				for (int32 i = 0; i < BtnRects.Num(); ++i) if (BtnRects[i].IsInside(P)) { Press(BtnIds[i]); break; }
 				if (Phase == EAyazPhase::Play && TouchRect(5, VP.X, VP.Y).IsInside(P)) ToMenu();
 			}
-			if (Phase == EAyazPhase::Play)
+			if (Phase == EAyazPhase::Play && Mode != 2)
 			{
 				TL |= TouchRect(0, VP.X, VP.Y).IsInside(P);
 				TR |= TouchRect(1, VP.X, VP.Y).IsInside(P);
@@ -664,6 +682,54 @@ void AAyazGameMode::Tick(float Dt)
 		break;
 	case EAyazPhase::Play:
 		if (Hit(EKeys::Escape) || Hit(EKeys::Gamepad_Special_Right)) { ToMenu(); break; }
+		if (Mode == 2)
+		{
+			FVector2D Mv(0, 0);
+			if (Down(EKeys::W) || Down(EKeys::Up)) Mv.X += 1.f;
+			if (Down(EKeys::S) || Down(EKeys::Down)) Mv.X -= 1.f;
+			if (Down(EKeys::D) || Down(EKeys::Right)) Mv.Y += 1.f;
+			if (Down(EKeys::A) || Down(EKeys::Left)) Mv.Y -= 1.f;
+			Mv.X -= PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY) * -1.f;
+			Mv.Y += PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
+			bool bDv = Hit(EKeys::SpaceBar) || Hit(EKeys::Gamepad_FaceButton_Bottom);
+			bool bSl = Hit(EKeys::LeftShift) || Hit(EKeys::F) || Hit(EKeys::Gamepad_RightShoulder);
+			float Lk = 0.f;
+			{
+				float Dx = 0, Dy = 0;
+				PC->GetInputMouseDelta(Dx, Dy);
+				Lk += Dx * 0.35f;
+				if (Down(EKeys::Q)) Lk -= 90.f * Dt;
+				if (Down(EKeys::E)) Lk += 90.f * Dt;
+				Lk += PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX) * 120.f * Dt;
+			}
+			const float Sc = VP.Y / 1080.f;
+			for (int32 t = 0; t < 5; ++t)
+			{
+				const FVector2D P = TPos[t];
+				if (TBegan[t])
+				{
+					if (TouchRect2(1, VP.X, VP.Y).IsInside(P)) bDv = true;
+					else if (TouchRect2(2, VP.X, VP.Y).IsInside(P)) bSl = true;
+					else if (TouchRect(5, VP.X, VP.Y).IsInside(P)) {}
+					else if (StickTouch < 0 && P.X < VP.X * 0.45f && P.Y > VP.Y * 0.3f) { StickTouch = t; StickO = P; }
+					else if (LookTouch < 0 && P.X >= VP.X * 0.45f) { LookTouch = t; LookPrev = P; }
+				}
+				if (StickTouch == t)
+				{
+					if (TDown[t]) { StickV = (P - StickO) / (150.f * Sc); if (StickV.Size() > 1.f) StickV.Normalize(); }
+					else { StickTouch = -1; StickV = FVector2D::ZeroVector; }
+				}
+				if (LookTouch == t)
+				{
+					if (TDown[t]) { Lk += (P.X - LookPrev.X) * 0.22f / Sc; LookPrev = P; }
+					else LookTouch = -1;
+				}
+			}
+			Mv += FVector2D(-StickV.Y, StickV.X);
+			if (bAuto) { Mv = FVector2D(0.55f, 0.25f * FMath::Sin(AutoT * 0.7f)); bDv = (AutoStep == 6 && AutoT > 15.f && AutoT < 15.05f); bSl = false; }
+			UpdateShooter(Dt, Mv, bDv, bSl, Lk);
+			break;
+		}
 		if (Down(EKeys::W) || Down(EKeys::Up)) Thr += 1.f;
 		if (Down(EKeys::S) || Down(EKeys::Down)) Thr -= 1.f;
 		if (Down(EKeys::D) || Down(EKeys::Right)) Steer += 1.f;
@@ -691,7 +757,7 @@ void AAyazGameMode::Tick(float Dt)
 			{
 			case 0: Shot(TEXT("01_dil")); break;
 			case 1: Press(1); break;
-			case 2: Mode = 1; Shot(TEXT("02_menu")); break;
+			case 2: Shot(TEXT("02_menu")); break;
 			case 3: StartRun(); break;
 			case 4: Shot(TEXT("03_kopru")); break;
 			case 5: Shot(TEXT("04_kopru_sonu")); break;
@@ -705,7 +771,11 @@ void AAyazGameMode::Tick(float Dt)
 		if (Phase == EAyazPhase::Play) { AutoPilot(Thr, Steer); Heat = FMath::Min(Heat, 0.5f); }
 	}
 
-	if (Phase == EAyazPhase::Play)
+	if (Phase == EAyazPhase::Play && Mode == 2)
+	{
+		UpdateTraffic(Dt);
+	}
+	else if (Phase == EAyazPhase::Play)
 	{
 		if (Countdown > 0.f) { Countdown -= Dt; Thr = 0.f; }
 		else RunTime += Dt;
@@ -745,7 +815,7 @@ void AAyazGameMode::Tick(float Dt)
 	if (EngineW)
 	{
 		EngineW->Freq = 34.f + Gear * 7.f + InGear * 62.f + FMath::Abs(Thr) * 6.f;
-		EngineW->Gain = Phase == EAyazPhase::Play ? 0.16f + 0.2f * FMath::Abs(Thr) : 0.09f;
+		EngineW->Gain = Mode == 2 ? 0.f : (Phase == EAyazPhase::Play ? 0.16f + 0.2f * FMath::Abs(Thr) : 0.09f);
 	}
 	if (SirenW) SirenW->Gain = (Mode == 1 && Phase != EAyazPhase::Lang) ? 0.32f * FMath::Clamp(1.f - (NearPolice - 8.f) / 90.f, 0.15f, 1.f) : 0.f;
 	if (WindW) WindW->Gain = 0.18f + Sp * 0.004f;

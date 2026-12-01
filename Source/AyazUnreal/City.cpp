@@ -48,12 +48,17 @@ UMaterialInterface* ACity::Mat(FLinearColor C, int32 Kind, float Rough, float Po
 
 UInstancedStaticMeshComponent* ACity::Pool(UStaticMesh* M, FLinearColor C, int32 Kind, float Rough, float Power, bool bShadow)
 {
-	const FString Key = FString::Printf(TEXT("%s|%d|%.3f|%.3f|%.3f|%.2f|%.2f|%d"), *M->GetName(), Kind, C.R, C.G, C.B, Rough, Power, bShadow ? 1 : 0);
+	const FString Key = FString::Printf(TEXT("%s|%d|%.3f|%.3f|%.3f|%.2f|%.2f|%d|%d"), *M->GetName(), Kind, C.R, C.G, C.B, Rough, Power, bShadow ? 1 : 0, bCollide ? 1 : 0);
 	if (UInstancedStaticMeshComponent** Found = Pools.Find(Key)) return *Found;
 	UInstancedStaticMeshComponent* I = NewObject<UInstancedStaticMeshComponent>(this);
 	I->SetStaticMesh(M);
 	I->SetMaterial(0, Mat(C, Kind, Rough, Power));
-	I->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (bCollide)
+	{
+		I->SetCollisionProfileName(TEXT("BlockAll"));
+		I->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	}
+	else I->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	I->SetCastShadow(bShadow && Kind != 1);
 	I->SetupAttachment(Root);
 	I->RegisterComponent();

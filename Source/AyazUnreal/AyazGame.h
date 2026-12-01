@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "Sound/SoundWaveProcedural.h"
@@ -21,6 +22,9 @@ class UCameraComponent;
 class USpringArmComponent;
 class UTextRenderComponent;
 class ACity;
+class UAnimSequence;
+class AAyazFighter;
+class AAyazGameMode;
 
 // ---------------------------------------------------------------- sound
 UCLASS()
@@ -61,6 +65,16 @@ public:
 	void Ferry(FVector CM, float Yaw);
 	void Board(FVector BaseM, float Yaw, const FString& Text);
 	void Light(FVector PosM, FLinearColor C, float Candela, float RadiusM);
+	void BuildArena();
+	void Tracer(const FVector& A, const FVector& B);
+	void TickFx(float RealDt);
+	bool bCollide = false;
+	bool bArenaBuilt = false;
+	FVector ArenaO = FVector(1350.f, -1350.f, 3.f);   // metres
+	TArray<FVector> CoverSpots;                         // metres, enemy spots
+	TArray<float> TracerT;
+	UPROPERTY() TArray<UStaticMeshComponent*> Tracers;
+	UPROPERTY() TArray<UPointLightComponent*> Flicker;
 
 	bool IsBridge(float D) const;
 	float HalfWidthAt(float D) const;
@@ -115,6 +129,33 @@ public:
 	float D = 0.f, Lat = 0.f, Speed = 0.f, Bump = 0.f;
 };
 
+// ---------------------------------------------------------------- shooter
+UCLASS()
+class AAyazFighter : public ACharacter
+{
+	GENERATED_BODY()
+public:
+	AAyazFighter();
+	void Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, FLinearColor Accent, float InHP);
+	void Play(UAnimSequence* A, bool bLoop, float Rate = 1.f);
+	FVector Muzzle() const;
+	FVector Chest() const;
+	void Fire();
+
+	UPROPERTY() USpringArmComponent* Arm;
+	UPROPERTY() UCameraComponent* Cam;
+	UPROPERTY() USceneComponent* GunRoot;
+	UPROPERTY() UPointLightComponent* Flash;
+	UPROPERTY() UAnimSequence* Cur;
+
+	bool bPlayer = false, bDead = false, bActive = false;
+	float HP = 100.f, MaxHP = 100.f;
+	float FlashT = 0.f, FireCd = 0.f, StateT = 0.f, HitT = 0.f;
+	int32 AIState = 0;   // 0 hidden, 1 peeking
+	FVector Spot = FVector::ZeroVector;
+	float BaseYawOff = -90.f;
+};
+
 // ---------------------------------------------------------------- game
 UENUM()
 enum class EAyazPhase : uint8 { Lang, Menu, Play, End };
@@ -140,6 +181,25 @@ public:
 	void Crash(float Strength);
 	void AutoPilot(float& Thr, float& Steer);
 	void Shot(const TCHAR* Name);
+	// shooter (Antrepo)
+	void StartShooter();
+	void EndShooter();
+	void UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSlowPressed, float LookX);
+	UAnimSequence* FindAnim(std::initializer_list<const TCHAR*> Keys);
+	void LoadAnims();
+	static FBox2D TouchRect2(int32 K, float W, float H);   // 0 stick, 1 dive, 2 slow-mo
+	UPROPERTY() AAyazFighter* Hero;
+	UPROPERTY() TArray<AAyazFighter*> Foes;
+	UPROPERTY() TArray<UAnimSequence*> AllAnims;
+	UPROPERTY() USynthWave* GunW;
+	UPROPERTY() UAudioComponent* GunA;
+	UAnimSequence *AIdle = nullptr, *AAim = nullptr, *AShoot = nullptr, *AJog = nullptr, *ASprint = nullptr, *ACrouch = nullptr, *ADeath = nullptr, *ADive = nullptr, *AHit = nullptr, *AWalk = nullptr;
+	float Slow = 1.f, SlowOn = 0.f, DiveT = 0.f, CamYaw = 0.f, KillFlash = 0.f;
+	bool bSlow = false;
+	int32 FoesLeft = 0;
+	FVector2D StickO = FVector2D::ZeroVector, StickV = FVector2D::ZeroVector;
+	int32 StickTouch = -1, LookTouch = -1;
+	FVector2D LookPrev = FVector2D::ZeroVector;
 	static FBox2D TouchRect(int32 K, float W, float H);   // 0 left,1 right,2 brake,3 gas,4 handbrake,5 pause
 	bool bTouchUI = false;
 	bool PrevTouch[5] = { false, false, false, false, false };
@@ -157,7 +217,7 @@ public:
 
 	EAyazPhase Phase = EAyazPhase::Lang;
 	bool bTr = true;
-	int32 Mode = 0;        // 0 free ride, 1 chase
+	int32 Mode = 0;        // 0 free ride, 1 chase, 2 antrepo
 	int32 Result = 0;      // 1 escaped, 2 caught, 3 arrived (free)
 	float Heat = 0.f, RunTime = 0.f, Shake = 0.f, Countdown = 0.f, Orbit = 0.f, ContactCd = 0.f;
 	FVector2D Vel = FVector2D::ZeroVector;

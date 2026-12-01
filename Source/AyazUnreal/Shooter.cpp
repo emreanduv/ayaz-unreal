@@ -1,0 +1,539 @@
+#include "AyazGame.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Animation/AnimSequence.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "Modules/ModuleManager.h"
+
+// ================================================================ arena: Karaköy antreposu
+void ACity::BuildArena()
+{
+	if (bArenaBuilt) return;
+	bArenaBuilt = true;
+	bCollide = true;
+	const FVector O = ArenaO;
+	auto P = [&O](float X, float Y, float Z) { return O + FVector(X, Y, Z); };
+	const FLinearColor Concrete(0.07f, 0.07f, 0.075f), Brick(0.11f, 0.065f, 0.045f), Wood(0.2f, 0.12f, 0.06f);
+	const FLinearColor Rust(0.24f, 0.06f, 0.035f), Navy(0.04f, 0.08f, 0.15f), Steel(0.06f, 0.065f, 0.07f);
+
+	Box(P(30, 0, -0.5f), FVector(64, 48, 1), 0, Concrete, 0, 0.55f);
+	Box(P(-0.3f, 0, 5), FVector(0.6f, 45, 10), 0, Brick, 0, 0.9f);
+	Box(P(60.3f, 0, 5), FVector(0.6f, 45, 10), 0, Brick, 0, 0.9f);
+	Box(P(30, 22.3f, 5), FVector(61, 0.6f, 10), 0, Brick, 0, 0.9f);
+	Box(P(30, -22.3f, 5), FVector(61, 0.6f, 10), 0, Brick, 0, 0.9f);
+	for (int32 i = 0; i < 3; ++i)
+		for (int32 j = 0; j < 2; ++j)
+			Box(P(15.f + i * 15.f, j ? 11.f : -11.f, 5), FVector(0.9f, 0.9f, 10), 0, Concrete, 0, 0.8f);
+
+	struct FC { float X, Y, W, D, H; int32 K; };
+	const FC Covers[] = {
+		{8, -6, 1.2f, 2.6f, 1.3f, 0}, {8, 7, 1.2f, 2.6f, 1.3f, 0}, {16, 0.5f, 1.3f, 4.f, 1.3f, 0}, {20, -15, 6.f, 2.6f, 2.6f, 1},
+		{22, 12, 1.3f, 3.f, 1.3f, 0}, {30, -5, 1.3f, 3.f, 1.3f, 0}, {33, 15, 6.f, 2.6f, 2.6f, 2}, {38, 4, 1.3f, 3.f, 1.3f, 0},
+		{44, -12, 1.3f, 3.f, 1.3f, 0}, {48, 9, 1.3f, 2.6f, 1.3f, 0}, {52, -2, 1.3f, 4.f, 1.3f, 0}
+	};
+	for (const FC& C : Covers)
+	{
+		const FLinearColor Col = C.K == 0 ? Wood : (C.K == 1 ? Rust : Navy);
+		Box(P(C.X, C.Y, C.H * 0.5f), FVector(C.W, C.D, C.H), 0, Col, 0, 0.8f);
+		if (C.K == 0) Box(P(C.X, C.Y, C.H + 0.02f), FVector(C.W + 0.04f, C.D + 0.04f, 0.04f), 0, Wood * 0.6f, 0, 0.9f);
+		CoverSpots.Add(FVector(C.X + C.W * 0.5f + 0.9f, C.Y, 0.f));
+	}
+	// stacked crates along the walls
+	for (int32 i = 0; i < 12; ++i)
+	{
+		const float X = 4.f + i * 4.6f;
+		const float Y = (i % 2 == 0) ? -20.5f : 20.5f;
+		const float H = 1.2f * (1 + Rng.RandRange(0, 2));
+		Box(P(X, Y, H * 0.5f), FVector(2.2f, 2.2f, H), Rng.FRandRange(-6.f, 6.f), Wood * Rng.FRandRange(0.7f, 1.1f), 0, 0.85f);
+	}
+	// office partition with lit windows
+	Box(P(55, -12.5f, 1.6f), FVector(0.3f, 19, 3.2f), 0, Steel, 0, 0.6f);
+	Box(P(55, 12.5f, 1.6f), FVector(0.3f, 19, 3.2f), 0, Steel, 0, 0.6f);
+	bCollide = false;
+	for (int32 s = -1; s <= 1; s += 2)
+		Box(P(54.82f, s * 12.5f, 2.2f), FVector(0.05f, 17, 0.9f), 0, FLinearColor(1.f, 0.7f, 0.38f), 1, 0.5f, 5.f);
+	Box(P(57.5f, 0, 0.45f), FVector(1.6f, 3.2f, 0.9f), 0, Wood * 0.5f, 0, 0.6f);   // desk
+	Light(P(57.5f, 0, 3.f), FLinearColor(1.f, 0.7f, 0.4f), 1600.f, 12.f);
+
+	// roof strips with skylights, moonlit high windows
+	for (int32 i = 0; i < 6; ++i)
+		Box(P(5.f + i * 10.f, 0, 10.2f), FVector(i % 2 ? 4.f : 10.f, 45, 0.4f), 0, Steel, 0, 0.7f, 0.5f);
+	for (int32 i = 0; i < 5; ++i)
+		for (int32 s = -1; s <= 1; s += 2)
+			Box(P(8.f + i * 11.f, s * 21.95f, 7.5f), FVector(5.f, 0.05f, 1.6f), 0, FLinearColor(0.45f, 0.55f, 0.85f), 1, 0.5f, 2.5f);
+	// hanging lamps
+	const FVector2D Lamps[] = { {10, 0}, {25, -8}, {25, 8}, {40, 0}, {50, -10}, {47, 12} };
+	for (int32 i = 0; i < 6; ++i)
+	{
+		const FVector L = P(Lamps[i].X, Lamps[i].Y, 0);
+		Box(L + FVector(0, 0, 8.6f), FVector(0.03f, 0.03f, 3.2f), 0, Steel, 0, 0.5f);
+		Shape(Cone, L + FVector(0, 0, 6.9f), FVector(1.1f, 1.1f, 0.5f), FRotator::ZeroRotator, Steel, 0, 0.4f, 0.6f);
+		Box(L + FVector(0, 0, 6.6f), FVector(0.35f, 0.35f, 0.12f), 0, FLinearColor(1.f, 0.68f, 0.35f), 1, 0.5f, 30.f);
+		UPointLightComponent* PL = NewObject<UPointLightComponent>(this);
+		PL->SetMobility(EComponentMobility::Movable);
+		PL->SetupAttachment(Root);
+		PL->RegisterComponent();
+		PL->SetWorldLocation((L + FVector(0, 0, 6.3f)) * 100.f);
+		PL->SetIntensityUnits(ELightUnits::Candelas);
+		PL->SetIntensity(2200.f);
+		PL->SetAttenuationRadius(2000.f);
+		PL->SetLightColor(FLinearColor(1.f, 0.66f, 0.36f));
+		PL->SetCastShadows(i < 3 && !(PLATFORM_IOS || PLATFORM_ANDROID));
+		PL->SetVolumetricScatteringIntensity(2.f);
+		if (i == 3 || i == 5) Flicker.Add(PL);
+	}
+	// office foe spot (boss)
+	CoverSpots.Add(FVector(57.5f, 0.f, 0.f));
+
+	// tracers
+	for (int32 i = 0; i < 16; ++i)
+	{
+		UStaticMeshComponent* T = NewObject<UStaticMeshComponent>(this);
+		T->SetStaticMesh(Cube);
+		T->SetMaterial(0, Mat(FLinearColor(1.f, 0.75f, 0.4f), 1, 0.5f, 25.f));
+		T->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		T->SetCastShadow(false);
+		T->SetupAttachment(Root);
+		T->RegisterComponent();
+		T->SetVisibility(false);
+		Tracers.Add(T);
+		TracerT.Add(0.f);
+	}
+	UE_LOG(LogTemp, Log, TEXT("AYAZ arena built, spots=%d"), CoverSpots.Num());
+}
+
+void ACity::Tracer(const FVector& A, const FVector& B)
+{
+	if (Tracers.Num() == 0) return;
+	static int32 Next = 0;
+	Next = (Next + 1) % Tracers.Num();
+	const FVector D = B - A;
+	Tracers[Next]->SetWorldTransform(FTransform(D.Rotation(), (A + B) * 0.5f, FVector(D.Size() / 100.f, 0.018f, 0.018f)));
+	Tracers[Next]->SetVisibility(true);
+	TracerT[Next] = 0.06f;
+}
+
+void ACity::TickFx(float RealDt)
+{
+	for (int32 i = 0; i < Tracers.Num(); ++i)
+	{
+		if (TracerT[i] > 0.f)
+		{
+			TracerT[i] -= RealDt;
+			if (TracerT[i] <= 0.f) Tracers[i]->SetVisibility(false);
+		}
+	}
+	for (UPointLightComponent* L : Flicker)
+		L->SetIntensity(Rng.FRand() < 0.08f ? 150.f : 2200.f);
+}
+
+// ================================================================ fighter
+AAyazFighter::AAyazFighter()
+{
+	PrimaryActorTick.bCanEverTick = false;
+	GetCapsuleComponent()->InitCapsuleSize(34.f, 90.f);
+	bUseControllerRotationYaw = false;
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationRoll = false;
+	UCharacterMovementComponent* CM = GetCharacterMovement();
+	CM->bOrientRotationToMovement = false;
+	CM->MaxWalkSpeed = 520.f;
+	CM->BrakingDecelerationWalking = 2400.f;
+	CM->GravityScale = 1.6f;
+	CM->AirControl = 0.1f;
+	CM->bRunPhysicsWithNoController = true;
+	AutoPossessAI = EAutoPossessAI::Disabled;
+	AIControllerClass = nullptr;
+}
+
+void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, FLinearColor Accent, float InHP)
+{
+	bPlayer = bInPlayer;
+	HP = MaxHP = InHP;
+	USkeletalMesh* SK = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Hero.SK_Hero"));
+	USkeletalMesh* UAL = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_UAL.SK_UAL"));
+	if (!SK || (GM->AIdle && SK->GetSkeleton() != GM->AIdle->GetSkeleton())) SK = UAL;
+	USkeletalMeshComponent* M = GetMesh();
+	if (SK)
+	{
+		M->SetSkeletalMeshAsset(SK);
+		const FBoxSphereBounds B = SK->GetBounds();
+		const float H = B.BoxExtent.Z * 2.f;
+		const float Sc = H > 1.f ? 178.f / H : 1.f;
+		M->SetRelativeScale3D(FVector(Sc));
+		M->SetRelativeLocation(FVector(0, 0, -90.f - (B.Origin.Z - B.BoxExtent.Z) * Sc));
+		M->SetRelativeRotation(FRotator(0, BaseYawOff, 0));
+		ACity* C = GM->City;
+		for (int32 i = 0; i < M->GetNumMaterials(); ++i)
+		{
+			const FString N = i < M->GetMaterialSlotNames().Num() ? M->GetMaterialSlotNames()[i].ToString().ToLower() : FString();
+			FLinearColor Col = Suit;
+			if (N.Contains(TEXT("skin")) || N.Contains(TEXT("face")) || N.Contains(TEXT("head")) || N.Contains(TEXT("body"))) Col = FLinearColor(0.42f, 0.28f, 0.2f);
+			else if (N.Contains(TEXT("eye")) || N.Contains(TEXT("hair")) || N.Contains(TEXT("brow"))) Col = FLinearColor(0.015f, 0.012f, 0.01f);
+			else if (i % 2 == 1) Col = Accent;
+			M->SetMaterial(i, C->Mat(Col, 0, 0.55f, 0.f));
+		}
+		UE_LOG(LogTemp, Log, TEXT("AYAZ fighter mesh=%s h=%.1f slots=%d"), *SK->GetName(), H, M->GetNumMaterials());
+	}
+	M->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	M->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+
+	// pistol in the right hand
+	FName Hand = NAME_None;
+	for (int32 i = 0; i < M->GetNumBones(); ++i)
+	{
+		const FString B = M->GetBoneName(i).ToString().ToLower();
+		if (B.Contains(TEXT("hand")) && (B.EndsWith(TEXT("_r")) || B.EndsWith(TEXT(".r")) || B.Contains(TEXT("right"))) && !B.Contains(TEXT("ik"))) { Hand = M->GetBoneName(i); break; }
+	}
+	GunRoot = NewObject<USceneComponent>(this);
+	GunRoot->RegisterComponent();
+	if (Hand != NAME_None) GunRoot->AttachToComponent(M, FAttachmentTransformRules::SnapToTargetNotIncludingScale, Hand);
+	else GunRoot->AttachToComponent(GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+	UMaterialInterface* Metal = GM->City->Mat(FLinearColor(0.05f, 0.05f, 0.055f), 0, 0.3f, 1.f);
+	auto Part = [this, GM, Metal](FVector L, FVector S)
+	{
+		UStaticMeshComponent* P = NewObject<UStaticMeshComponent>(this);
+		P->SetStaticMesh(GM->City->Cube);
+		P->SetMaterial(0, Metal);
+		P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		P->RegisterComponent();
+		P->AttachToComponent(GunRoot, FAttachmentTransformRules::KeepRelativeTransform);
+		P->SetRelativeLocation(L);
+		P->SetRelativeScale3D(S);
+	};
+	Part(FVector(6, 0, 3), FVector(0.2f, 0.035f, 0.06f));
+	Part(FVector(0, 0, -3), FVector(0.05f, 0.03f, 0.1f));
+	Flash = NewObject<UPointLightComponent>(this);
+	Flash->SetMobility(EComponentMobility::Movable);
+	Flash->RegisterComponent();
+	Flash->AttachToComponent(GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+	Flash->SetRelativeLocation(FVector(60, 15, 45));
+	Flash->SetIntensityUnits(ELightUnits::Candelas);
+	Flash->SetIntensity(0.f);
+	Flash->SetAttenuationRadius(900.f);
+	Flash->SetLightColor(FLinearColor(1.f, 0.7f, 0.35f));
+	Flash->SetCastShadows(false);
+
+	if (bPlayer)
+	{
+		Arm = NewObject<USpringArmComponent>(this);
+		Arm->RegisterComponent();
+		Arm->AttachToComponent(GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+		Arm->SetRelativeLocation(FVector(0, 0, 55.f));
+		Arm->TargetArmLength = 330.f;
+		Arm->SocketOffset = FVector(0, 60.f, 25.f);
+		Arm->bUsePawnControlRotation = true;
+		Arm->bDoCollisionTest = true;
+		Arm->ProbeSize = 14.f;
+		Arm->bEnableCameraLag = true;
+		Arm->CameraLagSpeed = 14.f;
+		Cam = NewObject<UCameraComponent>(this);
+		Cam->RegisterComponent();
+		Cam->AttachToComponent(Arm, FAttachmentTransformRules::KeepRelativeTransform, USpringArmComponent::SocketName);
+		Cam->SetFieldOfView(78.f);
+	}
+}
+
+void AAyazFighter::Play(UAnimSequence* A, bool bLoop, float Rate)
+{
+	if (!A) return;
+	if (A == Cur && bLoop) { GetMesh()->SetPlayRate(Rate); return; }
+	Cur = A;
+	GetMesh()->PlayAnimation(A, bLoop);
+	GetMesh()->SetPlayRate(Rate);
+}
+
+FVector AAyazFighter::Chest() const
+{
+	const bool bLow = !bPlayer && !bDead && AIState == 0;
+	return GetActorLocation() + FVector(0, 0, bLow ? -25.f : 50.f);
+}
+
+FVector AAyazFighter::Muzzle() const
+{
+	return GetActorLocation() + GetActorForwardVector() * 60.f + GetActorRightVector() * 15.f + FVector(0, 0, 45.f);
+}
+
+void AAyazFighter::Fire()
+{
+	FlashT = 0.05f;
+	if (Flash) Flash->SetIntensity(5000.f);
+}
+
+// ================================================================ game mode: Antrepo
+FBox2D AAyazGameMode::TouchRect2(int32 K, float W, float H)
+{
+	const float S = H / 1080.f;
+	const float M = 40.f * S;
+	switch (K)
+	{
+	case 0: return FBox2D(FVector2D(M, H - M - 420.f * S), FVector2D(M + 420.f * S, H - M));
+	case 1: return FBox2D(FVector2D(W - M - 250.f * S, H - M - 250.f * S), FVector2D(W - M, H - M));
+	case 2: return FBox2D(FVector2D(W - M * 2 - 450.f * S, H - M - 200.f * S), FVector2D(W - M * 2 - 250.f * S, H - M));
+	default: return TouchRect(5, W, H);
+	}
+}
+
+void AAyazGameMode::LoadAnims()
+{
+	if (AllAnims.Num() > 0) return;
+	IAssetRegistry& AR = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+	TArray<FAssetData> Assets;
+	AR.GetAssetsByPath(FName(TEXT("/Game/Gen/Chars")), Assets, true);
+	for (const FAssetData& D : Assets)
+		if (D.AssetClassPath == UAnimSequence::StaticClass()->GetClassPathName())
+			if (UAnimSequence* S = Cast<UAnimSequence>(D.GetAsset())) AllAnims.Add(S);
+	AIdle = FindAnim({ TEXT("Pistol_Idle_Loop"), TEXT("Idle_Loop"), TEXT("Idle") });
+	AAim = FindAnim({ TEXT("Pistol_Aim_Neutral"), TEXT("Pistol_Idle_Loop"), TEXT("Idle_Loop") });
+	AShoot = FindAnim({ TEXT("Pistol_Shoot") });
+	AJog = FindAnim({ TEXT("Jog_Fwd_Loop"), TEXT("Run"), TEXT("Jog") });
+	AWalk = FindAnim({ TEXT("Walk_Loop"), TEXT("Walk") });
+	ASprint = FindAnim({ TEXT("Sprint_Loop"), TEXT("Sprint") });
+	ACrouch = FindAnim({ TEXT("Crouch_Idle_Loop"), TEXT("Crouch") });
+	ADeath = FindAnim({ TEXT("Death01"), TEXT("Death") });
+	ADive = FindAnim({ TEXT("Dive"), TEXT("Roll"), TEXT("Jump_Start"), TEXT("Jump") });
+	AHit = FindAnim({ TEXT("Hit_Chest"), TEXT("Hit") });
+	FString Names;
+	for (UAnimSequence* S : AllAnims) Names += S->GetName() + TEXT(" ");
+	UE_LOG(LogTemp, Log, TEXT("AYAZ anims %d: %s"), AllAnims.Num(), *Names.Left(1500));
+	UE_LOG(LogTemp, Log, TEXT("AYAZ picked idle=%s aim=%s jog=%s crouch=%s death=%s dive=%s"),
+		AIdle ? *AIdle->GetName() : TEXT("-"), AAim ? *AAim->GetName() : TEXT("-"), AJog ? *AJog->GetName() : TEXT("-"),
+		ACrouch ? *ACrouch->GetName() : TEXT("-"), ADeath ? *ADeath->GetName() : TEXT("-"), ADive ? *ADive->GetName() : TEXT("-"));
+}
+
+UAnimSequence* AAyazGameMode::FindAnim(std::initializer_list<const TCHAR*> Keys)
+{
+	for (const TCHAR* K : Keys)
+		for (UAnimSequence* S : AllAnims)
+			if (S->GetName().Equals(FString(TEXT("A_")) + K, ESearchCase::IgnoreCase)) return S;
+	for (const TCHAR* K : Keys)
+		for (UAnimSequence* S : AllAnims)
+			if (S->GetName().Contains(K)) return S;
+	return nullptr;
+}
+
+void AAyazGameMode::StartShooter()
+{
+	UWorld* W = GetWorld();
+	City->BuildArena();
+	LoadAnims();
+	UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
+	Slow = 1.f; bSlow = false; SlowOn = 1.f; DiveT = 0.f; KillFlash = 0.f;
+	for (AAyazFighter* F : Foes) if (F) F->Destroy();
+	Foes.Reset();
+	if (Hero) Hero->Destroy();
+	FActorSpawnParameters SP;
+	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const FVector O = City->ArenaO * 100.f;
+	Hero = W->SpawnActor<AAyazFighter>(O + FVector(300.f, 0, 95.f), FRotator::ZeroRotator, SP);
+	Hero->Setup(this, true, FLinearColor(0.025f, 0.025f, 0.03f), FLinearColor(0.09f, 0.07f, 0.06f), 100.f);
+	Hero->Play(AIdle, true);
+	FRandomStream R(FPlatformTime::Cycles());
+	for (int32 i = 0; i < City->CoverSpots.Num(); ++i)
+	{
+		const bool bBoss = i == City->CoverSpots.Num() - 1;
+		const FVector S = City->CoverSpots[i];
+		AAyazFighter* F = W->SpawnActor<AAyazFighter>(O + S * 100.f + FVector(0, 0, 95.f), FRotator(0, 180.f, 0), SP);
+		F->Setup(this, false, bBoss ? FLinearColor(0.12f, 0.05f, 0.03f) : FLinearColor(0.04f, 0.045f, 0.05f), FLinearColor(0.15f, 0.14f, 0.13f), bBoss ? 260.f : 100.f);
+		F->Spot = S;
+		F->StateT = R.FRandRange(0.f, 2.f);
+		F->Play(ACrouch ? ACrouch : AIdle, true);
+		Foes.Add(F);
+	}
+	FoesLeft = Foes.Num();
+	CamYaw = 0.f;
+	if (APlayerController* PC = W->GetFirstPlayerController())
+	{
+		PC->Possess(Hero);
+		PC->SetControlRotation(FRotator(-12.f, 0.f, 0.f));
+		PC->bShowMouseCursor = false;
+	}
+	for (ACarBody* P : Police) P->SetActorHiddenInGame(true);
+	Phase = EAyazPhase::Play;
+	Result = 0; RunTime = 0.f; Countdown = 0.f;
+	StickTouch = LookTouch = -1; StickV = FVector2D::ZeroVector;
+}
+
+void AAyazGameMode::EndShooter()
+{
+	UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
+	Slow = 1.f;
+	for (AAyazFighter* F : Foes) if (F) F->Destroy();
+	Foes.Reset();
+	if (Hero) { Hero->Destroy(); Hero = nullptr; }
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->Possess(Player);
+}
+
+void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSlowPressed, float LookX)
+{
+	if (!Hero) return;
+	const float TD = FMath::Max(UGameplayStatics::GetGlobalTimeDilation(this), 0.01f);
+	const float RDt = FMath::Min(Dt / TD, 0.05f);
+	RunTime += RDt;
+	City->TickFx(RDt);
+
+	// bullet time
+	if (bSlowPressed) bSlow = !bSlow && SlowOn > 0.1f;
+	if (bSlow) { SlowOn -= RDt * 0.16f; if (SlowOn <= 0.f) { SlowOn = 0.f; bSlow = false; } }
+	DiveT -= RDt;
+	const float Want = (bSlow || DiveT > 0.f || (FoesLeft == 0 && KillFlash < 1.4f)) ? 0.28f : 1.f;
+	Slow = FMath::FInterpTo(Slow, Want, RDt, 7.f);
+	UGameplayStatics::SetGlobalTimeDilation(this, Slow);
+
+	TArray<AActor*> Ign;
+	Ign.Add(Hero);
+	for (AAyazFighter* F : Foes) Ign.Add(F);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(AyazLOS), false);
+	Q.AddIgnoredActors(Ign);
+	UWorld* W = GetWorld();
+	auto Clear = [W, &Q](const FVector& A, const FVector& B) { return !W->LineTraceTestByChannel(A, B, ECC_Visibility, Q); };
+
+	APlayerController* PC = W->GetFirstPlayerController();
+	for (AAyazFighter* F : Foes) if (F) { F->FlashT -= RDt; if (F->Flash) F->Flash->SetIntensity(F->FlashT > 0.f ? 5000.f : 0.f); }
+	Hero->FlashT -= RDt;
+	if (Hero->Flash) Hero->Flash->SetIntensity(Hero->FlashT > 0.f ? 5000.f : 0.f);
+
+	if (Hero->bDead) return;
+
+	// movement relative to camera
+	CamYaw += LookX;
+	const FVector Fw = FRotator(0, CamYaw, 0).Vector();
+	const FVector Rt = FRotator(0, CamYaw + 90.f, 0).Vector();
+	const FVector Dir = Fw * Move.X + Rt * Move.Y;
+	const float Mag = FMath::Min(Dir.Size(), 1.f);
+	if (Mag > 0.1f && DiveT <= 0.f) Hero->AddMovementInput(Dir.GetSafeNormal(), Mag);
+	if (Mag > 0.1f && FMath::IsNearlyZero(LookX))
+	{
+		const float D = FMath::FindDeltaAngleDegrees(CamYaw, Dir.Rotation().Yaw);
+		if (FMath::Abs(D) < 120.f) CamYaw += D * FMath::Clamp(RDt * 0.9f * Mag, 0.f, 1.f);
+	}
+	if (PC) PC->SetControlRotation(FRotator(-12.f, CamYaw, 0.f));
+
+	// shootdodge
+	if (bDive && DiveT <= 0.f && Hero->GetCharacterMovement()->IsMovingOnGround())
+	{
+		const FVector D = Mag > 0.1f ? Dir.GetSafeNormal() : Hero->GetActorForwardVector();
+		Hero->LaunchCharacter(D * 1150.f + FVector(0, 0, 330.f), true, true);
+		DiveT = 0.9f;
+		Hero->Play(ADive ? ADive : AJog, false, 1.15f);
+	}
+
+	// auto-aim: nearest foe in sight
+	AAyazFighter* Tg = nullptr;
+	float Best = 1e9f;
+	for (AAyazFighter* F : Foes)
+	{
+		if (!F || F->bDead) continue;
+		const float D = FVector::Dist(Hero->GetActorLocation(), F->GetActorLocation());
+		if (D < 4200.f && D < Best && Clear(Hero->Chest(), F->Chest())) { Best = D; Tg = F; }
+	}
+	const float CurYaw = Hero->GetActorRotation().Yaw;
+	const float WantYaw = Tg ? (Tg->GetActorLocation() - Hero->GetActorLocation()).Rotation().Yaw : (Mag > 0.1f ? Dir.Rotation().Yaw : CurYaw);
+	Hero->SetActorRotation(FRotator(0, FMath::FixedTurn(CurYaw, WantYaw, 900.f * RDt), 0));
+	Hero->FireCd -= RDt;
+	FRandomStream& Rn = City->Rng;
+	if (Tg && Hero->FireCd <= 0.f && FMath::Abs(FMath::FindDeltaAngleDegrees(Hero->GetActorRotation().Yaw, WantYaw)) < 25.f)
+	{
+		Hero->Fire();
+		if (GunW) GunW->Hit = 1.f;
+		Hero->FireCd = 0.2f;
+		const float P = (bSlow || DiveT > 0.f) ? 0.93f : 0.68f;
+		if (Rn.FRand() < P)
+		{
+			City->Tracer(Hero->Muzzle(), Tg->Chest());
+			Tg->HP -= 34.f;
+			Tg->HitT = 0.2f;
+			if (Tg->HP <= 0.f)
+			{
+				Tg->bDead = true;
+				Tg->Play(ADeath ? ADeath : AIdle, false);
+				Tg->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				--FoesLeft;
+				SlowOn = FMath::Min(1.f, SlowOn + 0.2f);
+			}
+		}
+		else City->Tracer(Hero->Muzzle(), Tg->Chest() + FVector(Rn.FRandRange(-80, 80), Rn.FRandRange(-80, 80), Rn.FRandRange(-40, 60)));
+	}
+
+	// hero animation
+	const float Sp = Hero->GetVelocity().Size2D();
+	if (DiveT <= 0.f || (Hero->GetCharacterMovement()->IsMovingOnGround() && DiveT < 0.5f))
+	{
+		if (Sp > 320.f) Hero->Play(AJog ? AJog : AIdle, true, FMath::Clamp(Sp / 470.f, 0.6f, 1.3f));
+		else if (Sp > 40.f) Hero->Play(AWalk ? AWalk : (AJog ? AJog : AIdle), true);
+		else Hero->Play(Tg && AAim ? AAim : AIdle, true);
+	}
+
+	// foes
+	for (AAyazFighter* F : Foes)
+	{
+		if (!F || F->bDead) continue;
+		const float D = FVector::Dist(F->GetActorLocation(), Hero->GetActorLocation());
+		const FVector Eye = F->GetActorLocation() + FVector(0, 0, 50.f);
+		if (!F->bActive && (D < 2400.f || (D < 4200.f && Clear(Eye, Hero->Chest())))) { F->bActive = true; F->StateT = Rn.FRandRange(0.2f, 1.2f); F->AIState = 0; }
+		if (!F->bActive) continue;
+		F->StateT -= Dt;
+		F->SetActorRotation(FRotator(0, (Hero->GetActorLocation() - F->GetActorLocation()).Rotation().Yaw, 0));
+		if (F->AIState == 0)
+		{
+			F->Play(ACrouch ? ACrouch : AIdle, true);
+			if (F->StateT <= 0.f) { F->AIState = 1; F->StateT = Rn.FRandRange(1.4f, 2.6f); F->FireCd = Rn.FRandRange(0.35f, 0.7f); }
+		}
+		else
+		{
+			F->Play(AAim ? AAim : AIdle, true);
+			F->FireCd -= Dt;
+			if (F->FireCd <= 0.f)
+			{
+				F->FireCd = Rn.FRandRange(0.7f, 1.2f);
+				if (Clear(F->Chest(), Hero->Chest()))
+				{
+					F->Fire();
+					if (GunW) GunW->Hit = FMath::Max(GunW->Hit, 0.5f);
+					const float P = 0.3f * (DiveT > 0.f ? 0.2f : 1.f) * (Sp > 300.f ? 0.7f : 1.f);
+					if (Rn.FRand() < P)
+					{
+						City->Tracer(F->Muzzle(), Hero->Chest());
+						Hero->HP -= F->MaxHP > 150.f ? 12.f : 8.f;
+						Shake = FMath::Max(Shake, 0.5f);
+					}
+					else City->Tracer(F->Muzzle(), Hero->Chest() + FVector(Rn.FRandRange(-120, 120), Rn.FRandRange(-120, 120), Rn.FRandRange(-30, 90)));
+				}
+			}
+			if (F->StateT <= 0.f) { F->AIState = 0; F->StateT = Rn.FRandRange(1.0f, 2.2f); }
+		}
+	}
+
+	if (Hero->HP <= 0.f)
+	{
+		Hero->bDead = true;
+		Hero->Play(ADeath ? ADeath : AIdle, false);
+		Result = 5;
+		Phase = EAyazPhase::End;
+		UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
+		if (PC) PC->bShowMouseCursor = true;
+	}
+	else if (FoesLeft <= 0)
+	{
+		KillFlash += RDt;
+		if (KillFlash > 1.6f)
+		{
+			Result = 4;
+			Phase = EAyazPhase::End;
+			if (BestTime <= 0.f || RunTime < BestTime) BestTime = RunTime;
+			UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
+			if (PC) PC->bShowMouseCursor = true;
+		}
+	}
+}

@@ -61,10 +61,11 @@ void AAyazHUD::DrawHUD()
 		DrawRect(FLinearColor(0.f, 0.f, 0.02f, 0.35f), 0, 0, W, H);
 		Txt(TEXT("AYAZ"), 90.f * S, 70.f * S, 3.0f, White);
 		Txt(GM->T(TEXT("Köprü"), TEXT("The Bridge")), 96.f * S, 175.f * S, 1.1f, Amber);
-		const float TW = 340.f * S, TH = 70.f * S, TY = 300.f * S;
+		const float TW = 300.f * S, TH = 70.f * S, TY = 300.f * S;
 		Btn(GM, 10, 90.f * S, TY, TW, TH, GM->T(TEXT("Serbest Sürüş"), TEXT("Free Ride")), GM->Mode == 0, 1.0f);
 		Btn(GM, 11, 90.f * S + TW + 16.f * S, TY, TW, TH, GM->T(TEXT("Kovalamaca"), TEXT("The Chase")), GM->Mode == 1, 1.0f);
-		DrawRect(FLinearColor(0.01f, 0.012f, 0.02f, 0.75f), 90.f * S, TY + TH + 16.f * S, TW * 2.f + 16.f * S, 260.f * S);
+		Btn(GM, 12, 90.f * S + (TW + 16.f * S) * 2.f, TY, TW, TH, GM->T(TEXT("Antrepo"), TEXT("Warehouse")), GM->Mode == 2, 1.0f);
+		DrawRect(FLinearColor(0.01f, 0.012f, 0.02f, 0.75f), 90.f * S, TY + TH + 16.f * S, TW * 3.f + 32.f * S, 260.f * S);
 		const float CX = 120.f * S;
 		float CY = TY + TH + 40.f * S;
 		if (GM->Mode == 0)
@@ -72,6 +73,13 @@ void AAyazHUD::DrawHUD()
 			Txt(GM->T(TEXT("Karlı gece, Galata Köprüsü."), TEXT("Snowy night on the Galata Bridge.")), CX, CY, 1.0f, White); CY += 50.f * S;
 			Txt(GM->T(TEXT("Eminönü'nden Kabataş'a sahil yolunda dilediğin gibi sür."), TEXT("Drive the coast road from Eminönü to Kabataş at your own pace.")), CX, CY, 0.75f, Dim); CY += 38.f * S;
 			Txt(GM->T(TEXT("Yol buz tutmuş: fren mesafesine dikkat."), TEXT("The road is icy: mind your braking distance.")), CX, CY, 0.75f, Dim);
+		}
+		else if (GM->Mode == 2)
+		{
+			Txt(GM->T(TEXT("Karaköy antreposu, gece yarısı."), TEXT("Karaköy warehouse, midnight.")), CX, CY, 1.0f, White); CY += 50.f * S;
+			Txt(GM->T(TEXT("Rüstem'in adamları sandıkların arkasında. Hepsini temizle."), TEXT("Rüstem's men are dug in behind the crates. Clear them all.")), CX, CY, 0.75f, Dim); CY += 38.f * S;
+			Txt(GM->T(TEXT("Nişan otomatik. Ağır çekim ve atlayışla üstünlüğü al."), TEXT("Aiming is automatic. Win it with bullet time and shootdodge.")), CX, CY, 0.75f, Dim); CY += 38.f * S;
+			if (!GM->bTouchUI) Txt(GM->T(TEXT("WASD yürü · fare kamera · Boşluk atla · Shift ağır çekim"), TEXT("WASD move · mouse camera · Space dive · Shift bullet time")), CX, CY, 0.7f, Amber, false, false);
 		}
 		else
 		{
@@ -87,6 +95,53 @@ void AAyazHUD::DrawHUD()
 	}
 
 	// ---------------- in game / end
+	if (GM->Mode == 2)
+	{
+		if (GM->Phase == EAyazPhase::Play && GM->Hero)
+		{
+			Txt(GM->T(TEXT("SAĞLIK"), TEXT("HEALTH")), 60.f * S, 40.f * S, 0.75f, Dim);
+			DrawRect(FLinearColor(1, 1, 1, 0.15f), 60.f * S, 80.f * S * TB, 420.f * S, 14.f * S);
+			DrawRect(FLinearColor(0.85f, 0.2f, 0.15f), 60.f * S, 80.f * S * TB, 420.f * S * FMath::Clamp(GM->Hero->HP / 100.f, 0.f, 1.f), 14.f * S);
+			Txt(GM->T(TEXT("AĞIR ÇEKİM"), TEXT("BULLET TIME")), 60.f * S, 110.f * S * TB, 0.75f, Dim);
+			DrawRect(FLinearColor(1, 1, 1, 0.15f), 60.f * S, 150.f * S * TB, 420.f * S, 10.f * S);
+			DrawRect(GM->bSlow ? FLinearColor(1.f, 0.85f, 0.4f) : Amber, 60.f * S, 150.f * S * TB, 420.f * S * GM->SlowOn, 10.f * S);
+			Txt(FString::Printf(TEXT("%s %d"), *GM->T(TEXT("Kalan:"), TEXT("Left:")), GM->FoesLeft), W * 0.5f, 40.f * S, 0.9f, White, true);
+			if (GM->Slow < 0.9f) DrawRect(FLinearColor(0.3f, 0.2f, 0.05f, 0.12f * (1.f - GM->Slow)), 0, 0, W, H);
+			if (GM->bTouchUI)
+			{
+				const FBox2D St = AAyazGameMode::TouchRect2(0, W, H);
+				DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.28f), St.Min.X, St.Min.Y, St.GetSize().X, St.GetSize().Y);
+				const FVector2D C = GM->StickTouch >= 0 ? GM->StickO : St.GetCenter();
+				const FVector2D K = C + GM->StickV * 150.f * S;
+				DrawRect(FLinearColor(1.f, 0.62f, 0.22f, 0.55f), K.X - 45.f * S, K.Y - 45.f * S, 90.f * S, 90.f * S);
+				const TCHAR* L[] = { nullptr, TEXT("ATLA"), TEXT("AĞIR ÇEKİM") };
+				const TCHAR* LE[] = { nullptr, TEXT("DIVE"), TEXT("SLOW-MO") };
+				for (int32 k = 1; k <= 2; ++k)
+				{
+					const FBox2D R = AAyazGameMode::TouchRect2(k, W, H);
+					DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.4f), R.Min.X, R.Min.Y, R.GetSize().X, R.GetSize().Y);
+					DrawRect(Amber, R.Min.X, R.Max.Y - 4.f * S, R.GetSize().X, 4.f * S);
+					Txt(GM->bTr ? L[k] : LE[k], R.GetCenter().X, R.GetCenter().Y - 20.f * S, 0.8f, White, true);
+				}
+				const FBox2D Pz = AAyazGameMode::TouchRect(5, W, H);
+				DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.38f), Pz.Min.X, Pz.Min.Y, Pz.GetSize().X, Pz.GetSize().Y);
+				Txt(TEXT("II"), Pz.GetCenter().X, Pz.GetCenter().Y - 20.f * S, 1.f, White, true);
+			}
+		}
+		if (GM->Phase == EAyazPhase::End)
+		{
+			DrawRect(FLinearColor(0.f, 0.f, 0.02f, 0.5f), 0, 0, W, H);
+			const bool bWin = GM->Result == 4;
+			Txt(bWin ? GM->T(TEXT("ANTREPO TEMİZ"), TEXT("WAREHOUSE CLEARED")) : GM->T(TEXT("VURULDUN"), TEXT("YOU'RE DOWN")), W * 0.5f, H * 0.28f, 3.0f, bWin ? Amber : FLinearColor(1.f, 0.3f, 0.25f), true);
+			Txt(bWin ? FString::Printf(TEXT("%s  %.1f s"), *GM->T(TEXT("Rüstem'in adamları dağıldı."), TEXT("Rüstem's crew is finished.")), GM->RunTime)
+				: GM->T(TEXT("Siper al, ağır çekimi kullan."), TEXT("Take cover, use bullet time.")), W * 0.5f, H * 0.28f + 115.f * S * TB, 1.0f, White, true);
+			const float BW = 300.f * S, BH = 72.f * S, Y = H * 0.58f;
+			Btn(GM, 30, W * 0.5f - BW - 20.f * S, Y, BW, BH, GM->T(TEXT("Tekrar"), TEXT("Retry")), true, 1.1f);
+			Btn(GM, 31, W * 0.5f + 20.f * S, Y, BW, BH, GM->T(TEXT("Menü"), TEXT("Menu")), false, 1.1f);
+			Sign();
+		}
+		return;
+	}
 	if (GM->bTouchUI && GM->Phase == EAyazPhase::Play)
 	{
 		const TCHAR* Labels[] = { TEXT("<"), TEXT(">"), nullptr, nullptr, nullptr, TEXT("II") };
