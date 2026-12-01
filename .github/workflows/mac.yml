@@ -61,9 +61,9 @@ jobs:
         run: |
           APP=$(find out -maxdepth 3 -name "*.app" | head -1)
           echo "$APP"
-          rm -rf "$HOME/Desktop/Ayaz Kovalamaca.app"
-          cp -R "$APP" "$HOME/Desktop/Ayaz Kovalamaca.app"
-          DST="$HOME/Desktop/Ayaz Kovalamaca.app/Contents/MacOS"
+          rm -rf "$HOME/Desktop/Istanbul Turu.app"
+          cp -R "$APP" "$HOME/Desktop/Istanbul Turu.app"
+          DST="$HOME/Desktop/Istanbul Turu.app/Contents/MacOS"
           find out -maxdepth 5 | head -60 > ci/5_layout.log
           for pass in 1 2 3 4; do
             for f in "$DST"/*; do
@@ -75,19 +75,19 @@ jobs:
             done
           done
           ls "$DST"
-          codesign --force --deep -s - "$HOME/Desktop/Ayaz Kovalamaca.app" 2>&1 | tail -3 || true
+          codesign --force --deep -s - "$HOME/Desktop/Istanbul Turu.app" 2>&1 | tail -3 || true
       - name: Ekran goruntuleri
         run: |
           rm -rf "$SHOTS"; mkdir -p "$SHOTS"; touch /tmp/ayaz_marker
-          APP="$HOME/Desktop/Ayaz Kovalamaca.app"
+          APP="$HOME/Desktop/Istanbul Turu.app"
           EXE=$(ls "$APP/Contents/MacOS/" | head -1)
           ( "$APP/Contents/MacOS/$EXE" -windowed -ResX=1280 -ResY=720 -autoshot=saved -automode=2 -log > ci/4_run.log 2>&1 ) &
           PID=$!
           for i in $(seq 1 150); do sleep 1; kill -0 $PID 2>/dev/null || break; done
           kill $PID 2>/dev/null || true
-          pkill -f "Ayaz Kovalamaca.app" 2>/dev/null || true
+          pkill -f "Istanbul Turu.app" 2>/dev/null || true
           mkdir -p ci/shots
-          find "$HOME/Library" "$HOME/Desktop/Ayaz Kovalamaca.app" -path "*AutoShots*" -name "*.png" -newer /tmp/ayaz_marker 2>/dev/null | while read f; do cp "$f" ci/shots/; done || true
+          find "$HOME/Library" "$HOME/Desktop/Istanbul Turu.app" -path "*AutoShots*" -name "*.png" -newer /tmp/ayaz_marker 2>/dev/null | while read f; do cp "$f" ci/shots/; done || true
           find "$HOME/Library" -path "*AyazUnreal*" -name "AyazUnreal.log" -newer /tmp/ayaz_marker 2>/dev/null | head -1 | while read f; do grep -E "AYAZ|Error|Fatal" "$f" | head -120 > ci/6_gamelog.log; done || true
           ls ci/shots
       - name: CI ciktisini yayinla

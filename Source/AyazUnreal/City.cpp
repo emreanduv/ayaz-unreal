@@ -238,7 +238,7 @@ void ACity::Board(FVector BaseM, float Yaw, const FString& Text)
 	T->SetTextRenderColor(FColor(20, 14, 10));
 }
 
-void ACity::BuildAll()
+void ACity::LoadBase()
 {
 	Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -250,6 +250,11 @@ void ACity::BuildAll()
 	BaseFallback = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 	BaseWTex = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_WTex.M_WTex"));
 	UE_LOG(LogTemp, Log, TEXT("AYAZ materials surf=%d glow=%d water=%d"), BaseSurf != nullptr, BaseGlow != nullptr, BaseWater != nullptr);
+}
+
+void ACity::BuildAll()
+{
+	LoadBase();
 
 	// ---- route
 	Route->ClearSplinePoints(false);

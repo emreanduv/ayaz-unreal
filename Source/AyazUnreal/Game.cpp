@@ -91,6 +91,30 @@ void USynthWave::Gen(USoundWaveProcedural* W, int32 Samples)
 			const float Hi = FMath::Sin((float)(Tm * 2.0 * PI * 659.25)) * 0.05f * (0.5f + 0.5f * FMath::Sin((float)Tm * 0.21f));
 			V = (Lp * (0.55f + Env * 0.9f) + FMath::Sin((float)(Tm * 2.0 * PI * 41.2)) * Env * 0.5f + Hi) * G;
 		}
+		else if (Mode == 6)     // güneşli şehir: 9/8 karşılama ritmi, saz tınısı, bas
+		{
+			static const float Mel[] = { 587.33f, 659.25f, 739.99f, 783.99f, 880.f, 783.99f, 739.99f, 659.25f, 587.33f,
+			                             659.25f, 739.99f, 659.25f, 587.33f, 554.37f, 587.33f, 659.25f, 587.33f, 0.f };
+			static const float Bass[] = { 146.83f, 146.83f, 196.f, 220.f };
+			const double Step = 60.0 / 132.0 / 2.0;           // sekizlik
+			const double Pos = Tm / Step;
+			const int32 N = (int32)Pos;
+			const float Tin = (float)((Pos - N) * Step);
+			const float F1 = Mel[N % 18];
+			if (F1 > 0.f) { Ph += F1 / SR; if (Ph > 1.0) Ph -= 1.0; }
+			const float Tri = (float)(4.0 * FMath::Abs(Ph - 0.5) - 1.0);
+			const float Pl = FMath::Exp(-Tin * 9.f) * (F1 > 0.f ? 1.f : 0.f);
+			const float FB = Bass[(N / 9) % 4];
+			Ph2 += FB / SR; if (Ph2 > 1.0) Ph2 -= 1.0;
+			const int32 In9 = N % 9;                           // 2+2+2+3
+			const bool bDum = In9 == 0 || In9 == 6, bTek = In9 == 2 || In9 == 4 || In9 == 8;
+			const float Dr = FMath::Exp(-Tin * (bDum ? 18.f : 40.f));
+			Lp += (Nz - Lp) * 0.5f;
+			V = (Tri * Pl * 0.32f + (Tri * Tri * Tri) * Pl * 0.12f
+				+ FMath::Sin((float)(Ph2 * 2.0 * PI)) * 0.22f
+				+ (bDum ? FMath::Sin((float)(Tin * 2.0 * PI * 70.0)) * Dr * 0.7f : 0.f)
+				+ (bTek ? Lp * Dr * 0.35f : 0.f)) * G;
+		}
 		else                    // winter wind
 		{
 			const float Cut = 0.006f + 0.012f * (0.5f + 0.5f * FMath::Sin((float)Tm * 0.37f) * FMath::Sin((float)Tm * 0.11f + 1.f));

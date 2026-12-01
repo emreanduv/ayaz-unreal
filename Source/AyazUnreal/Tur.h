@@ -1,0 +1,172 @@
+#pragma once
+// İSTANBUL TURU — Midtown Madness 2 ruhunda, güneşli İstanbul'da açık şehir sürüşü.
+// Gerçek yollar (Eminönü, Galata Köprüsü, Karaköy–Kabataş–Beşiktaş sahili, Kennedy Caddesi,
+// Divanyolu, Atatürk Bulvarı, Atatürk Köprüsü), gerçek simgeler, bizim araçlarımız.
+// Bir Mr. Anduv! yapımıdır.
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
+#include "AyazGame.h"
+#include "Tur.generated.h"
+
+struct FTurDugum { FVector2D P; FString Ad; };
+struct FTurSimge { FString Tr, En; FVector2D P; float R; };
+struct FTurYol { int32 A = 0, B = 0; float HW = 7.f; bool bTram = false; float Len = 0.f; FVector2D Dir = FVector2D(1, 0); };
+
+UCLASS()
+class ATurHarita : public AActor
+{
+	GENERATED_BODY()
+public:
+	ATurHarita();
+	void Kur(ACity* InG);
+	bool Karada(const FVector2D& P) const;
+	// sürülebilir alanda tut; dışarı taşarsa iter, hızı yansıtır. Çarpma şiddetini döndürür (m/s).
+	float Sinirla(FVector2D& P, FVector2D& V, float Pay = 1.f) const;
+	float YolUzakligi(const FVector2D& P, int32* OutYol = nullptr) const;
+	int32 EnYakin(const FVector2D& P) const;
+	TArray<int32> Rota(int32 Den, int32 Hedef) const;       // düğüm dizisi (Dijkstra)
+	FVector W(const FVector2D& P, float Z = 0.f) const { return FVector(P.X * 100.f, P.Y * 100.f, Z * 100.f); }
+
+	TArray<FTurDugum> Dug;
+	TArray<FTurYol> Yol;
+	TArray<TArray<int32>> Kom;                 // düğüm → yol indeksleri
+	TArray<TArray<FVector2D>> Kara;            // kara çokgenleri (m)
+	TArray<FVector2D> TramYolu;                // T1 tramvay hattı
+	TArray<FTurSimge> Simgeler;                   // yanından geçince adı görünür
+	UPROPERTY() ACity* G;
+
+private:
+	void Bina(FVector2D C, float Yaw, float En, float Derin, float H, int32 Stil);
+	void Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float Yaw, FLinearColor Tas);
+	void Simge();
+	bool Bos(const FVector2D& C, float R) const;
+	TArray<FVector> Yasak;                     // (x, y, r) bina konmaz
+	FRandomStream Rng;
+};
+
+UCLASS()
+class ATurArac : public APawn
+{
+	GENERATED_BODY()
+public:
+	ATurArac();
+	void Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Plaka);
+	void Isik(float T);
+	UStaticMeshComponent* Par(UStaticMesh* M, FVector LocM, FVector SizeM, FRotator R, UMaterialInterface* Mt);
+	UPROPERTY() USceneComponent* Kok;
+	UPROPERTY() USceneComponent* Govde;
+	UPROPERTY() class USpringArmComponent* Kol;
+	UPROPERTY() class UCameraComponent* Kamera;
+	UPROPERTY() UStaticMeshComponent* Kirmizi;
+	UPROPERTY() UStaticMeshComponent* Mavi;
+	int32 Model = 0;
+	float Boy = 4.4f, Genis = 1.8f;
+};
+
+// sürücü durumu: oyuncu, yarışçı, polis, trafik
+struct FTurSurucu
+{
+	ATurArac* A = nullptr;
+	FVector2D P = FVector2D::ZeroVector, V = FVector2D::ZeroVector;
+	float Yaw = 0.f, Hiz = 0.f, Sersem = 0.f, Egim = 0.f;
+	// trafik: yol üzerinde
+	int32 Yol = 0; float T = 0.f; int32 Yon = 1; float Serit = 3.f; float Hedef = 12.f;
+	// yarış/kovalama: rota
+	TArray<FVector2D> Rota; int32 Ri = 0; int32 Kn = 0; float Ilerleme = 0.f; bool bBitti = false; float Sure = 0.f;
+	int32 Durum = 0;   // polis: 0 devriye, 1 kovalama
+};
+
+struct FTurOzellik { float MaxS = 50.f, Ivme = 10.f, Tutus = 5.f, Donus = 90.f; const TCHAR* Tr = TEXT(""); const TCHAR* En = TEXT(""); const TCHAR* Yil = TEXT(""); };
+
+UENUM()
+enum class ETurFaz : uint8 { Dil, Menu, Oyun, Son };
+
+UCLASS()
+class ATurOyun : public AGameModeBase
+{
+	GENERATED_BODY()
+public:
+	ATurOyun();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Dt) override;
+	virtual void RestartPlayer(AController* NewPlayer) override {}
+
+	FString T(const TCHAR* Tr, const TCHAR* En) const { return bTr ? FString(Tr) : FString(En); }
+	void Bas(int32 Id);
+	void Basla();
+	void Menuye();
+	void AracDegis(int32 Yeni);
+	void Sur(FTurSurucu& S, float Dt, float Gaz, float Dir, bool bEl, const FTurOzellik& O);
+	void Pilot(const FTurSurucu& S, const FVector2D& Hedef, float& Gaz, float& Dir, float Hiz) const;
+	void Trafik(float Dt);
+	void Polisler(float Dt);
+	void Yarisci(float Dt);
+	void Carpis(FTurSurucu& A, FTurSurucu& B, bool bBSabit);
+	void Kaydet();
+	void Yukle();
+	void Foto(const TCHAR* Ad);
+	FVector2D KontrolNoktasi(int32 I) const;
+	TArray<FVector2D> YarisRotasi(int32 Den, int32 KnBas) const;
+	int32 Sira() const;
+
+	UPROPERTY() ACity* G;
+	UPROPERTY() ATurHarita* H;
+	UPROPERTY() TArray<ATurArac*> Garaj;   // seçilebilir araçlar (oyuncu)
+	UPROPERTY() TArray<ATurArac*> Tumu;
+	UPROPERTY() TArray<UStaticMeshComponent*> Halkalar;
+	UPROPERTY() USynthWave* MotorW;
+	UPROPERTY() USynthWave* SirenW;
+	UPROPERTY() USynthWave* MuzikW;
+	UPROPERTY() USynthWave* CarpW;
+	UPROPERTY() UAudioComponent* MotorA;
+	UPROPERTY() UAudioComponent* SirenA;
+	UPROPERTY() UAudioComponent* MuzikA;
+	UPROPERTY() UAudioComponent* CarpA;
+	UPROPERTY() ATurArac* Tramvay;
+	float TramT = 0.f; int32 TramYon = 1;
+
+	FTurSurucu Ben;
+	TArray<FTurSurucu> Trafikler, Polis, Rakip;
+
+	ETurFaz Faz = ETurFaz::Dil;
+	bool bTr = true;
+	int32 Mod = 0;           // 0 serbest tur, 1 kontrol noktası yarışı
+	int32 Parkur = 0;        // 0..2
+	int32 Arac = 0;          // 0 Devrim, 1 Anadol, 2 Ceylan, 3 Tuğ
+	int32 Sonuc = 0;         // 1 yarış bitti, 2 yakalandın, 3 kaçtın
+	int32 Kn = 0;            // sıradaki kontrol noktası
+	float Sure = 0.f, GeriSay = 0.f, Sarsinti = 0.f, Yorunge = 0.f, Aranma = 0.f, KacisT = 0.f, YakalanmaT = 0.f, CarpmaSayac = 0.f, SimgeT = 0.f;
+	int32 SonSimge = -1, KameraK = 0, Kazalar = 0;
+	TArray<int32> GorulenSimge;
+	float EnIyi[3] = { 0.f, 0.f, 0.f };
+	int32 Kirma = 0;
+
+	TArray<FBox2D> DugmeR;
+	TArray<int32> DugmeId;
+	int32 Uzerinde = -1;
+	bool bDokunmatik = false;
+	bool OncekiDokun[5] = { false, false, false, false, false };
+	static FBox2D DokunR(int32 K, float W, float H);
+
+	FString FotoDizin;
+	bool bOto = false;
+	float OtoT = 0.f;
+	int32 OtoAdim = 0;
+};
+
+UCLASS()
+class ATurHUD : public AHUD
+{
+	GENERATED_BODY()
+public:
+	virtual void DrawHUD() override;
+private:
+	void Y(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true);
+	void D(ATurOyun* O, int32 Id, float X, float Yy, float W, float H, const FString& Etiket, bool bSecili, float Olcek);
+	void Harita(ATurOyun* O, float X, float Yy, float R);
+	float S = 1.f, TB = 1.f;
+};

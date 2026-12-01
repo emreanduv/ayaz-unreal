@@ -54,6 +54,7 @@ public:
 	ACity();
 
 	void BuildAll();
+	void LoadBase();
 	void TickSnow(const FVector& Cam, float Dt);
 
 	UMaterialInterface* Mat(FLinearColor C, int32 Kind, float Rough = 0.6f, float Power = 0.f);
