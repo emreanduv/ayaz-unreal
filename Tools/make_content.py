@@ -29,6 +29,11 @@ def sca(m, name, val, x, y):
 
 
 def done(m):
+    for flag in ('used_with_instanced_static_meshes', 'used_with_skeletal_mesh', 'used_with_morph_targets', 'used_with_static_lighting'):
+        try:
+            m.set_editor_property(flag, True)
+        except Exception as e:
+            unreal.log_warning('AYAZ flag %s: %s' % (flag, e))
     mel.recompile_material(m)
     eal.save_asset(m.get_path_name(), only_if_is_dirty=False)
     unreal.log('AYAZ made ' + m.get_path_name())
