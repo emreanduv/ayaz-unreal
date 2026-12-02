@@ -189,7 +189,7 @@ def main():
     for k in range(0, len(dm), 40):
         sat.append(','.join(str(x) for x in dm[k:k + 40]))
     o.append('static const int16 GKvYuk[] = {\n' + ',\n'.join(sat) + '\n};')
-    o.append('static const float GKvBina[] = { ' + ', '.join(f'{b[0]:.1f}f,{b[1]:.1f}f,{b[2]:.0f}f,{b[3]:.1f}f,{b[4]:.1f}f,{b[5]:.1f}f,{b[7]:.1f}f' for b in binalar) + ' };')
+    o.append('static const float GKvBina[] = { ' + ', '.join(f'{b[0]:.1f}f,{b[1]:.1f}f,{b[2]:.1f}f,{b[3]:.1f}f,{b[4]:.1f}f,{b[5]:.1f}f,{b[7]:.1f}f' for b in binalar) + ' };')
     o.append('static const float GKvCami[] = { ' + ', '.join(f'{c[0]:.1f}f,{c[1]:.1f}f,{c[2]:.1f}f' for c in cami) + ' };')
     o.append('static const float GKvTurbin[] = { ' + ', '.join(f'{t[0]:.1f}f,{t[1]:.1f}f,{t[2]:.1f}f' for t in turb) + ' };')
     open(CIKTI, 'w', encoding='utf-8').write('\n'.join(o) + '\n')
