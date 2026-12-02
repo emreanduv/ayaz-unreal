@@ -1,6 +1,7 @@
 #include "AyazGame.h"
 #include "Components/SplineComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -61,11 +62,24 @@ UMaterialInterface* ACity::Mat(FLinearColor C, int32 Kind, float Rough, float Po
 	return M;
 }
 
+UInstancedStaticMeshComponent* ACity::Dinamik(UStaticMesh* M, FLinearColor C, int32 Kind, float Rough, float Power, bool bShadow)
+{
+	UInstancedStaticMeshComponent* I = NewObject<UInstancedStaticMeshComponent>(this);
+	I->SetMobility(EComponentMobility::Movable);
+	I->SetStaticMesh(M);
+	I->SetMaterial(0, Mat(C, Kind, Rough, Power));
+	I->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	I->SetCastShadow(bShadow);
+	I->SetupAttachment(Root);
+	I->RegisterComponent();
+	return I;
+}
+
 UInstancedStaticMeshComponent* ACity::Pool(UStaticMesh* M, FLinearColor C, int32 Kind, float Rough, float Power, bool bShadow)
 {
 	const FString Key = FString::Printf(TEXT("%s|%d|%.3f|%.3f|%.3f|%.2f|%.2f|%d|%d"), *M->GetName(), Kind, C.R, C.G, C.B, Rough, Power, bShadow ? 1 : 0, bCollide ? 1 : 0);
 	if (UInstancedStaticMeshComponent** Found = Pools.Find(Key)) return *Found;
-	UInstancedStaticMeshComponent* I = NewObject<UInstancedStaticMeshComponent>(this);
+	UInstancedStaticMeshComponent* I = bHier ? NewObject<UHierarchicalInstancedStaticMeshComponent>(this) : NewObject<UInstancedStaticMeshComponent>(this);
 	I->SetStaticMesh(M);
 	I->SetMaterial(0, Mat(C, Kind, Rough, Power));
 	if (bCollide)

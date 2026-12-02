@@ -633,6 +633,7 @@ void ATurHarita::Simge()
 void ATurHarita::Kur(ACity* InG)
 {
 	G = InG;
+	G->bHier = true;   // büyük gerçek harita: kümeli kırpma
 	const double KurBas = FPlatformTime::Seconds();
 	// ---- gerçek yol ağı (OSM)
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(GOsmDug) / 2; ++i) Dug.Add({ FVector2D(GOsmDug[i * 2], GOsmDug[i * 2 + 1]), FString() });
@@ -855,7 +856,7 @@ void ATurHarita::Kur(ACity* InG)
 		}
 		// ---- şehir donatısı: yaya geçitleri, trafik ışıkları, sokak lambaları
 		const FLinearColor Direk(0.22f, 0.24f, 0.26f), Beyaz(0.92f, 0.92f, 0.88f);
-		IsikHavuz = { G->Pool(G->Cube, FLinearColor(0.951f, 0.071f, 0.051f), 0, 0.3f, 9.f, false), G->Pool(G->Cube, FLinearColor(0.951f, 0.641f, 0.051f), 0, 0.3f, 9.f, false), G->Pool(G->Cube, FLinearColor(0.101f, 0.911f, 0.281f), 0, 0.3f, 9.f, false) };
+		IsikHavuz = { G->Dinamik(G->Cube, FLinearColor(0.951f, 0.071f, 0.051f), 0, 0.3f, 9.f, false), G->Dinamik(G->Cube, FLinearColor(0.951f, 0.641f, 0.051f), 0, 0.3f, 9.f, false), G->Dinamik(G->Cube, FLinearColor(0.101f, 0.911f, 0.281f), 0, 0.3f, 9.f, false) };
 		for (UInstancedStaticMeshComponent* I : IsikHavuz) if (I) I->SetMobility(EComponentMobility::Movable);
 		for (int32 yi = 0; yi < Yol.Num(); ++yi)
 		{
@@ -927,16 +928,25 @@ void ATurHarita::Kur(ACity* InG)
 		const FVector2D Yuz = -Sag(Y.Dir);
 		G->Board(FVector(C.X, C.Y, 0.f), FMath::RadiansToDegrees(FMath::Atan2(Yuz.Y, Yuz.X)), Pano[Pi++ % 6]);
 	}
-	// ağaç taçları (pürüzlülük 0.92 ile işaretli küre/koni havuzları) uzakta çizilmez: telefonda kare hızı korunur
-	int32 AgacHavuz = 0;
+	// performans: uzaktaki parçalar kümeler hâlinde çizilmez (kubbe/minare silüeti hariç);
+	// yassı parçalar (çizgi, asfalt, kaldırım, cam, zemin) gölge hesabına girmez
+	int32 AgacHavuz = 0, GolgesizHavuz = 0;
+	const int32 Uzak = bMob ? 60000 : 120000;
 	for (TPair<FString, UInstancedStaticMeshComponent*>& KV : G->Pools)
-		if (KV.Value && (KV.Value->GetStaticMesh() == G->Sph || KV.Value->GetStaticMesh() == G->Cone) && KV.Key.Contains(TEXT("|0.92|")))
-		{
-			KV.Value->SetCullDistances(0, bMob ? 32000 : 90000);
-			++AgacHavuz;
-		}
+	{
+		UInstancedStaticMeshComponent* I = KV.Value;
+		if (!I) continue;
+		TArray<FString> Par; KV.Key.ParseIntoArray(Par, TEXT("|"), false);
+		const float Rough = Par.Num() > 5 ? FCString::Atof(*Par[5]) : 0.7f;
+		const bool bYuvarlak = I->GetStaticMesh() == G->Sph || I->GetStaticMesh() == G->Cone;
+		if (bYuvarlak && FMath::IsNearlyEqual(Rough, 0.92f, 0.005f)) { I->SetCullDistances(0, bMob ? 32000 : 90000); ++AgacHavuz; }
+		else if (!(bYuvarlak && FMath::IsNearlyEqual(Rough, 0.45f, 0.005f))) I->SetCullDistances(0, Uzak);
+		float MaxZ = 0.f;
+		for (int32 i = 0; i < I->GetInstanceCount(); ++i) { FTransform T; if (I->GetInstanceTransform(i, T, false)) MaxZ = FMath::Max(MaxZ, T.GetScale3D().Z); }
+		if (MaxZ < 0.7f || Rough <= 0.16f) { I->SetCastShadow(false); ++GolgesizHavuz; }
+	}
 	int32 Ornek = 0; for (const TPair<FString, UInstancedStaticMeshComponent*>& KV : G->Pools) if (KV.Value) Ornek += KV.Value->GetInstanceCount();
-	UE_LOG(LogTemp, Warning, TEXT("TUR harita: %d dugum, %d yol, %d engel, %d isik, havuz %d, ornek %d, kurulum %.2f sn"), Dug.Num(), Yol.Num(), Engel.Num(), Isiklar.Num(), G->Pools.Num(), Ornek, FPlatformTime::Seconds() - KurBas);
+	UE_LOG(LogTemp, Warning, TEXT("TUR harita: %d dugum, %d yol, %d engel, %d isik, havuz %d (golgesiz %d, agac %d), ornek %d, kurulum %.2f sn"), Dug.Num(), Yol.Num(), Engel.Num(), Isiklar.Num(), G->Pools.Num(), GolgesizHavuz, AgacHavuz, Ornek, FPlatformTime::Seconds() - KurBas);
 }
 
 // ================================================================ araçlar
@@ -1485,13 +1495,13 @@ void ATurOyun::YayaKur()
 {
 	// giysi/ten havuzları: yalnız yayalara ait (benzersiz renk anahtarı), her karede konumları güncellenir
 	static const FLinearColor Giysi[6] = { {0.611f, 0.152f, 0.143f}, {0.153f, 0.272f, 0.511f}, {0.851f, 0.832f, 0.781f}, {0.183f, 0.392f, 0.241f}, {0.731f, 0.552f, 0.213f}, {0.311f, 0.212f, 0.392f} };
-	for (int32 i = 0; i < 6; ++i) YayaHavuz.Add(G->Pool(G->Cube, Giysi[i], 0, 0.85f, 0.f, true));
-	YayaHavuz.Add(G->Pool(G->Cube, FLinearColor(0.121f, 0.131f, 0.201f), 0, 0.85f, 0.f, true));
-	YayaHavuz.Add(G->Pool(G->Cube, FLinearColor(0.231f, 0.211f, 0.181f), 0, 0.85f, 0.f, true));
-	YayaHavuz.Add(G->Pool(G->Sph, FLinearColor(0.781f, 0.571f, 0.431f), 0, 0.7f, 0.f, true));
-	YayaHavuz.Add(G->Pool(G->Sph, FLinearColor(0.551f, 0.381f, 0.271f), 0, 0.7f, 0.f, true));
-	YayaHavuz.Add(G->Pool(G->Sph, FLinearColor(0.091f, 0.071f, 0.061f), 0, 0.8f, 0.f, true));   // 10: saç
-	YayaHavuz.Add(G->Pool(G->Sph, FLinearColor(0.351f, 0.231f, 0.131f), 0, 0.8f, 0.f, true));   // 11: kumral saç
+	for (int32 i = 0; i < 6; ++i) YayaHavuz.Add(G->Dinamik(G->Cube, Giysi[i], 0, 0.85f, 0.f, true));
+	YayaHavuz.Add(G->Dinamik(G->Cube, FLinearColor(0.121f, 0.131f, 0.201f), 0, 0.85f, 0.f, true));
+	YayaHavuz.Add(G->Dinamik(G->Cube, FLinearColor(0.231f, 0.211f, 0.181f), 0, 0.85f, 0.f, true));
+	YayaHavuz.Add(G->Dinamik(G->Sph, FLinearColor(0.781f, 0.571f, 0.431f), 0, 0.7f, 0.f, true));
+	YayaHavuz.Add(G->Dinamik(G->Sph, FLinearColor(0.551f, 0.381f, 0.271f), 0, 0.7f, 0.f, true));
+	YayaHavuz.Add(G->Dinamik(G->Sph, FLinearColor(0.091f, 0.071f, 0.061f), 0, 0.8f, 0.f, true));   // 10: saç
+	YayaHavuz.Add(G->Dinamik(G->Sph, FLinearColor(0.351f, 0.231f, 0.131f), 0, 0.8f, 0.f, true));   // 11: kumral saç
 	for (UInstancedStaticMeshComponent* I : YayaHavuz) if (I) I->SetMobility(EComponentMobility::Movable);
 	const int32 N = (PLATFORM_IOS || PLATFORM_ANDROID) ? 70 : 150;
 	for (int32 i = 0; i < N; ++i)
