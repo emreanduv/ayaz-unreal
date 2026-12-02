@@ -12,9 +12,9 @@
 #include "AyazGame.h"
 #include "Tur.generated.h"
 
-struct FTurDugum { FVector2D P; FString Ad; };
+struct FTurDugum { FVector2D P; FString Ad; float R = 0.f; };   // R: kavşak yarıçapı (0 = düz geçiş)
 struct FTurSimge { FString Tr, En; FVector2D P; float R; };
-struct FTurYol { int32 A = 0, B = 0; float HW = 7.f; bool bTram = false; float Len = 0.f; FVector2D Dir = FVector2D(1, 0); };
+struct FTurYol { int32 A = 0, B = 0; float HW = 7.f; bool bTram = false; bool bTek = false; float Len = 0.f; FVector2D Dir = FVector2D(1, 0); };
 
 UCLASS()
 class ATurHarita : public AActor
@@ -28,19 +28,26 @@ public:
 	float Sinirla(FVector2D& P, FVector2D& V, float Pay = 1.f) const;
 	float YolUzakligi(const FVector2D& P, int32* OutYol = nullptr) const;
 	int32 EnYakin(const FVector2D& P) const;
-	TArray<int32> Rota(int32 Den, int32 Hedef) const;       // düğüm dizisi (Dijkstra)
+	TArray<int32> Rota(int32 Den, int32 Hedef) const;       // düğüm dizisi (Dijkstra, öncelik kuyruğu)
+	int32 Nok(int32 K) const { return Capa.IsValidIndex(K) ? Capa[K] : 0; }   // adlı yer (çapa) → düğüm
+	FVector2D Yon(int32 Den, int32 Hedef) const;            // Den'den Hedef'e giden rotanın ilk yönü
+	const TArray<int32>& Yakin(const FVector2D& P) const;   // bu noktanın ızgara hücresindeki yollar
 	FVector W(const FVector2D& P, float Z = 0.f) const { return FVector(P.X * 100.f, P.Y * 100.f, Z * 100.f); }
 
 	TArray<FTurDugum> Dug;
 	TArray<FTurYol> Yol;
 	TArray<TArray<int32>> Kom;                 // düğüm → yol indeksleri
-	TArray<TArray<FVector2D>> Kara;            // kara çokgenleri (m)
+	TArray<uint8> Maske;                       // kara maskesi (OSM kıyı çizgisinden, 10 m)
+	TArray<int32> Capa;                        // adlı yerlerin düğümleri
+	TMap<int64, TArray<int32>> Izgara;         // 40 m hücre → yakın yollar
+	TArray<int32> Bos0;
 	TArray<FVector2D> TramYolu;                // T1 tramvay hattı
 	TArray<FTurSimge> Simgeler;                   // yanından geçince adı görünür
 	UPROPERTY() ACity* G;
 
 private:
 	void Bina(FVector2D C, float Yaw, float En, float Derin, float H, int32 Stil);
+	void Basit(FVector2D C, float Yaw, float En, float Derin, float H, int32 Stil);
 	void Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float Yaw, FLinearColor Tas);
 	void Simge();
 	void Agac(FVector2D P, int32 Tur);          // 0 çınar, 1 servi, 2 fıstık çamı, 3 erguvan
@@ -105,6 +112,8 @@ public:
 	void Sur(FTurSurucu& S, float Dt, float Gaz, float Dir, bool bEl, const FTurOzellik& O);
 	void Pilot(const FTurSurucu& S, const FVector2D& Hedef, float& Gaz, float& Dir, float Hiz) const;
 	void Trafik(float Dt);
+	void YolaKoy(FTurSurucu& S, FRandomStream& R);
+	void SonrakiYol(FTurSurucu& S);
 	void Polisler(float Dt);
 	void Yarisci(float Dt);
 	void Carpis(FTurSurucu& A, FTurSurucu& B, bool bBSabit);

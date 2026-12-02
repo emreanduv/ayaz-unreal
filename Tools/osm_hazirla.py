@@ -1,0 +1,308 @@
+"""İstanbul Turu: Tools/Data/*.json.gz (OSM, ODbL) → Source/AyazUnreal/TurVeri.h
+Yol ağı (düğüm/kenar), kara maskesi (10 m ızgara, kıyı çizgisinden), bina izleri (döndürülmüş dikdörtgen + kat),
+camiler (gerçek yerlerinde), yol ağaçları. Koordinat: X kuzey, Y doğu, metre; başlangıç Eminönü (41.0170 K, 28.9714 D)."""
+import json, gzip, math, collections, sys
+
+LAT0, LON0, KX, KY = 41.0170, 28.9714, 111200.0, 83900.0
+S, W, N, E = 40.998, 28.940, 41.052, 29.034   # oyun alanı: Tarihî Yarımada, Beyoğlu, Beşiktaş–Ortaköy
+def xy(lat, lon): return ((lat - LAT0) * KX, (lon - LON0) * KY)
+X0, Y0 = xy(S, W); X1, Y1 = xy(N, E)
+H = 10.0
+NI, NJ = int((X1 - X0) / H) + 1, int((Y1 - Y0) / H) + 1   # satır: kuzey (x), sütun: doğu (y)
+oku = lambda a: json.load(gzip.open(f"Tools/Data/{a}.json.gz", "rt", encoding="utf-8"))
+yollar, kiyi, binalar = oku("yollar"), oku("kiyi"), oku("binalar")
+
+# ---------------------------------------------------------------- kara maskesi
+deniz = bytearray(NI * NJ)          # 0 bilinmiyor, 1 kıyı çizgisi (engel), 2 deniz
+def hucre(x, y): return int((x - X0) / H), int((y - Y0) / H)
+def ciz(a, b):
+    (i0, j0), (i1, j1) = hucre(*a), hucre(*b)
+    n = max(abs(i1 - i0), abs(j1 - j0), 1)
+    for k in range(n + 1):
+        i, j = round(i0 + (i1 - i0) * k / n), round(j0 + (j1 - j0) * k / n)
+        if 0 <= i < NI and 0 <= j < NJ: deniz[i * NJ + j] = 1
+        # 4-bağlantılı sızıntıyı önlemek için kalınlaştır
+        if 0 <= i < NI and 0 <= j + 1 < NJ: deniz[i * NJ + j + 1] = 1
+for w in kiyi:
+    if w["t"]: continue      # yalnız kıyı çizgisi (etiketsiz natural=coastline)
+    g = [xy(*p) for p in w["g"]]
+    for a, b in zip(g, g[1:]): ciz(a, b)
+def doldur(tohumlar, isaret, hedef):
+    st = []
+    for lat, lon in tohumlar:
+        i, j = hucre(*xy(lat, lon))
+        if hedef[i * NJ + j] == 0: hedef[i * NJ + j] = isaret; st.append((i, j))
+    while st:
+        i, j = st.pop()
+        for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+            if 0 <= a < NI and 0 <= b < NJ and hedef[a * NJ + b] == 0:
+                hedef[a * NJ + b] = isaret; st.append((a, b))
+doldur([(41.030, 29.003), (41.000, 28.990), (41.025, 28.962)], 2, deniz)
+kara = lambda x, y: (lambda i, j: 0 <= i < NI and 0 <= j < NJ and deniz[i * NJ + j] != 2)(*hucre(x, y))
+for ad, p in [("Sultanahmet", (41.0054, 28.9768)), ("Taksim", (41.0370, 28.9851)), ("Üsküdar", (41.0240, 29.0180)), ("Galata", (41.0256, 28.9741))]:
+    if not kara(*xy(*p)): sys.exit("kara maskesi bozuk: " + ad)
+oran = sum(1 for v in deniz if v != 2) / len(deniz)
+# Anadolu yakası: ayrı kara bileşeni (yol ağına alınmaz, yalnız silüet)
+anadolu = bytearray(NI * NJ)
+for k in range(NI * NJ):
+    if deniz[k] == 2: anadolu[k] = 9
+doldur([(41.0240, 29.0180)], 1, anadolu)
+asya = lambda x, y: (lambda i, j: 0 <= i < NI and 0 <= j < NJ and anadolu[i * NJ + j] == 1)(*hucre(x, y))
+
+# ---------------------------------------------------------------- yol ağı
+SINIF = {"motorway": (3, 3), "trunk": (3, 3), "primary": (2, 2), "secondary": (2, 1), "tertiary": (1, 1)}   # bağlantı rampaları alınmaz
+def icinde(x, y): return X0 <= x <= X1 and Y0 <= y <= Y1
+anahtar = {}                 # yuvarlanmış koordinat → düğüm
+dug, kenar = [], {}
+def dugum(lat, lon):
+    k = (round(lat, 6), round(lon, 6))
+    if k not in anahtar: anahtar[k] = len(dug); dug.append(xy(lat, lon))
+    return anahtar[k]
+for w in yollar:
+    t = w["t"]; h = t.get("highway")
+    if h not in SINIF: continue
+    if t.get("tunnel") in ("yes", "building_passage"):   # kısa alt geçitler yüzeyde çizilir (bağlantı kopmasın), uzun tüneller alınmaz
+        gg = w["g"]
+        if sum(math.dist(xy(*a), xy(*b)) for a, b in zip(gg, gg[1:])) > 150: continue
+    tek = t.get("oneway") in ("yes", "1", "-1")
+    try: serit = int(t.get("lanes", "0").split(";")[0])
+    except ValueError: serit = 0
+    if serit <= 0: serit = SINIF[h][1] if tek else SINIF[h][0] * 2
+    hw = max(3.2, serit * 3.2 / 2 + 0.3)
+    g = w["g"][::-1] if t.get("oneway") == "-1" else w["g"]
+    ids = [dugum(*p) for p in g]
+    for a, b in zip(ids, ids[1:]):
+        if a == b: continue
+        pa, pb = dug[a], dug[b]
+        if not (icinde(*pa) and icinde(*pb)): continue
+        m = ((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2)
+        if asya(*m): continue
+        k = (min(a, b), max(a, b))
+        if k in kenar: continue
+        kenar[k] = [a, b, hw, 1 if tek else 0, 1 if t.get("bridge") == "yes" else 0, t.get("name", "")]
+# derece ve bağlı en büyük bileşen
+kom = collections.defaultdict(list)
+for k, e in kenar.items(): kom[e[0]].append(k); kom[e[1]].append(k)
+def bilesen(bas):
+    gor, st = {bas}, [bas]
+    while st:
+        u = st.pop()
+        for k in kom[u]:
+            e = kenar[k]; o = e[1] if e[0] == u else e[0]
+            if o not in gor: gor.add(o); st.append(o)
+    return gor
+en = min(range(len(dug)), key=lambda i: (dug[i][0] - 0) ** 2 + (dug[i][1] - 0) ** 2 if i in kom else 1e18)
+ana = bilesen(en)
+kenar = {k: e for k, e in kenar.items() if e[0] in ana}
+# derece-2 zincirlerini sadeleştir (Douglas-Peucker 2.5 m), kavşakları koru
+kom = collections.defaultdict(list)
+for k, e in kenar.items(): kom[e[0]].append(k); kom[e[1]].append(k)
+def segmesafe(p, a, b):
+    ax, ay = b[0] - a[0], b[1] - a[1]; L2 = ax * ax + ay * ay or 1e-9
+    t = max(0, min(1, ((p[0] - a[0]) * ax + (p[1] - a[1]) * ay) / L2))
+    return math.hypot(p[0] - a[0] - ax * t, p[1] - a[1] - ay * t)
+def dp(ix, tol=2.5):
+    if len(ix) < 3: return ix
+    a, b = dug[ix[0]], dug[ix[-1]]
+    m, mi = 0, 0
+    for k in range(1, len(ix) - 1):
+        d = segmesafe(dug[ix[k]], a, b)
+        if d > m: m, mi = d, k
+    if m <= tol and math.hypot(b[0] - a[0], b[1] - a[1]) < 120: return [ix[0], ix[-1]]
+    if m <= tol: return [ix[0], ix[len(ix) // 2], ix[-1]] if len(ix) > 2 else ix
+    return dp(ix[:mi + 1], tol)[:-1] + dp(ix[mi:], tol)
+sabit = {u for u in kom if len(kom[u]) != 2}
+yeni, gezildi = {}, set()
+for k0, e0 in kenar.items():
+    if k0 in gezildi: continue
+    # zinciri iki yöne uzat
+    def uzat(u, k):
+        zin = [u]; ks = [k]
+        while True:
+            e = kenar[k]; o = e[1] if e[0] == u else e[0]
+            zin.append(o)
+            if o in sabit or len(kom[o]) != 2: return zin, ks
+            k2 = kom[o][0] if kom[o][1] == k else kom[o][1]
+            e2 = kenar[k2]
+            if (e2[2], e2[3], e2[4]) != (e[2], e[3], e[4]) or k2 in ks: return zin, ks
+            u, k = o, k2; ks.append(k)
+    a, b = e0[0], e0[1]
+    z1, k1 = uzat(b, k0); z2, k2 = uzat(a, k0)
+    zin = z1[::-1] + z2[2:]
+    ks = set(k1) | set(k2)
+    gezildi |= ks
+    # yönü ilk kenarın A→B yönüne göre ayarla (tek yön için önemli)
+    if zin.index(e0[0]) > zin.index(e0[1]): zin = zin[::-1]
+    sz = dp(zin)
+    for a2, b2 in zip(sz, sz[1:]):
+        yeni[(a2, b2)] = [a2, b2, e0[2], e0[3], e0[4], e0[5]]
+kul = sorted({u for e in yeni.values() for u in e[:2]})
+yer = {u: i for i, u in enumerate(kul)}
+D = [dug[u] for u in kul]
+K = [[yer[e[0]], yer[e[1]], e[2], e[3], e[4], e[5]] for e in yeni.values()]
+toplam = sum(math.dist(D[a], D[b]) for a, b, *_ in K)
+
+# ---------------------------------------------------------------- simgeler, çapalar
+CAPA = [("Eminönü", 41.0170, 28.9714), ("Galata Köprüsü", 41.0190, 28.9737), ("Karaköy", 41.0232, 28.9758), ("Tophane", 41.0268, 28.9826),
+        ("Fındıklı", 41.0305, 28.9890), ("Kabataş", 41.0337, 28.9926), ("Dolmabahçe", 41.0398, 28.9985), ("Beşiktaş", 41.0425, 29.0070),
+        ("Sirkeci", 41.0152, 28.9770), ("Sarayburnu", 41.0145, 28.9855), ("Ahırkapı", 41.0050, 28.9838), ("Kumkapı", 41.0040, 28.9650),
+        ("Yenikapı", 41.0030, 28.9510), ("Samatya", 40.9985, 28.9420), ("Yedikule", 40.9990, 28.9440), ("Cağaloğlu", 41.0115, 28.9755),
+        ("Sultanahmet", 41.0088, 28.9760), ("Çemberlitaş", 41.0087, 28.9712), ("Beyazıt", 41.0105, 28.9640), ("Laleli", 41.0095, 28.9560),
+        ("Aksaray", 41.0090, 28.9495), ("Küçükpazar", 41.0200, 28.9640), ("Unkapanı", 41.0228, 28.9585), ("Azapkapı", 41.0268, 28.9662),
+        ("Perşembe Pazarı", 41.0248, 28.9715), ("Saraçhane", 41.0155, 28.9545), ("Ortaköy", 41.0478, 29.0255), ("Taksim", 41.0370, 28.9851),
+        ("Gümüşsuyu", 41.0365, 28.9905), ("Şişhane", 41.0280, 28.9735), ("Tepebaşı", 41.0318, 28.9750), ("Harbiye", 41.0470, 28.9878),
+        ("Maçka", 41.0450, 28.9945), ("Atatürk Köprüsü", 41.0248, 28.9622)]
+def enyakin(p, maxd=400):
+    i = min(range(len(D)), key=lambda i: (D[i][0] - p[0]) ** 2 + (D[i][1] - p[1]) ** 2)
+    return i
+capa = [enyakin(xy(la, lo)) for _, la, lo in CAPA]
+SIMGE_ALAN = [(41.0166, 28.9701, 45), (41.0162, 28.9640, 85), (41.0086, 28.9802, 90), (41.0054, 28.9768, 100), (41.0256, 28.9741, 18),
+              (41.0122, 28.9640, 14), (41.0378, 29.0003, 150), (41.0160, 28.9790, 55), (41.0472, 29.0272, 28), (41.0369, 28.9858, 28),
+              (41.0211, 29.0041, 30)]
+SIMGE_ALAN = [(*xy(a, b), r) for a, b, r in SIMGE_ALAN]
+
+# ---------------------------------------------------------------- uzaysal ızgara (yollar)
+G = 40.0
+izg = collections.defaultdict(list)
+for idx, (a, b, hw, *_ ) in enumerate(K):
+    pa, pb = D[a], D[b]
+    r = hw + 160
+    for i in range(int((min(pa[0], pb[0]) - r) // G), int((max(pa[0], pb[0]) + r) // G) + 1):
+        for j in range(int((min(pa[1], pb[1]) - r) // G), int((max(pa[1], pb[1]) + r) // G) + 1):
+            izg[(i, j)].append(idx)
+def yolmesafe(p):
+    best, bi = 1e9, -1
+    for idx in izg.get((int(p[0] // G), int(p[1] // G)), ()):
+        a, b, hw = K[idx][0], K[idx][1], K[idx][2]
+        d = segmesafe(p, D[a], D[b]) - hw
+        if d < best: best, bi = d, idx
+    return best, bi
+
+# ---------------------------------------------------------------- binalar
+def dikdortgen(pts):
+    best = None
+    for k in range(len(pts) - 1):
+        ex, ey = pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]
+        L = math.hypot(ex, ey)
+        if L < 0.5: continue
+        ux, uy = ex / L, ey / L
+        us = [p[0] * ux + p[1] * uy for p in pts]; vs = [-p[0] * uy + p[1] * ux for p in pts]
+        A = (max(us) - min(us)) * (max(vs) - min(vs))
+        if best is None or A < best[0]:
+            cu, cv = (max(us) + min(us)) / 2, (max(vs) + min(vs)) / 2
+            best = (A, cu * ux - cv * uy, cu * uy + cv * ux, ux, uy, max(us) - min(us), max(vs) - min(vs))
+    return best
+cami, bina = [], []
+for w in binalar:
+    t = w["t"]; pts = [xy(*p) for p in w["g"]]
+    if len(pts) < 4: continue
+    cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+    if not icinde(cx, cy) or not kara(cx, cy): continue
+    if any(math.hypot(cx - a, cy - b) < r for a, b, r in SIMGE_ALAN): continue
+    R = dikdortgen(pts)
+    if not R: continue
+    A, mx, my, ux, uy, Lu, Lv = R
+    if Lu < 3 or Lv < 3: continue
+    if t.get("building") == "mosque" or t.get("amenity") == "place_of_worship" and t.get("building") == "mosque":
+        if A > 150: cami.append((mx, my, min(Lu, Lv), math.degrees(math.atan2(uy, ux)), t.get("name", "")))
+        continue
+    d, ei = yolmesafe((mx, my))
+    yas = asya(mx, my)
+    if yas:
+        # Anadolu yakası: yalnız kıyıya yakın silüet
+        i, j = hucre(mx, my); kiyida = any(0 <= i + a < NI and 0 <= j + b < NJ and deniz[(i + a) * NJ + j + b] == 2 for a in (-40, 0, 40) for b in (-40, 0, 40))
+        if not kiyida or A < 120: continue
+        d = 999
+    elif d > 90: continue
+    if d < 1.5: continue                      # yola taşan iz (köprü altı vb.)
+    try: kat = int(float(t.get("building:levels", "0").split(";")[0]))
+    except ValueError: kat = 0
+    try: hh = float(t.get("height", "0").replace("m", "").strip())
+    except ValueError: hh = 0
+    if hh <= 0: hh = (kat * 3.2 + 1.5) if kat > 0 else 0
+    if hh <= 0:   # kat bilgisi yoksa taban alanına ve konuma göre tipik İstanbul yüksekliği (sabit tohum)
+        r = (int(abs(mx) * 7 + abs(my) * 13) % 100) / 100
+        hh = (8 + r * 8) if A < 120 else (11 + r * 12) if A < 600 else (14 + r * 10)
+    hh = max(4.0, min(hh, 90.0))
+    # cephe: en yakın yola bakan kenar
+    yon = math.degrees(math.atan2(uy, ux)); en, derin = Lv, Lu
+    if ei >= 0 and not yas:
+        a, b = K[ei][0], K[ei][1]; ax, ay = D[b][0] - D[a][0], D[b][1] - D[a][1]; L2 = ax * ax + ay * ay or 1
+        tt = max(0, min(1, ((mx - D[a][0]) * ax + (my - D[a][1]) * ay) / L2))
+        qx, qy = D[a][0] + ax * tt - mx, D[a][1] + ay * tt - my
+        if abs(qx * ux + qy * uy) >= abs(-qx * uy + qy * ux):
+            yon = math.degrees(math.atan2(uy, ux)) + (0 if qx * ux + qy * uy > 0 else 180); en, derin = Lv, Lu
+        else:
+            yon = math.degrees(math.atan2(ux, -uy)) + (0 if -qx * uy + qy * ux > 0 else 180); en, derin = Lu, Lv
+    bina.append((d, mx, my, yon % 360, en, derin, hh, A))
+bina.sort(key=lambda b: b[0])
+bina = [b for b in bina if b[0] < 900][:12500] + [b for b in bina if b[0] >= 900][:1500]
+TAM = 3000
+# ---------------------------------------------------------------- yol ağaçları (yalnız ana caddeler, binaya ve kavşağa değmeden)
+bizg = collections.defaultdict(list)
+for b in bina:
+    bizg[(int(b[1] // 30), int(b[2] // 30))].append(b)
+def binada(p, pay=2.5):
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            for b in bizg.get((int(p[0] // 30) + i, int(p[1] // 30) + j), ()):
+                r = math.radians(b[3]); fx, fy = math.cos(r), math.sin(r)
+                dx, dy = p[0] - b[1], p[1] - b[2]
+                if abs(dx * fx + dy * fy) < b[5] / 2 + pay and abs(-dx * fy + dy * fx) < b[4] / 2 + pay: return True
+    return False
+der = collections.Counter()
+for a, b, *_ in K: der[a] += 1; der[b] += 1
+agac = []
+for a, b, hw, tek, kopru, ad in K:
+    if hw < 4.5 or kopru: continue
+    pa, pb = D[a], D[b]; L = math.dist(pa, pb)
+    if L < 30: continue
+    ux, uy = (pb[0] - pa[0]) / L, (pb[1] - pa[1]) / L
+    s = 14.0
+    while s < L - 14:
+        for sd in (-1, 1):
+            p = (pa[0] + ux * s - uy * sd * (hw + 2.3), pa[1] + uy * s + ux * sd * (hw + 2.3))
+            if kara(*p) and yolmesafe(p)[0] > 1.2 and not binada(p):
+                tur = 2 if p[0] < -600 else (1 if int(s / 28) % 5 == 2 else (3 if int(s / 28) % 7 == 4 else 0))
+                agac.append((p[0], p[1], tur))
+        s += 28.0
+
+# ---------------------------------------------------------------- kara koşuları (satır başına)
+kos, acik = [], {}
+for i in range(NI + 1):
+    satir = set()
+    j = 0
+    while i < NI and j < NJ:
+        if deniz[i * NJ + j] != 2:
+            k = j
+            while k < NJ and deniz[i * NJ + k] != 2: k += 1
+            satir.add((j, k)); j = k
+        else: j += 1
+    for jk in list(acik):
+        if jk not in satir: kos.append((acik.pop(jk), i, *jk))
+    for jk in satir:
+        if jk not in acik: acik[jk] = i
+
+# ---------------------------------------------------------------- yaz
+f = lambda v: ("%.1f" % v).rstrip("0").rstrip(".") if abs(v - round(v)) > 1e-6 else str(int(round(v)))
+o = []
+o.append("// OTOMATİK ÜRETİLDİ: Tools/osm_hazirla.py — elle düzenleme. Kaynak: OpenStreetMap katkıcıları (ODbL), Overpass API.")
+o.append("#pragma once")
+o.append(f"// {len(D)} düğüm, {len(K)} kenar ({toplam/1000:.1f} km), {len(bina)} bina ({TAM} tam), {len(cami)} cami, {len(agac)} ağaç, kara oranı {oran:.2f}")
+o.append(f"static const float GIzX0 = {X0:.1f}f, GIzY0 = {Y0:.1f}f, GIzH = {H:.1f}f; static const int32 GIzNI = {NI}, GIzNJ = {NJ};")
+o.append(f"static const int32 GTamBina = {TAM}, GAsyaBina = {sum(1 for b in bina if b[0] >= 900)};")
+def dizi(ad, tip, ogeler, n=8):
+    o.append(f"static const {tip} {ad}[] = {{")
+    for k in range(0, len(ogeler), n): o.append("\t" + " ".join(ogeler[k:k + n]))
+    o.append("};")
+dizi("GOsmDug", "float", [f"{f(x)},{f(y)}," for x, y in D], 10)
+dizi("GOsmYol", "FOsmYol", ["{%d,%d,%.2ff,%d,%d}," % (a, b, hw, tek, kp) for a, b, hw, tek, kp, ad in K], 8)
+dizi("GOsmCapa", "int32", [f"{c}," for c in capa], 20)
+dizi("GOsmKara", "int16", [f"{i0},{i1},{j},{k}," for i0, i1, j, k in kos], 10)
+dizi("GOsmBina", "float", [f"{f(b[1])},{f(b[2])},{f(b[3])},{f(b[4])},{f(b[5])},{f(b[6])}," for b in bina], 6)
+dizi("GOsmCami", "float", [f"{f(c[0])},{f(c[1])},{f(c[2])},{f(c[3])}," for c in cami], 8)
+dizi("GOsmAgac", "float", [f"{f(a[0])},{f(a[1])},{a[2]}," for a in agac], 10)
+open("Source/AyazUnreal/TurVeri.h", "w", encoding="utf-8").write("\n".join(o) + "\n")
+print(o[2])
+for (ad, la, lo), c in zip(CAPA, capa):
+    p = xy(la, lo); print(f"  çapa {ad:16s} → düğüm {c:5d}  {math.dist(p, D[c]):6.0f} m")
