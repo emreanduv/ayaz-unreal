@@ -5,8 +5,15 @@ Otomatik görev pusulası: her çalışma **tek bir maddeyi** bitirir, işaretle
 Akış: kod → `store/TETIK-MAC` (Mac'te derleme + otomatik ekran görüntüleri, `ci` dalı `shots/`) → görüntüleri kontrol et → `store/TETIK-IOS` (TestFlight, iç grup otomatik).
 Gerçek veri: `Tools/Data/*.json.gz` (OSM/ODbL, GitHub sunucusunda `Tools/osm_cek.py` ile çekilir; bu ortamdan Overpass'a erişilmez).
 
+## ALTIN KURAL — "AMERİKA'YI YENİDEN KEŞFETMEYE GEREK YOK" (Emre, 2 Ara)
+Bir sorun evrenin başka bir ürününde çözüldüyse sıfırdan çözülmez, oradaki çözüm alınır. Her yeni iş önce şu tabloya bakar:
+- İnsan/karakter görünümü ve hareketi → **Kaptan Mecit 3** (iskelet + gerçek hareket, adım hızı yürüme hızına bağlı; kutudan adam yok). Burada: Quaternius iskeletli insanlar (`/Game/Gen/Chars`, SK_UAL + kıyafet + saç, A_Armature_* hareketleri), Ayaz'daki `Shooter.cpp` kurulumu.
+- Yaya–araç ilişkisi → **Kervan Yolu** (`www/js/genis.js` köylüler: yol kenarında yaşar, araç geçerken döner bakar) + Midtown Madness 2 (araç üstüne gelirse yana atlar; kaçamazsa savrulur, araç içinden geçmez).
+- Yeni bir soruna başlamadan önce: emreanduv repolarında (kervan-yolu, kaptan-mecit, ayaz, ayaz-noir, demir-kagni…) aynı sorun aranır; bulunan çözüm buraya bir satır olarak eklenir.
+
 ## Sıradaki maddeler
-0. [ ] ÖNCELİK (Emre'nin ekran görüntüsü, 2 Ara gece): yollar arasındaki geniş boş taş meydanlar ıssız duruyor → boş arsalara gerçek OSM binalarını yükseltilmiş sınırla ekle (telefon için uzakta sade), kalan boşluklara çim/ağaçlık/otopark/çocuk parkı gibi gerçekçi dolgu; zemin dokusunu bölgeye göre çeşitlendir (Arnavut kaldırımı yalnız tarihî meydanlarda)
+0. [x] ÖNCELİK (Emre, 2 Ara): "tahta kollu tahta bacaklı insanlar" ve "araba adamın içinden geçti" → altın kurala göre Kaptan Mecit/Ayaz iskeletli insanları + Kervan Yolu/MM2 yaya davranışı
+0. [x] ÖNCELİK (Emre'nin ekran görüntüsü, 2 Ara gece): yollar arasındaki geniş boş taş meydanlar ıssız duruyor → boş arsalara gerçek OSM binalarını yükseltilmiş sınırla ekle (telefon için uzakta sade), kalan boşluklara çim/ağaçlık/otopark/çocuk parkı gibi gerçekçi dolgu; zemin dokusunu bölgeye göre çeşitlendir (Arnavut kaldırımı yalnız tarihî meydanlarda)
 0. [x] ÖNCELİK (Emre'nin test notu, 2 Ara): araçlar bina duvarlarının içinden geçiyor → bina izleriyle çarpışma (oyuncu, trafik, polis, rakipler); yol ızgarası gibi bina ızgarası, döndürülmüş dikdörtgen testi, duvara çarpınca sekme + hasar sesi. Ardından testte görülen diğer "eksik gedik" (havada/iç içe nesneler, kaldırıma gömülen araçlar) taranıp düzeltilir
 1. [x] OSM-A: ana cadde ağı (primary/secondary/tertiary + köprüler) ve gerçek kıyı çizgisi → `Tools/osm_hazirla.py` ile C++ veri başlığı üret, elle girilmiş GDug/GYol/GKara yerine kullan; simgeler ve parkurlar en yakın düğüme bağlanır
 2. [x] OSM-B: bina izleri gerçek taban şekli ve kat/yükseklikle (yollara 150 m içi), uzakta basit bloklar; telefonda kare hızı korunur

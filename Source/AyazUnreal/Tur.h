@@ -16,7 +16,17 @@ struct FTurDugum { FVector2D P; FString Ad; float R = 0.f; };   // R: kavşak ya
 struct FTurSimge { FString Tr, En; FVector2D P; float R; };
 struct FTurEngel { FVector2D C, F; float HD = 1.f, HE = -1.f; };   // döndürülmüş dikdörtgen (HE<0: daire, yarıçap HD)
 struct FTurIsik { int32 Dug = 0, Yol = 0; int32 Ik[3] = { -1, -1, -1 }; FTransform T[3]; int32 Durum = -1; };   // trafik lambası başı (kırmızı/sarı/yeşil yanan örnekler)
-struct FTurYaya { int32 Yol = 0; float T = 0.f; int32 Yon = 1, Yan = 1; float Hiz = 1.3f, Kac = 0.f, Kacis = 0.f, Faz = 0.f; FVector2D P = FVector2D::ZeroVector; int32 Ig = -1, Ib = -1, Ik = -1, Pg = 0, Pb = 0, Pk = 0, Ph = 10, Ih = -1, Ia = -1, Ia2 = -1; };
+// yaya: Quaternius iskeletli insan (gövde + kıyafet + saç, ortak poz), gerçek yürüme/duruş/kaçış hareketleri
+// (Kaptan Mecit 3 kuralı: kutudan adam yok, iskelet + gerçek hareket; adım hızı yürüme hızına bağlı, ayak kaymaz)
+// Kervan Yolu kuralı: insanlar yol kenarında yaşar, araç gelince döner bakar; Midtown Madness 2 gibi araç üstüne gelirse yana atlar.
+struct FTurYaya
+{
+	int32 Yol = 0; float T = 0.f; int32 Yon = 1, Yan = 1; float Hiz = 1.3f;
+	bool bDur = false;                       // duran (sohbet eden / telefonla konuşan / bekleyen)
+	float Kac = 0.f, Savr = 0.f, Yaw = 0.f, Sc = 1.f, Taban = 0.f;
+	FVector2D Off = FVector2D::ZeroVector, Ev = FVector2D::ZeroVector, P = FVector2D::ZeroVector;
+	int32 Anim = -1, DurAnim = 1, YurAnim = 0;
+};
 struct FTurYol { int32 A = 0, B = 0; float HW = 7.f; bool bTram = false; bool bTek = false; bool bAra = false; float Len = 0.f; FVector2D Dir = FVector2D(1, 0); };
 
 UCLASS()
@@ -183,7 +193,8 @@ public:
 	TArray<FTurSurucu> Trafikler, Polis, Rakip;
 	// kaldırımda yürüyen yayalar ve Boğaz'da vapurlar
 	TArray<FTurYaya> Yayalar;
-	UPROPERTY() TArray<class UInstancedStaticMeshComponent*> YayaHavuz;
+	UPROPERTY() TArray<class USkeletalMeshComponent*> YayaMesh;
+	UPROPERTY() TArray<class UAnimSequence*> YayaAnim;   // 0 yürü, 1 sohbet, 2 telefon, 3 kollar bağlı, 4 koş, 5 yuvarlan, 6 savrul, 7 resmî yürüyüş, 8 bekle
 	UPROPERTY() TArray<ATurArac*> Vapurlar;
 	TArray<TArray<FVector2D>> VapurRota;
 	TArray<float> VapurS, VapurBekle; TArray<int32> VapurYon;

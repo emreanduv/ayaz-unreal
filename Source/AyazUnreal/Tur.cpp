@@ -2,6 +2,9 @@
 #include "Tur.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Animation/AnimSequence.h"
 #include "Components/PointLightComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -1769,89 +1772,195 @@ void ATurOyun::Carpis(FTurSurucu& A, FTurSurucu& B, bool bBSabit)
 // ================================================================ yayalar
 void ATurOyun::YayaKur()
 {
-	// giysi/ten havuzları: yalnız yayalara ait (benzersiz renk anahtarı), her karede konumları güncellenir
-	static const FLinearColor Giysi[6] = { {0.611f, 0.152f, 0.143f}, {0.153f, 0.272f, 0.511f}, {0.851f, 0.832f, 0.781f}, {0.183f, 0.392f, 0.241f}, {0.731f, 0.552f, 0.213f}, {0.311f, 0.212f, 0.392f} };
-	for (int32 i = 0; i < 6; ++i) YayaHavuz.Add(G->Dinamik(G->Cube, Giysi[i], 0, 0.85f, 0.f, true));
-	YayaHavuz.Add(G->Dinamik(G->Cube, FLinearColor(0.121f, 0.131f, 0.201f), 0, 0.85f, 0.f, true));
-	YayaHavuz.Add(G->Dinamik(G->Cube, FLinearColor(0.231f, 0.211f, 0.181f), 0, 0.85f, 0.f, true));
-	YayaHavuz.Add(G->Dinamik(G->Sph, FLinearColor(0.781f, 0.571f, 0.431f), 0, 0.7f, 0.f, true));
-	YayaHavuz.Add(G->Dinamik(G->Sph, FLinearColor(0.551f, 0.381f, 0.271f), 0, 0.7f, 0.f, true));
-	YayaHavuz.Add(G->Dinamik(G->Sph, FLinearColor(0.091f, 0.071f, 0.061f), 0, 0.8f, 0.f, true));   // 10: saç
-	YayaHavuz.Add(G->Dinamik(G->Sph, FLinearColor(0.351f, 0.231f, 0.131f), 0, 0.8f, 0.f, true));   // 11: kumral saç
-	for (UInstancedStaticMeshComponent* I : YayaHavuz) if (I) I->SetMobility(EComponentMobility::Movable);
-	const int32 N = (PLATFORM_IOS || PLATFORM_ANDROID) ? 70 : 150;
+	static const TCHAR* An[9] = { TEXT("Walk_Loop"), TEXT("Idle_Talking_Loop"), TEXT("Idle_TalkingPhone_Loop"), TEXT("Idle_FoldArms_Loop"),
+		TEXT("Jog_Fwd_Loop"), TEXT("Roll"), TEXT("Hit_Knockback"), TEXT("Walk_Formal_Loop"), TEXT("Idle_Loop") };
+	for (const TCHAR* A : An)
+		YayaAnim.Add(LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Gen/Chars/A_Armature_%s.A_Armature_%s"), A, A)));
+	USkeletalMesh* Govde = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_UAL.SK_UAL"));
+	if (!Govde || !YayaAnim[0]) { UE_LOG(LogTemp, Warning, TEXT("TUR yaya: karakter/hareket yok")); return; }
+	USkeletalMesh* Kiyafet[2] = { LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Peasant.SK_Peasant")), LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Ranger.SK_Ranger")) };
+	USkeletalMesh* Sac[2] = { LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_HairParted.SK_HairParted")), LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_HairBuzzed.SK_HairBuzzed")) };
+	UMaterialInterface* Atlas = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_Atlas.M_Atlas"));
+	auto TexMat = [&](const TCHAR* Tex, FLinearColor Tint, float Rough) -> UMaterialInterface*
+	{
+		if (!Atlas) return G->Mat(Tint * 0.3f, 0, Rough, 0.f);
+		UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Atlas, this);
+		if (UTexture* Tx = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/Gen/Tex/%s.%s"), Tex, Tex))) Mi->SetTextureParameterValue(TEXT("Tex"), Tx);
+		Mi->SetVectorParameterValue(TEXT("Tint"), Tint);
+		Mi->SetScalarParameterValue(TEXT("Rough"), Rough);
+		return Mi;
+	};
+	// gerçek İstanbul sokağı: koyu lacivert/gri/bej/haki/bordo giysiler, ten ve saç tonları (ortak malzemeler, az çizim çağrısı)
+	static const FLinearColor Giysi[8] = { {0.20f, 0.22f, 0.30f}, {0.42f, 0.42f, 0.44f}, {0.78f, 0.70f, 0.58f}, {0.36f, 0.38f, 0.26f},
+		{0.48f, 0.16f, 0.16f}, {0.16f, 0.16f, 0.18f}, {0.62f, 0.64f, 0.70f}, {0.30f, 0.22f, 0.16f} };
+	static const FLinearColor Ten[3] = { {1.25f, 1.12f, 1.0f}, {1.05f, 0.9f, 0.78f}, {0.8f, 0.66f, 0.55f} };
+	static const FLinearColor SacR[3] = { {0.08f, 0.06f, 0.05f}, {0.26f, 0.17f, 0.1f}, {0.55f, 0.53f, 0.5f} };
+	TArray<UMaterialInterface*> GiyM, TenM, SacM;
+	for (int32 i = 0; i < 8; ++i) GiyM.Add(TexMat(i % 2 ? TEXT("T_Ranger_BaseColor") : TEXT("T_Peasant_BaseColor"), Giysi[i], 0.8f));
+	for (const FLinearColor& C : Ten) TenM.Add(TexMat(TEXT("T_Superhero_Male_Dark"), C, 0.55f));
+	for (const FLinearColor& C : SacR) SacM.Add(TexMat(TEXT("T_Hair_1_BaseColor"), C, 0.5f));
+	UMaterialInterface* Goz = G->Mat(FLinearColor(0.01f, 0.01f, 0.01f), 0, 0.2f, 0.f);
+
+	AActor* Kok = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity);
+	USceneComponent* R = NewObject<USceneComponent>(Kok, TEXT("YayaKok"));
+	Kok->SetRootComponent(R); R->RegisterComponent();
+	const FBoxSphereBounds B = Govde->GetBounds();
+	const float Boy = FMath::Max(1.f, B.BoxExtent.Z * 2.f);
+	const int32 N = (PLATFORM_IOS || PLATFORM_ANDROID) ? 18 : 36;
+	auto Ayarla = [](USkeletalMeshComponent* C)
+	{
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetCastShadow(true); C->bCastDynamicShadow = true;
+		C->SetCachedMaxDrawDistance(16000.f);
+		C->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		C->bEnableUpdateRateOptimizations = true;
+	};
 	for (int32 i = 0; i < N; ++i)
 	{
 		FTurYaya Y;
-		Y.Pg = G->Rng.RandRange(0, 5); Y.Pb = 6 + G->Rng.RandRange(0, 1); Y.Pk = 8 + G->Rng.RandRange(0, 1);
-		const FTransform Gz(FRotator::ZeroRotator, FVector(0, 0, -5000.f), FVector(0.001f));
-		Y.Ig = YayaHavuz[Y.Pg]->AddInstance(Gz, true); Y.Ib = YayaHavuz[Y.Pb]->AddInstance(Gz, true); Y.Ik = YayaHavuz[Y.Pk]->AddInstance(Gz, true);
-		Y.Ph = 10 + G->Rng.RandRange(0, 1);
-		Y.Ih = YayaHavuz[Y.Ph]->AddInstance(Gz, true); Y.Ia = YayaHavuz[Y.Pg]->AddInstance(Gz, true); Y.Ia2 = YayaHavuz[Y.Pg]->AddInstance(Gz, true);
-		Y.Faz = G->Rng.FRandRange(0.f, 6.f);
+		Y.Sc = 178.f / Boy * G->Rng.FRandRange(0.9f, 1.06f);
+		Y.Taban = -(B.Origin.Z - B.BoxExtent.Z) * Y.Sc;
+		Y.bDur = G->Rng.FRand() < 0.22f;
+		Y.DurAnim = 1 + G->Rng.RandRange(0, 2);
+		if (Y.DurAnim == 3 && G->Rng.FRand() < 0.5f) Y.DurAnim = 8;
+		Y.YurAnim = (YayaAnim[7] && G->Rng.FRand() < 0.3f) ? 7 : 0;
+		USkeletalMeshComponent* M = NewObject<USkeletalMeshComponent>(Kok);
+		M->SetSkeletalMeshAsset(Govde);
+		Ayarla(M);
+		M->SetupAttachment(R); M->RegisterComponent();
+		M->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+		UMaterialInterface* TM = TenM[G->Rng.RandRange(0, 2)];
+		for (int32 k = 0; k < M->GetNumMaterials(); ++k)
+		{
+			const FString Sn = k < M->GetMaterialSlotNames().Num() ? M->GetMaterialSlotNames()[k].ToString().ToLower() : FString();
+			M->SetMaterial(k, Sn.Contains(TEXT("eye")) ? Goz : TM);
+		}
+		auto Parca = [&](USkeletalMesh* PM, UMaterialInterface* Mt)
+		{
+			if (!PM) return;
+			USkeletalMeshComponent* P = NewObject<USkeletalMeshComponent>(Kok);
+			P->SetSkeletalMeshAsset(PM);
+			Ayarla(P); P->SetCastShadow(false);
+			P->SetupAttachment(M); P->RegisterComponent();
+			P->SetLeaderPoseComponent(M);
+			for (int32 k = 0; k < P->GetNumMaterials(); ++k) P->SetMaterial(k, Mt);
+		};
+		const int32 Gi = G->Rng.RandRange(0, 7);
+		Parca(Kiyafet[Gi % 2], GiyM[Gi]);
+		UMaterialInterface* SM = SacM[G->Rng.FRand() < 0.18f ? 2 : G->Rng.RandRange(0, 1)];
+		Parca(Sac[G->Rng.RandRange(0, 1)], SM);
+		Parca(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Brows.SK_Brows")), SM);
+		YayaMesh.Add(M);
 		YayaYerlestir(Y, false);
 		Yayalar.Add(Y);
 	}
+	UE_LOG(LogTemp, Log, TEXT("TUR yaya: %d iskeletli insan, %d hareket"), Yayalar.Num(), YayaAnim.Num());
 }
 
 void ATurOyun::YayaYerlestir(FTurYaya& Y, bool bYakin)
 {
 	const FVector2D Mrk = bYakin ? Ben.P : H->Dug[H->Nok(1)].P;
-	for (int32 d = 0; d < 60; ++d)
+	for (int32 d = 0; d < 80; ++d)
 	{
 		const int32 Yi = G->Rng.RandRange(0, H->Yol.Num() - 1);
 		const FTurYol& E = H->Yol[Yi];
 		if (E.Len < 12.f || !H->Karada(H->Dug[E.A].P)) continue;
 		const float Uz = FVector2D::Distance(H->Dug[E.A].P, Mrk);
-		if (bYakin ? (Uz < 50.f || Uz > 240.f) : Uz > 500.f) continue;
+		if (bYakin ? (Uz < 45.f || Uz > 140.f) : Uz > 150.f) continue;
 		Y.Yol = Yi; Y.T = G->Rng.FRandRange(2.f, E.Len - 2.f); Y.Yon = G->Rng.FRand() < 0.5f ? 1 : -1; Y.Yan = G->Rng.FRand() < 0.5f ? 1 : -1;
-		Y.Hiz = G->Rng.FRandRange(1.05f, 1.6f); Y.Kac = 0.f; Y.Kacis = 0.f;
+		Y.Hiz = G->Rng.FRandRange(1.15f, 1.5f); Y.Kac = 0.f; Y.Savr = 0.f; Y.Off = FVector2D::ZeroVector; Y.Anim = -1;
+		Y.P = H->Dug[E.A].P + E.Dir * Y.T + Sag(E.Dir) * (Y.Yan * (E.HW + 1.3f));
 		return;
 	}
 }
 
 void ATurOyun::Yaya(float Dt)
 {
-	if (!YayaHavuz.Num()) return;
-	for (FTurYaya& Y : Yayalar)
+	if (!YayaMesh.Num()) return;
+	const float Sp = Ben.V.Size();
+	const FVector2D Vn = Sp > 0.5f ? Ben.V / Sp : FVector2D::ZeroVector;
+	for (int32 i = 0; i < Yayalar.Num(); ++i)
 	{
+		FTurYaya& Y = Yayalar[i];
+		USkeletalMeshComponent* M = YayaMesh[i];
 		const FTurYol* E = &H->Yol[Y.Yol];
-		Y.T += Y.Yon * Y.Hiz * Dt;
-		if (Y.T < 0.f || Y.T > E->Len)
+		const bool bKaciyor = Y.Kac > 0.f;
+		if (!Y.bDur && !bKaciyor)
 		{
-			// köşeye geldi: aynı kaldırım kenarından başka sokağa döner
-			const int32 Dn = Y.T < 0.f ? E->A : E->B;
-			TArray<int32> Sec; for (int32 yi : H->Kom[Dn]) if (yi != Y.Yol) Sec.Add(yi);
-			if (Sec.Num()) Y.Yol = Sec[G->Rng.RandRange(0, Sec.Num() - 1)];
-			E = &H->Yol[Y.Yol];
-			if (E->A == Dn) { Y.Yon = 1; Y.T = 0.3f; } else { Y.Yon = -1; Y.T = E->Len - 0.3f; }
+			Y.T += Y.Yon * Y.Hiz * Dt;
+			if (Y.T < 0.f || Y.T > E->Len)
+			{
+				// köşeye geldi: aynı kaldırım kenarından başka sokağa döner
+				const int32 Dn = Y.T < 0.f ? E->A : E->B;
+				TArray<int32> Sec; for (int32 yi : H->Kom[Dn]) if (yi != Y.Yol && H->Yol[yi].Len > 6.f) Sec.Add(yi);
+				if (Sec.Num()) Y.Yol = Sec[G->Rng.RandRange(0, Sec.Num() - 1)];
+				E = &H->Yol[Y.Yol];
+				if (E->A == Dn) { Y.Yon = 1; Y.T = 0.3f; } else { Y.Yon = -1; Y.T = E->Len - 0.3f; }
+			}
 		}
-		const FVector2D Dr = E->Dir * (float)Y.Yon;
-		// araba yaklaşırsa binaya doğru kenara çekilir
-		if (FVector2D::Distance(Y.P, Ben.P) < 6.f && Ben.V.Size() > 3.f) Y.Kac = 1.2f;
-		Y.Kac -= Dt;
-		Y.Kacis = FMath::FInterpTo(Y.Kacis, Y.Kac > 0.f ? 1.6f : 0.f, Dt, 6.f);
-		Y.P = H->Dug[E->A].P + E->Dir * Y.T + Sag(E->Dir) * (Y.Yan * (E->HW + 1.3f + Y.Kacis));
-		if (FVector2D::Distance(Y.P, Ben.P) > 330.f) { YayaYerlestir(Y, true); continue; }
-		Y.Faz += Dt * Y.Hiz * 5.f;
-		const float Sal = FMath::Abs(FMath::Sin(Y.Faz)) * 0.05f;
-		const FRotator R(0, FMath::RadiansToDegrees(FMath::Atan2(Dr.Y, Dr.X)), FMath::Sin(Y.Faz) * 3.f);
-		const FVector Wp(Y.P.X * 100.f, Y.P.Y * 100.f, 0.f);
-		YayaHavuz[Y.Pb]->UpdateInstanceTransform(Y.Ib, FTransform(R, Wp + FVector(0, 0, 42.f), FVector(0.24f, 0.34f, 0.84f)), true, false, true);
-		YayaHavuz[Y.Pg]->UpdateInstanceTransform(Y.Ig, FTransform(R, Wp + FVector(0, 0, 118.f + Sal * 100.f), FVector(0.28f, 0.44f, 0.72f)), true, false, true);
-		YayaHavuz[Y.Pk]->UpdateInstanceTransform(Y.Ik, FTransform(R, Wp + FVector(0, 0, 170.f + Sal * 100.f), FVector(0.24f, 0.23f, 0.27f)), true, false, true);
-		const FVector Fw(Dr.X, Dr.Y, 0), Rt3(-Dr.Y, Dr.X, 0);
-		YayaHavuz[Y.Ph]->UpdateInstanceTransform(Y.Ih, FTransform(R, Wp + FVector(0, 0, 178.f + Sal * 100.f) - Fw * 2.f, FVector(0.26f, 0.25f, 0.17f)), true, false, true);
-		// kollar: yürürken bacaklarla ters salınır
-		const float Kol = FMath::Sin(Y.Faz) * 22.f;
-		for (int32 k = 0; k < 2; ++k)
+		const FVector2D Taban2 = H->Dug[E->A].P + E->Dir * Y.T + Sag(E->Dir) * (Y.Yan * (E->HW + 1.3f));
+		// araç üstüne geliyorsa (önünde, yolu üstünde, 1.5 sn içinde varacak): yana atlar; çok yakınsa yuvarlanır
+		const FVector2D Rel = Y.P - Ben.P;
+		const float Dd = Rel.Size();
+		if (!bKaciyor && Sp > 3.f && Dd < 22.f)
 		{
-			const float Sg = k ? 1.f : -1.f;
-			const FRotator Rk(Kol * Sg, R.Yaw, 0);
-			YayaHavuz[Y.Pg]->UpdateInstanceTransform(k ? Y.Ia2 : Y.Ia, FTransform(Rk, Wp + Rt3 * (Sg * 27.f) + FVector(0, 0, 122.f + Sal * 100.f), FVector(0.1f, 0.1f, 0.62f)), true, false, true);
+			const float Ileri = FVector2D::DotProduct(Rel, Vn);
+			const FVector2D Yan = Rel - Vn * Ileri;
+			if (Ileri > -1.5f && Yan.Size() < 3.4f && Ileri / Sp < 1.5f)
+			{
+				FVector2D Ev = Yan.Size() > 0.2f ? Yan.GetSafeNormal() : Sag(Vn) * (float)Y.Yan;
+				Y.Ev = Ev; Y.Kac = Dd < 7.f ? 0.95f : 1.1f;
+				Y.Anim = -1;   // yeni hareket seçilsin
+			}
 		}
+		int32 Iste = Y.bDur ? Y.DurAnim : Y.YurAnim;
+		float Rate = Y.bDur ? 1.f : Y.Hiz / 1.3f;
+		FVector2D Yon2 = E->Dir * (float)Y.Yon;
+		if (Y.Kac > 0.f)
+		{
+			Y.Kac -= Dt;
+			const bool bYuv = Dd < 7.f && YayaAnim[5];
+			Y.Off += Y.Ev * (bYuv ? 5.2f : 4.2f) * Dt;
+			Iste = Y.Savr > 0.f ? 6 : (bYuv ? 5 : 4); Rate = 1.f; Yon2 = Y.Savr > 0.f ? -Y.Ev : Y.Ev;
+		}
+		Y.Savr -= Dt;
+		else if (Y.Off.SizeSquared() > 0.01f)
+		{
+			// kaldırımdaki yerine yürüyerek döner
+			const FVector2D Geri = -Y.Off.GetSafeNormal();
+			Y.Off += Geri * FMath::Min(1.4f * Dt, Y.Off.Size());
+			Iste = 0; Rate = 1.05f; Yon2 = Geri;
+		}
+		// kaçamadıysa: çarpılır, savrulur, araç yavaşlar (içinden geçmez)
+		if (Sp > 3.f && Dd < 1.6f && Y.Savr <= 0.f)
+		{
+			Y.Savr = 1.2f;
+			Y.Ev = (Vn + (Rel.GetSafeNormal() * 0.8f)).GetSafeNormal(); Y.Kac = 0.8f;
+			Y.Off += Y.Ev * 1.2f; Ben.V *= 0.82f; Sarsinti = FMath::Max(Sarsinti, 0.35f);
+			Iste = YayaAnim[6] ? 6 : 5; Y.Anim = -1;
+		}
+		Y.P = Taban2 + Y.Off;
+		if (FVector2D::Distance(Y.P, Ben.P) > 170.f) { YayaYerlestir(Y, true); M->SetVisibility(true); continue; }
+		// duranlar: araç yaklaşınca dönüp ona bakar (Kervan Yolu köylüleri gibi)
+		if (Y.bDur && Y.Kac <= 0.f && Y.Off.SizeSquared() < 0.01f)
+			Yon2 = (Sp > 2.f && Dd < 30.f) ? (Ben.P - Y.P).GetSafeNormal() : Sag(E->Dir) * (float)-Y.Yan;
+		if (!Yon2.IsNearlyZero())
+		{
+			const float Hedef = FMath::RadiansToDegrees(FMath::Atan2(Yon2.Y, Yon2.X));
+			Y.Yaw += FMath::FindDeltaAngleDegrees(Y.Yaw, Hedef) * FMath::Min(1.f, Dt * (Y.Kac > 0.f ? 14.f : 5.f));
+		}
+		if (!YayaAnim.IsValidIndex(Iste) || !YayaAnim[Iste]) Iste = 0;
+		if (Iste != Y.Anim)
+		{
+			Y.Anim = Iste;
+			M->PlayAnimation(YayaAnim[Iste], Iste != 5 && Iste != 6);
+			if (Y.bDur && Iste == Y.DurAnim) M->SetPosition(G->Rng.FRandRange(0.f, 3.f), false);
+		}
+		M->SetPlayRate(Rate);
+		const float Z = (Y.Off.Size() > 1.4f ? 2.f : (H->Karada(Taban2) ? 20.f : 30.f)) + Y.Taban;
+		M->SetWorldLocationAndRotation(FVector(Y.P.X * 100.f, Y.P.Y * 100.f, Z), FRotator(0, Y.Yaw - 90.f, 0));
+		M->SetWorldScale3D(FVector(Y.Sc));
 	}
-	for (UInstancedStaticMeshComponent* I : YayaHavuz) if (I) I->MarkRenderStateDirty();
 }
 
 // ================================================================ vapurlar (Şehir Hatları gibi: beyaz üst yapı, siyah karina, sarı baca)
