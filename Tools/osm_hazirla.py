@@ -80,10 +80,9 @@ for w in yollar:
         if not (icinde(*pa) and icinde(*pb)): continue
         m = ((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2)
         if asya(*m): continue
-        if h in ARA and min(math.dist(m, c) for c in MERKEZ) > 520: continue
         k = (min(a, b), max(a, b))
         if k in kenar: continue
-        kenar[k] = [a, b, hw, 1 if tek else 0, 1 if t.get("bridge") == "yes" else 0, t.get("name", "")]
+        kenar[k] = [a, b, hw, 1 if tek else 0, 1 if h in ARA else 0, t.get("name", "")]
 # derece ve bağlı en büyük bileşen
 kom = collections.defaultdict(list)
 for k, e in kenar.items(): kom[e[0]].append(k); kom[e[1]].append(k)
@@ -182,6 +181,19 @@ def yolmesafe(p):
         if d < best: best, bi = d, idx
     return best, bi
 
+izg_ana = collections.defaultdict(list)
+for idx, (a, b, hw, tek, ara, *_ ) in enumerate(K):
+    if ara: continue
+    pa, pb = D[a], D[b]; r = hw + 400
+    for i in range(int((min(pa[0], pb[0]) - r) // 100), int((max(pa[0], pb[0]) + r) // 100) + 1):
+        for j in range(int((min(pa[1], pb[1]) - r) // 100), int((max(pa[1], pb[1]) + r) // 100) + 1):
+            izg_ana[(i, j)].append(idx)
+def anamesafe(p):
+    best = 1e9
+    for idx in izg_ana.get((int(p[0] // 100), int(p[1] // 100)), ()):
+        a, b, hw = K[idx][0], K[idx][1], K[idx][2]
+        best = min(best, segmesafe(p, D[a], D[b]) - hw)
+    return best
 # ---------------------------------------------------------------- binalar
 def dikdortgen(pts):
     best = None
@@ -251,9 +263,9 @@ for w in binalar:
         k_ = 0
         while tasiyor(derin, en) and k_ < 8: derin *= 0.85; en *= 0.85; k_ += 1
         if k_ == 8 or derin < 3 or en < 3: continue
-    bina.append((d, mx, my, yon % 360, en, derin, hh, A))
+    bina.append((d if yas else anamesafe((mx, my)), mx, my, yon % 360, en, derin, hh, A))
 bina.sort(key=lambda b: b[0])
-bina = [b for b in bina if b[0] < 900][:16000] + [b for b in bina if b[0] >= 900][:1500]
+bina = [b for b in bina if b[0] < 900][:24000] + [b for b in bina if b[0] >= 900][:1500]
 TAM = 3000
 # ---------------------------------------------------------------- yol ağaçları (yalnız ana caddeler, binaya ve kavşağa değmeden)
 bizg = collections.defaultdict(list)
@@ -271,7 +283,7 @@ der = collections.Counter()
 for a, b, *_ in K: der[a] += 1; der[b] += 1
 agac = []
 for a, b, hw, tek, kopru, ad in K:
-    if hw < 4.5 or kopru: continue
+    if hw < 4.5: continue
     pa, pb = D[a], D[b]; L = math.dist(pa, pb)
     if L < 30: continue
     ux, uy = (pb[0] - pa[0]) / L, (pb[1] - pa[1]) / L

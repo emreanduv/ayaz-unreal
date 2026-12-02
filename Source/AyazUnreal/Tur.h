@@ -15,7 +15,9 @@
 struct FTurDugum { FVector2D P; FString Ad; float R = 0.f; };   // R: kavşak yarıçapı (0 = düz geçiş)
 struct FTurSimge { FString Tr, En; FVector2D P; float R; };
 struct FTurEngel { FVector2D C, F; float HD = 1.f, HE = -1.f; };   // döndürülmüş dikdörtgen (HE<0: daire, yarıçap HD)
-struct FTurYol { int32 A = 0, B = 0; float HW = 7.f; bool bTram = false; bool bTek = false; float Len = 0.f; FVector2D Dir = FVector2D(1, 0); };
+struct FTurIsik { int32 Dug = 0, Yol = 0; int32 Ik[3] = { -1, -1, -1 }; FTransform T[3]; int32 Durum = -1; };   // trafik lambası başı (kırmızı/sarı/yeşil yanan örnekler)
+struct FTurYaya { int32 Yol = 0; float T = 0.f; int32 Yon = 1, Yan = 1; float Hiz = 1.3f, Kac = 0.f, Kacis = 0.f, Faz = 0.f; FVector2D P = FVector2D::ZeroVector; int32 Ig = -1, Ib = -1, Ik = -1, Pg = 0, Pb = 0, Pk = 0; };
+struct FTurYol { int32 A = 0, B = 0; float HW = 7.f; bool bTram = false; bool bTek = false; bool bAra = false; float Len = 0.f; FVector2D Dir = FVector2D(1, 0); };
 
 UCLASS()
 class ATurHarita : public AActor
@@ -47,7 +49,13 @@ public:
 	void EngelEkle(FVector2D C, float YawDeg, float Derin, float En);
 	void EngelDaire(FVector2D C, float R);
 	float Carp(FVector2D& P, FVector2D& V, float R) const;
-	bool IcindeMi(const FVector2D& P, float R) const;      // nokta bir engelin içinde mi (kamera için)   // engelden it, hızı yansıt; çarpma hızını döndürür
+	bool IcindeMi(const FVector2D& P, float R) const;      // nokta bir engelin içinde mi (kamera için)
+	// trafik ışıkları: her kavşakta iki faz (kuzey-güney / doğu-batı), 24 sn döngü
+	TArray<float> IsikOfset;                    // düğüm başına (<0: ışık yok)
+	TArray<FTurIsik> Isiklar;
+	UPROPERTY() TArray<class UInstancedStaticMeshComponent*> IsikHavuz;   // 0 kırmızı, 1 sarı, 2 yeşil (yanan)
+	int32 IsikRengi(int32 Dn, int32 Yi, float Zaman) const;   // 0 kırmızı, 1 sarı, 2 yeşil, -1 ışık yok
+	void IsikGuncelle(float Zaman);   // engelden it, hızı yansıt; çarpma hızını döndürür
 	TArray<FVector2D> TramYolu;                // T1 tramvay hattı
 	TArray<FTurSimge> Simgeler;                   // yanından geçince adı görünür
 	UPROPERTY() ACity* G;
@@ -149,6 +157,14 @@ public:
 
 	FTurSurucu Ben;
 	TArray<FTurSurucu> Trafikler, Polis, Rakip;
+	// kaldırımda yürüyen yayalar ve Boğaz'da vapurlar
+	TArray<FTurYaya> Yayalar;
+	UPROPERTY() TArray<class UInstancedStaticMeshComponent*> YayaHavuz;
+	UPROPERTY() TArray<ATurArac*> Vapurlar;
+	TArray<TArray<FVector2D>> VapurRota;
+	TArray<float> VapurS, VapurBekle; TArray<int32> VapurYon;
+	void YayaKur(); void Yaya(float Dt); void YayaYerlestir(FTurYaya& Y, bool bYakin);
+	void VapurKur(); void Vapur(float Dt);
 
 	ETurFaz Faz = ETurFaz::Dil;
 	bool bTr = true;
