@@ -6,6 +6,7 @@ Akış: kod → `store/TETIK-MAC` (Mac'te derleme + otomatik ekran görüntüler
 Gerçek veri: `Tools/Data/*.json.gz` (OSM/ODbL, GitHub sunucusunda `Tools/osm_cek.py` ile çekilir; bu ortamdan Overpass'a erişilmez).
 
 ## Sıradaki maddeler
+0. [ ] ÖNCELİK (Emre'nin test notu, 2 Ara): araçlar bina duvarlarının içinden geçiyor → bina izleriyle çarpışma (oyuncu, trafik, polis, rakipler); yol ızgarası gibi bina ızgarası, döndürülmüş dikdörtgen testi, duvara çarpınca sekme + hasar sesi. Ardından testte görülen diğer "eksik gedik" (havada/iç içe nesneler, kaldırıma gömülen araçlar) taranıp düzeltilir
 1. [x] OSM-A: ana cadde ağı (primary/secondary/tertiary + köprüler) ve gerçek kıyı çizgisi → `Tools/osm_hazirla.py` ile C++ veri başlığı üret, elle girilmiş GDug/GYol/GKara yerine kullan; simgeler ve parkurlar en yakın düğüme bağlanır
 2. [x] OSM-B: bina izleri gerçek taban şekli ve kat/yükseklikle (yollara 150 m içi), uzakta basit bloklar; telefonda kare hızı korunur
 3. [ ] Yol yüzeyi: üst üste binen asfalt/kavşak parçalarının titreşmesi ve telefonda lekeli gölge (tek parça yol şeridi, gölge düzeltmesi)
