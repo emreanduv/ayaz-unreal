@@ -17,5 +17,5 @@ jobs:
         with: { clean: false }
       - run: |
           python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install pyjwt cryptography requests
-          mkdir -p ci_tf; "$RUNNER_TEMP/v/bin/python" Tools/testflight_internal.py 2>&1 | tee ci_tf/tf.log
+          rm -rf ci_tf; mkdir -p ci_tf; "$RUNNER_TEMP/v/bin/python" Tools/testflight_internal.py 2>&1 | tee ci_tf/tf.log
           cd ci_tf && git init -q . && git checkout -q -b ci-tf && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm tf && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-tf
