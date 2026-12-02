@@ -16,7 +16,7 @@ struct FTurDugum { FVector2D P; FString Ad; float R = 0.f; };   // R: kavşak ya
 struct FTurSimge { FString Tr, En; FVector2D P; float R; };
 struct FTurEngel { FVector2D C, F; float HD = 1.f, HE = -1.f; };   // döndürülmüş dikdörtgen (HE<0: daire, yarıçap HD)
 struct FTurIsik { int32 Dug = 0, Yol = 0; int32 Ik[3] = { -1, -1, -1 }; FTransform T[3]; int32 Durum = -1; };   // trafik lambası başı (kırmızı/sarı/yeşil yanan örnekler)
-struct FTurYaya { int32 Yol = 0; float T = 0.f; int32 Yon = 1, Yan = 1; float Hiz = 1.3f, Kac = 0.f, Kacis = 0.f, Faz = 0.f; FVector2D P = FVector2D::ZeroVector; int32 Ig = -1, Ib = -1, Ik = -1, Pg = 0, Pb = 0, Pk = 0; };
+struct FTurYaya { int32 Yol = 0; float T = 0.f; int32 Yon = 1, Yan = 1; float Hiz = 1.3f, Kac = 0.f, Kacis = 0.f, Faz = 0.f; FVector2D P = FVector2D::ZeroVector; int32 Ig = -1, Ib = -1, Ik = -1, Pg = 0, Pb = 0, Pk = 0, Ph = 10, Ih = -1, Ia = -1, Ia2 = -1; };
 struct FTurYol { int32 A = 0, B = 0; float HW = 7.f; bool bTram = false; bool bTek = false; bool bAra = false; float Len = 0.f; FVector2D Dir = FVector2D(1, 0); };
 
 UCLASS()
@@ -190,7 +190,7 @@ public:
 
 	FString FotoDizin;
 	bool bOto = false;
-	float OtoT = 0.f;
+	float OtoT = 0.f; int32 OtoKare = 0;
 	int32 OtoAdim = 0;
 };
 

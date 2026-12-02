@@ -633,6 +633,7 @@ void ATurHarita::Simge()
 void ATurHarita::Kur(ACity* InG)
 {
 	G = InG;
+	const double KurBas = FPlatformTime::Seconds();
 	// ---- gerçek yol ağı (OSM)
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(GOsmDug) / 2; ++i) Dug.Add({ FVector2D(GOsmDug[i * 2], GOsmDug[i * 2 + 1]), FString() });
 	Kom.SetNum(Dug.Num());
@@ -934,7 +935,8 @@ void ATurHarita::Kur(ACity* InG)
 			KV.Value->SetCullDistances(0, bMob ? 32000 : 90000);
 			++AgacHavuz;
 		}
-	UE_LOG(LogTemp, Log, TEXT("TUR harita: %d dugum, %d yol, havuz %d, agac havuzu %d"), Dug.Num(), Yol.Num(), G->Pools.Num(), AgacHavuz);
+	int32 Ornek = 0; for (const TPair<FString, UInstancedStaticMeshComponent*>& KV : G->Pools) if (KV.Value) Ornek += KV.Value->GetInstanceCount();
+	UE_LOG(LogTemp, Warning, TEXT("TUR harita: %d dugum, %d yol, %d engel, %d isik, havuz %d, ornek %d, kurulum %.2f sn"), Dug.Num(), Yol.Num(), Engel.Num(), Isiklar.Num(), G->Pools.Num(), Ornek, FPlatformTime::Seconds() - KurBas);
 }
 
 // ================================================================ araçlar
@@ -1488,6 +1490,8 @@ void ATurOyun::YayaKur()
 	YayaHavuz.Add(G->Pool(G->Cube, FLinearColor(0.231f, 0.211f, 0.181f), 0, 0.85f, 0.f, true));
 	YayaHavuz.Add(G->Pool(G->Sph, FLinearColor(0.781f, 0.571f, 0.431f), 0, 0.7f, 0.f, true));
 	YayaHavuz.Add(G->Pool(G->Sph, FLinearColor(0.551f, 0.381f, 0.271f), 0, 0.7f, 0.f, true));
+	YayaHavuz.Add(G->Pool(G->Sph, FLinearColor(0.091f, 0.071f, 0.061f), 0, 0.8f, 0.f, true));   // 10: saç
+	YayaHavuz.Add(G->Pool(G->Sph, FLinearColor(0.351f, 0.231f, 0.131f), 0, 0.8f, 0.f, true));   // 11: kumral saç
 	for (UInstancedStaticMeshComponent* I : YayaHavuz) if (I) I->SetMobility(EComponentMobility::Movable);
 	const int32 N = (PLATFORM_IOS || PLATFORM_ANDROID) ? 70 : 150;
 	for (int32 i = 0; i < N; ++i)
@@ -1496,6 +1500,8 @@ void ATurOyun::YayaKur()
 		Y.Pg = G->Rng.RandRange(0, 5); Y.Pb = 6 + G->Rng.RandRange(0, 1); Y.Pk = 8 + G->Rng.RandRange(0, 1);
 		const FTransform Gz(FRotator::ZeroRotator, FVector(0, 0, -5000.f), FVector(0.001f));
 		Y.Ig = YayaHavuz[Y.Pg]->AddInstance(Gz, true); Y.Ib = YayaHavuz[Y.Pb]->AddInstance(Gz, true); Y.Ik = YayaHavuz[Y.Pk]->AddInstance(Gz, true);
+		Y.Ph = 10 + G->Rng.RandRange(0, 1);
+		Y.Ih = YayaHavuz[Y.Ph]->AddInstance(Gz, true); Y.Ia = YayaHavuz[Y.Pg]->AddInstance(Gz, true); Y.Ia2 = YayaHavuz[Y.Pg]->AddInstance(Gz, true);
 		Y.Faz = G->Rng.FRandRange(0.f, 6.f);
 		YayaYerlestir(Y, false);
 		Yayalar.Add(Y);
@@ -1547,7 +1553,17 @@ void ATurOyun::Yaya(float Dt)
 		const FVector Wp(Y.P.X * 100.f, Y.P.Y * 100.f, 0.f);
 		YayaHavuz[Y.Pb]->UpdateInstanceTransform(Y.Ib, FTransform(R, Wp + FVector(0, 0, 42.f), FVector(0.24f, 0.34f, 0.84f)), true, false, true);
 		YayaHavuz[Y.Pg]->UpdateInstanceTransform(Y.Ig, FTransform(R, Wp + FVector(0, 0, 118.f + Sal * 100.f), FVector(0.28f, 0.44f, 0.72f)), true, false, true);
-		YayaHavuz[Y.Pk]->UpdateInstanceTransform(Y.Ik, FTransform(R, Wp + FVector(0, 0, 170.f + Sal * 100.f), FVector(0.25f, 0.24f, 0.27f)), true, false, true);
+		YayaHavuz[Y.Pk]->UpdateInstanceTransform(Y.Ik, FTransform(R, Wp + FVector(0, 0, 170.f + Sal * 100.f), FVector(0.24f, 0.23f, 0.27f)), true, false, true);
+		const FVector Fw(Dr.X, Dr.Y, 0), Rt3(-Dr.Y, Dr.X, 0);
+		YayaHavuz[Y.Ph]->UpdateInstanceTransform(Y.Ih, FTransform(R, Wp + FVector(0, 0, 178.f + Sal * 100.f) - Fw * 2.f, FVector(0.26f, 0.25f, 0.17f)), true, false, true);
+		// kollar: yürürken bacaklarla ters salınır
+		const float Kol = FMath::Sin(Y.Faz) * 22.f;
+		for (int32 k = 0; k < 2; ++k)
+		{
+			const float Sg = k ? 1.f : -1.f;
+			const FRotator Rk(Kol * Sg, R.Yaw, 0);
+			YayaHavuz[Y.Pg]->UpdateInstanceTransform(k ? Y.Ia2 : Y.Ia, FTransform(Rk, Wp + Rt3 * (Sg * 27.f) + FVector(0, 0, 122.f + Sal * 100.f), FVector(0.1f, 0.1f, 0.62f)), true, false, true);
+		}
 	}
 	for (UInstancedStaticMeshComponent* I : YayaHavuz) if (I) I->MarkRenderStateDirty();
 }
@@ -1905,6 +1921,7 @@ void ATurOyun::Tick(float Dt)
 	if (bOto)
 	{
 		OtoT += Dt;
+		if (OtoT > 5.f) ++OtoKare;
 		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 67.f, 68.f, 69.f, 76.f, 90.f, 104.f, 106.f };
 		if (OtoAdim < 21 && OtoT >= Iz[OtoAdim])
 		{
@@ -1930,7 +1947,7 @@ void ATurOyun::Tick(float Dt)
 			case 17: Foto(TEXT("13_sureli_sisane")); break;
 			case 18: Foto(TEXT("14_sureli_taksim")); break;
 			case 19: Foto(TEXT("15_sureli_macka")); break;
-			case 20: FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
+			case 20: UE_LOG(LogTemp, Warning, TEXT("TUR performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
 		}
