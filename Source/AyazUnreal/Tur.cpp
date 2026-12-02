@@ -338,11 +338,13 @@ void ATurHarita::Agac(FVector2D P, int32 Tur)
 	{
 		G->Shape(G->Sph, B + Lp * Olc, FVector(R, R * Rng.FRandRange(0.85f, 1.1f), R * Yass) * Olc, FRotator(0, Rng.FRandRange(0.f, 360.f), 0), Yesil[Ci & 3], 0, 0.92f);
 	};
-	if (Tur == 1)   // servi: koyu, ince, uzun
+	if (Tur == 1)   // servi: koyu, ince, yukarı doğru sivrilen sütun
 	{
-		G->Shape(G->Cyl, B + FVector(0, 0, 0.8f), FVector(0.3f, 0.3f, 1.6f), FRotator::ZeroRotator, Kabuk, 5, 0.9f);
-		G->Shape(G->Cone, B + FVector(0, 0, 5.6f * Olc), FVector(2.0f, 2.0f, 10.f) * Olc, FRotator::ZeroRotator, FLinearColor(0.05f, 0.15f, 0.07f), 0, 0.92f);
-		G->Shape(G->Sph, B + FVector(0, 0, 3.4f * Olc), FVector(2.1f, 2.1f, 4.2f) * Olc, FRotator::ZeroRotator, FLinearColor(0.06f, 0.17f, 0.07f), 0, 0.92f);
+		const FLinearColor Koyu(0.05f, 0.15f, 0.07f), Koyu2(0.06f, 0.18f, 0.08f);
+		G->Shape(G->Cyl, B + FVector(0, 0, 0.6f), FVector(0.28f, 0.28f, 1.2f), FRotator::ZeroRotator, Kabuk, 5, 0.9f);
+		G->Shape(G->Sph, B + FVector(0, 0, 3.2f) * Olc, FVector(1.7f, 1.7f, 5.2f) * Olc, FRotator::ZeroRotator, Koyu, 0, 0.92f);
+		G->Shape(G->Sph, B + FVector(0, 0, 5.9f) * Olc, FVector(1.35f, 1.35f, 4.4f) * Olc, FRotator::ZeroRotator, Koyu2, 0, 0.92f);
+		G->Shape(G->Cone, B + FVector(0, 0, 8.6f) * Olc, FVector(1.0f, 1.0f, 3.2f) * Olc, FRotator::ZeroRotator, Koyu, 0, 0.92f);
 		return;
 	}
 	if (Tur == 2)   // fıstık çamı: uzun eğik gövde, şemsiye taç
