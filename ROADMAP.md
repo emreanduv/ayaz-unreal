@@ -1,3 +1,28 @@
+# İSTANBUL TURU (Unreal) — Yol haritası (öncelikli)
+
+Midtown Madness 2 ruhunda, gerçek İstanbul'da açık şehir sürüşü. Kod: Source/AyazUnreal/Tur.cpp / Tur.h. Bir Mr. Anduv! yapımıdır.
+Otomatik görev pusulası: her çalışma **tek bir maddeyi** bitirir, işaretler, günlüğe bir satır yazar.
+Akış: kod → `store/TETIK-MAC` (Mac'te derleme + otomatik ekran görüntüleri, `ci` dalı `shots/`) → görüntüleri kontrol et → `store/TETIK-IOS` (TestFlight, iç grup otomatik).
+Gerçek veri: `Tools/Data/*.json.gz` (OSM/ODbL, GitHub sunucusunda `Tools/osm_cek.py` ile çekilir; bu ortamdan Overpass'a erişilmez).
+
+## Sıradaki maddeler
+1. [ ] OSM-A: ana cadde ağı (primary/secondary/tertiary + köprüler) ve gerçek kıyı çizgisi → `Tools/osm_hazirla.py` ile C++ veri başlığı üret, elle girilmiş GDug/GYol/GKara yerine kullan; simgeler ve parkurlar en yakın düğüme bağlanır
+2. [ ] OSM-B: bina izleri gerçek taban şekli ve kat/yükseklikle (yollara 150 m içi), uzakta basit bloklar; telefonda kare hızı korunur
+3. [ ] Yol yüzeyi: üst üste binen asfalt/kavşak parçalarının titreşmesi ve telefonda lekeli gölge (tek parça yol şeridi, gölge düzeltmesi)
+4. [ ] Devrim arka görünüşü (arkadan iki küre gibi görünen çamurluklar → düzgün arka panel, stoplar, tampon); diğer araçların ayrıntısı
+5. [ ] Vitrin camlarındaki gürültülü yansıma (telefon)
+6. [ ] Simgeler gerçek ölçü ve biçimde: Galata Kulesi, Ayasofya, Sultanahmet, Süleymaniye, Dolmabahçe, Kız Kulesi
+7. [ ] Günün saatleri: sabah / gün batımı / gece (fenerler, cami aydınlatmaları, köprü ışıkları)
+8. [ ] Ara sokaklar kademeli, trafik ışıkları, yayalar, vapurlar
+9. [ ] Tur (Circuit) modu ve yeni parkurlar
+10. [ ] Anadolu yakası: Üsküdar–Kadıköy ve köprü bağlantısı
+11. [ ] Android (Play iç test) ve Steam (Mac/Windows) paket hattı
+
+## Günlük
+- 2026-12-02 — 1.0.15 TestFlight: katmanlı ağaçlar/parklar, cumbalı binalar, mahalle camileri, Taksim–Ortaköy, Süreli mod, km/sa. OSM verisi çekildi (9.252 yol, 67.177 bina). Emre: "geliştire geliştire güzel olacak".
+
+---
+
 # AYAZ (Unreal) — Yol haritası
 
 Bir Mr. Anduv! yapımıdır. İstanbul'da geçen, karlı gece noir'ı; Max Payne 1–2 iskeleti, kendi evrenimizin hikâyesi.
