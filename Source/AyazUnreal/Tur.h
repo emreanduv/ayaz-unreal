@@ -14,6 +14,7 @@
 
 struct FTurDugum { FVector2D P; FString Ad; float R = 0.f; };   // R: kavşak yarıçapı (0 = düz geçiş)
 struct FTurSimge { FString Tr, En; FVector2D P; float R; };
+struct FTurEngel { FVector2D C, F; float HD = 1.f, HE = -1.f; };   // döndürülmüş dikdörtgen (HE<0: daire, yarıçap HD)
 struct FTurYol { int32 A = 0, B = 0; float HW = 7.f; bool bTram = false; bool bTek = false; float Len = 0.f; FVector2D Dir = FVector2D(1, 0); };
 
 UCLASS()
@@ -41,6 +42,12 @@ public:
 	TArray<int32> Capa;                        // adlı yerlerin düğümleri
 	TMap<int64, TArray<int32>> Izgara;         // 40 m hücre → yakın yollar
 	TArray<int32> Bos0;
+	TArray<FTurEngel> Engel;                   // binalar, camiler, ağaç gövdeleri, direkler
+	TMap<int64, TArray<int32>> EngelIz;        // 40 m hücre → yakın engeller
+	void EngelEkle(FVector2D C, float YawDeg, float Derin, float En);
+	void EngelDaire(FVector2D C, float R);
+	float Carp(FVector2D& P, FVector2D& V, float R) const;
+	bool IcindeMi(const FVector2D& P, float R) const;      // nokta bir engelin içinde mi (kamera için)   // engelden it, hızı yansıt; çarpma hızını döndürür
 	TArray<FVector2D> TramYolu;                // T1 tramvay hattı
 	TArray<FTurSimge> Simgeler;                   // yanından geçince adı görünür
 	UPROPERTY() ACity* G;

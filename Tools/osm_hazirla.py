@@ -213,7 +213,7 @@ for w in binalar:
         i, j = hucre(mx, my); kiyida = any(0 <= i + a < NI and 0 <= j + b < NJ and deniz[(i + a) * NJ + j + b] == 2 for a in (-40, 0, 40) for b in (-40, 0, 40))
         if not kiyida or A < 120: continue
         d = 999
-    elif d > 90: continue
+    elif d > 130: continue
     if d < 1.5: continue                      # yola taşan iz (köprü altı vb.)
     try: kat = int(float(t.get("building:levels", "0").split(";")[0]))
     except ValueError: kat = 0
@@ -236,7 +236,7 @@ for w in binalar:
             yon = math.degrees(math.atan2(ux, -uy)) + (0 if -qx * uy + qy * ux > 0 else 180); en, derin = Lu, Lv
     bina.append((d, mx, my, yon % 360, en, derin, hh, A))
 bina.sort(key=lambda b: b[0])
-bina = [b for b in bina if b[0] < 900][:12500] + [b for b in bina if b[0] >= 900][:1500]
+bina = [b for b in bina if b[0] < 900][:16000] + [b for b in bina if b[0] >= 900][:1500]
 TAM = 3000
 # ---------------------------------------------------------------- yol ağaçları (yalnız ana caddeler, binaya ve kavşağa değmeden)
 bizg = collections.defaultdict(list)
