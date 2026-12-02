@@ -43,6 +43,8 @@ private:
 	void Bina(FVector2D C, float Yaw, float En, float Derin, float H, int32 Stil);
 	void Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float Yaw, FLinearColor Tas);
 	void Simge();
+	void Agac(FVector2D P, int32 Tur);          // 0 çınar, 1 servi, 2 fıstık çamı, 3 erguvan
+	void Park(FVector2D C, float R, int32 N, int32 Tur = -1);
 	bool Bos(const FVector2D& C, float R) const;
 	TArray<FVector> Yasak;                     // (x, y, r) bina konmaz
 	FRandomStream Rng;
@@ -134,15 +136,17 @@ public:
 
 	ETurFaz Faz = ETurFaz::Dil;
 	bool bTr = true;
-	int32 Mod = 0;           // 0 serbest tur, 1 kontrol noktası yarışı
-	int32 Parkur = 0;        // 0..2
+	int32 Mod = 0;           // 0 serbest tur, 1 kontrol noktası yarışı, 2 süreli (tek başına, saate karşı)
+	int32 Parkur = 0;        // 0..3
 	int32 Arac = 0;          // 0 Devrim, 1 Anadol, 2 Ceylan, 3 Tuğ
-	int32 Sonuc = 0;         // 1 yarış bitti, 2 yakalandın, 3 kaçtın
+	int32 Sonuc = 0;         // 1 yarış bitti, 2 yakalandın, 3 kaçtın, 4 süre doldu
 	int32 Kn = 0;            // sıradaki kontrol noktası
 	float Sure = 0.f, GeriSay = 0.f, Sarsinti = 0.f, Yorunge = 0.f, Aranma = 0.f, KacisT = 0.f, YakalanmaT = 0.f, CarpmaSayac = 0.f, SimgeT = 0.f;
 	int32 SonSimge = -1, KameraK = 0, Kazalar = 0;
 	TArray<int32> GorulenSimge;
-	float EnIyi[3] = { 0.f, 0.f, 0.f };
+	float EnIyi[4] = { 0.f, 0.f, 0.f, 0.f };     // yarış
+	float EnIyiZ[4] = { 0.f, 0.f, 0.f, 0.f };    // süreli
+	float Limit = 0.f;                          // süreli mod süre sınırı (sn)
 	int32 Kirma = 0;
 
 	TArray<FBox2D> DugmeR;

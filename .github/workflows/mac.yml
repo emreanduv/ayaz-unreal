@@ -83,7 +83,7 @@ jobs:
           EXE=$(ls "$APP/Contents/MacOS/" | head -1)
           ( "$APP/Contents/MacOS/$EXE" -windowed -ResX=1280 -ResY=720 -autoshot=saved -automode=2 -log > ci/4_run.log 2>&1 ) &
           PID=$!
-          for i in $(seq 1 150); do sleep 1; kill -0 $PID 2>/dev/null || break; done
+          for i in $(seq 1 230); do sleep 1; kill -0 $PID 2>/dev/null || break; done
           kill $PID 2>/dev/null || true
           pkill -f "Istanbul Turu.app" 2>/dev/null || true
           mkdir -p ci/shots

@@ -28,6 +28,7 @@
 #include "Misc/FileHelper.h"
 #include "HAL/PlatformMisc.h"
 #include "InputCoreTypes.h"
+#include "HAL/IConsoleManager.h"
 
 // ---------------------------------------------------------------- coğrafya
 // Enlem/boylam → metre. Başlangıç Eminönü (41.0170 K, 28.9714 D). X kuzey, Y doğu.
@@ -72,6 +73,13 @@ static const FDugumVeri GDug[] = {
 	{TEXT("Azapkapı"), 41.0268, 28.9662},       // 23
 	{TEXT("Perşembe Pazarı"), 41.0248, 28.9715},// 24
 	{TEXT("Saraçhane"), 41.0155, 28.9545},      // 25
+	{TEXT("Ortaköy"), 41.0478, 29.0255},        // 26
+	{TEXT("Taksim"), 41.0370, 28.9851},         // 27
+	{TEXT("Gümüşsuyu"), 41.0365, 28.9905},      // 28
+	{TEXT("Şişhane"), 41.0280, 28.9735},        // 29
+	{TEXT("Tepebaşı"), 41.0318, 28.9750},       // 30
+	{TEXT("Harbiye"), 41.0470, 28.9878},        // 31
+	{TEXT("Maçka"), 41.0450, 28.9945},          // 32
 };
 struct FYolVeri { int32 A, B; float HW; bool bTram; };
 static const FYolVeri GYol[] = {
@@ -80,6 +88,10 @@ static const FYolVeri GYol[] = {
 	{8, 15, 6, true}, {15, 16, 6, true}, {16, 17, 7, true}, {17, 18, 7, true}, {18, 19, 7, true}, {19, 20, 7, true},
 	{0, 21, 8, false}, {21, 22, 8, false}, {22, 23, 10, false}, {23, 24, 7, false}, {24, 2, 7, false},
 	{22, 25, 10, false}, {25, 20, 10, false}, {20, 12, 9, false}, {16, 10, 6, false}, {18, 11, 6, false},
+	{7, 26, 8, false},                                            // Çırağan Caddesi
+	{5, 28, 8, false}, {28, 27, 8, false}, {6, 28, 7, false},     // Kabataş/Dolmabahçe → Gümüşsuyu → Taksim
+	{23, 29, 7, false}, {29, 30, 7, false}, {30, 27, 9, false},   // Azapkapı → Şişhane → Tepebaşı → Tarlabaşı → Taksim
+	{27, 31, 9, false}, {31, 32, 7, false}, {32, 6, 7, false},    // Cumhuriyet Caddesi → Harbiye → Maçka → Dolmabahçe
 };
 // kara: tarihî yarımada, Beyoğlu yakası, Anadolu yakası (kıyı çizgisi sadeleştirilmiş)
 static const double GKaraYarim[][2] = {
@@ -89,7 +101,7 @@ static const double GKaraYarim[][2] = {
 };
 static const double GKaraBeyoglu[][2] = {
 	{41.0320, 28.9520}, {41.0262, 28.9640}, {41.0240, 28.9720}, {41.0222, 28.9762}, {41.0250, 28.9812}, {41.0290, 28.9880},
-	{41.0326, 28.9938}, {41.0350, 28.9990}, {41.0372, 29.0035}, {41.0412, 29.0100}, {41.0700, 29.0200}, {41.0700, 28.9450}
+	{41.0326, 28.9938}, {41.0350, 28.9990}, {41.0372, 29.0035}, {41.0412, 29.0100}, {41.0450, 29.0200}, {41.0466, 29.0285}, {41.0520, 29.0345}, {41.0700, 29.0380}, {41.0700, 28.9450}
 };
 static const double GKaraAnadolu[][2] = {
 	{41.0000, 29.0150}, {41.0180, 29.0110}, {41.0260, 29.0130}, {41.0400, 29.0260}, {41.0600, 29.0400}, {41.0600, 29.0900},
@@ -216,21 +228,55 @@ void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, i
 	G->Box(B + FVector(0, 0, Hh * 0.5f), FVector(Derin, En, Hh), Yaw, Duvar, (Stil % 4 == 0) ? 3 : 7, 0.85f);
 	// korniş ve kat silmeleri
 	G->Box(B + FVector(0, 0, Hh + 0.15f) + F3 * (Derin * 0.5f + 0.2f), FVector(0.45f, En + 0.4f, 0.35f), Yaw, FLinearColor(0.9f, 0.88f, 0.82f), 0, 0.8f);
-	// kiremit çatı (iki eğim)
-	const float Yari = Derin * 0.5f + 0.4f, Ac = 28.f;
-	const float Uz = Yari / FMath::Cos(FMath::DegreesToRadians(Ac));
-	const float Tepe = Yari * FMath::Tan(FMath::DegreesToRadians(Ac));
-	const FLinearColor Kiremit(0.55f, 0.2f, 0.1f);
-	G->Shape(G->Cube, B + FVector(0, 0, Hh + Tepe * 0.5f) + F3 * (Yari * 0.5f), FVector(Uz, En + 0.6f, 0.18f), FRotator(-Ac, Yaw, 0), Kiremit, 0, 0.75f);
-	G->Shape(G->Cube, B + FVector(0, 0, Hh + Tepe * 0.5f) - F3 * (Yari * 0.5f), FVector(Uz, En + 0.6f, 0.18f), FRotator(Ac, Yaw, 0), Kiremit, 0, 0.75f);
-	if (Rng.FRand() < 0.5f) G->Box(B + FVector(0, 0, Hh + Tepe * 0.6f) + FVector(Rt.X, Rt.Y, 0) * (En * 0.25f), FVector(0.8f, 0.8f, 2.2f), Yaw, FLinearColor(0.45f, 0.25f, 0.18f), 3, 0.9f); // baca
-	// pencereler
 	const int32 Kat = FMath::Max(1, FMath::FloorToInt((Hh - 4.f) / 3.2f));
 	const int32 Goz = FMath::Max(1, FMath::FloorToInt((En - 1.5f) / 2.8f));
+	const FVector RtV(Rt.X, Rt.Y, 0);
+	if (Stil % 4 == 3)
+	{
+		// düz çatılı apartman: korkuluk duvarı, su deposu, güneş paneli
+		for (int32 k = -1; k <= 1; k += 2)
+		{
+			G->Box(B + FVector(0, 0, Hh + 0.5f) + F3 * (k * (Derin * 0.5f - 0.15f)), FVector(0.3f, En, 1.f), Yaw, Duvar * 0.92f, 0, 0.85f);
+			G->Box(B + FVector(0, 0, Hh + 0.5f) + RtV * (k * (En * 0.5f - 0.15f)), FVector(Derin, 0.3f, 1.f), Yaw, Duvar * 0.92f, 0, 0.85f);
+		}
+		G->Shape(G->Cyl, B + FVector(0, 0, Hh + 1.1f) - F3 * (Derin * 0.2f) + RtV * (En * 0.22f), FVector(1.3f, 1.3f, 2.2f), FRotator(0, Yaw, 90.f), FLinearColor(0.92f, 0.92f, 0.9f), 0, 0.4f, 0.2f);
+		G->Shape(G->Cube, B + FVector(0, 0, Hh + 1.0f) - F3 * (Derin * 0.2f) - RtV * (En * 0.18f), FVector(1.8f, 2.6f, 0.08f), FRotator(-25.f, Yaw + 180.f, 0), FLinearColor(0.05f, 0.08f, 0.16f), 0, 0.15f, 0.5f);
+	}
+	else
+	{
+		// kiremit çatı (iki eğim)
+		const float Yari = Derin * 0.5f + 0.4f, Ac = 28.f;
+		const float Uz = Yari / FMath::Cos(FMath::DegreesToRadians(Ac));
+		const float Tepe = Yari * FMath::Tan(FMath::DegreesToRadians(Ac));
+		const FLinearColor Kiremit = (Stil % 3 == 0) ? FLinearColor(0.55f, 0.2f, 0.1f) : FLinearColor(0.62f, 0.27f, 0.13f);
+		G->Shape(G->Cube, B + FVector(0, 0, Hh + Tepe * 0.5f) + F3 * (Yari * 0.5f), FVector(Uz, En + 0.6f, 0.18f), FRotator(-Ac, Yaw, 0), Kiremit, 0, 0.75f);
+		G->Shape(G->Cube, B + FVector(0, 0, Hh + Tepe * 0.5f) - F3 * (Yari * 0.5f), FVector(Uz, En + 0.6f, 0.18f), FRotator(Ac, Yaw, 0), Kiremit, 0, 0.75f);
+		if (Rng.FRand() < 0.5f) G->Box(B + FVector(0, 0, Hh + Tepe * 0.6f) + RtV * (En * 0.25f), FVector(0.8f, 0.8f, 2.2f), Yaw, FLinearColor(0.45f, 0.25f, 0.18f), 3, 0.9f); // baca
+	}
+	// cumba: üst katlarda sokağa taşan kapalı çıkma (eski İstanbul evi)
+	const bool bCumba = (Stil % 3 == 1) && Kat >= 2;
+	const float CumbaEn = FMath::Min(En * 0.4f, 6.f);
+	if (bCumba)
+	{
+		const float Alt = 5.4f - 1.4f, Ust = 5.4f + (Kat - 1) * 3.2f + 1.4f;
+		const FVector Cp = B + F3 * (Derin * 0.5f + 0.6f) + FVector(0, 0, (Alt + Ust) * 0.5f);
+		G->Box(Cp, FVector(1.2f, CumbaEn, Ust - Alt), Yaw, Duvar * 1.04f, (Stil % 2) ? 5 : 0, 0.8f);
+		G->Box(Cp - FVector(0, 0, (Ust - Alt) * 0.5f + 0.1f), FVector(1.5f, CumbaEn + 0.3f, 0.2f), Yaw, FLinearColor(0.9f, 0.88f, 0.82f), 0, 0.8f);   // alt silme
+		G->Box(Cp + FVector(0, 0, (Ust - Alt) * 0.5f + 0.1f), FVector(1.5f, CumbaEn + 0.3f, 0.2f), Yaw, FLinearColor(0.9f, 0.88f, 0.82f), 0, 0.8f);   // üst silme
+		for (int32 k = 0; k < Kat; ++k)
+			for (int32 b = -1; b <= 1; b += 2)
+			{
+				const FVector P = B + F3 * (Derin * 0.5f + 1.22f) + RtV * (b * CumbaEn * 0.24f) + FVector(0, 0, 5.4f + k * 3.2f);
+				G->Box(P, FVector(0.06f, CumbaEn * 0.42f, 1.8f), Yaw, FLinearColor(0.93f, 0.92f, 0.88f), 0, 0.6f);
+				G->Box(P + F3 * 0.03f, FVector(0.06f, CumbaEn * 0.34f, 1.55f), Yaw, FLinearColor(0.05f, 0.08f, 0.1f), 0, 0.08f);
+			}
+	}
+	// pencereler
 	for (int32 k = 0; k < Kat; ++k)
 		for (int32 b = 0; b < Goz; ++b)
 		{
 			const float Yy = -En * 0.5f + 1.2f + (b + 0.5f) * ((En - 2.4f) / Goz);
+			if (bCumba && FMath::Abs(Yy) < CumbaEn * 0.5f + 0.4f) continue;
 			const FVector P = B + F3 * (Derin * 0.5f + 0.04f) + FVector(Rt.X, Rt.Y, 0) * Yy + FVector(0, 0, 5.4f + k * 3.2f);
 			G->Box(P, FVector(0.06f, 1.35f, 1.8f), Yaw, FLinearColor(0.93f, 0.92f, 0.88f), 0, 0.6f);                  // pervaz
 			G->Box(P + F3 * 0.03f, FVector(0.06f, 1.1f, 1.55f), Yaw, FLinearColor(0.05f, 0.08f, 0.1f), 0, 0.08f);   // cam
@@ -288,6 +334,78 @@ void ATurHarita::Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float 
 		G->Shape(G->Cone, P + FVector(0, 0, MinH + 4.f), FVector(2.6f, 2.6f, 8.f), FRotator::ZeroRotator, Kursun, 0, 0.45f, 0.4f);
 	}
 	Yasak.Add(FVector(C.X, C.Y, Taban * 1.4f));
+}
+
+void ATurHarita::Agac(FVector2D P, int32 Tur)
+{
+	// katmanlı taç: birbirine giren, renkleri hafif farklı yaprak kümeleri; düz "lolipop" yok
+	static const FLinearColor Yesil[] = { {0.10f, 0.26f, 0.07f}, {0.15f, 0.33f, 0.09f}, {0.20f, 0.38f, 0.12f}, {0.08f, 0.20f, 0.07f} };
+	const FLinearColor Kabuk(0.30f, 0.24f, 0.18f);
+	const FVector B(P.X, P.Y, 0.f);
+	const float Olc = Rng.FRandRange(0.85f, 1.2f);
+	auto Kume = [&](FVector Lp, float R, float Yass, int32 Ci)
+	{
+		G->Shape(G->Sph, B + Lp * Olc, FVector(R, R * Rng.FRandRange(0.85f, 1.1f), R * Yass) * Olc, FRotator(0, Rng.FRandRange(0.f, 360.f), 0), Yesil[Ci & 3], 0, 0.92f);
+	};
+	if (Tur == 1)   // servi: koyu, ince, uzun
+	{
+		G->Shape(G->Cyl, B + FVector(0, 0, 0.8f), FVector(0.3f, 0.3f, 1.6f), FRotator::ZeroRotator, Kabuk, 5, 0.9f);
+		G->Shape(G->Cone, B + FVector(0, 0, 5.6f * Olc), FVector(2.0f, 2.0f, 10.f) * Olc, FRotator::ZeroRotator, FLinearColor(0.05f, 0.15f, 0.07f), 0, 0.92f);
+		G->Shape(G->Sph, B + FVector(0, 0, 3.4f * Olc), FVector(2.1f, 2.1f, 4.2f) * Olc, FRotator::ZeroRotator, FLinearColor(0.06f, 0.17f, 0.07f), 0, 0.92f);
+		return;
+	}
+	if (Tur == 2)   // fıstık çamı: uzun eğik gövde, şemsiye taç
+	{
+		const float Eg = Rng.FRandRange(-8.f, 8.f);
+		G->Shape(G->Cyl, B + FVector(0, 0, 3.6f) * Olc, FVector(0.45f, 0.45f, 7.4f) * Olc, FRotator(Eg, Rng.FRandRange(0.f, 360.f), 0), Kabuk, 5, 0.9f);
+		Kume(FVector(0, 0, 7.6f), 7.5f, 0.32f, 3);
+		for (int32 k = 0; k < 4; ++k)
+		{
+			const float A = k * 1.57f + Rng.FRandRange(-0.4f, 0.4f);
+			Kume(FVector(FMath::Cos(A) * 2.6f, FMath::Sin(A) * 2.6f, 7.2f + Rng.FRandRange(-0.3f, 0.5f)), 4.2f, 0.4f, k % 2 ? 0 : 3);
+		}
+		return;
+	}
+	// çınar / erguvan: gövde + iki ana dal + 6-7 yaprak kümesi
+	const bool bErguvan = Tur == 3;
+	const float GovH = bErguvan ? 2.2f : 3.4f;
+	G->Shape(G->Cyl, B + FVector(0, 0, GovH * 0.5f) * Olc, FVector(0.42f, 0.42f, GovH) * Olc, FRotator::ZeroRotator, bErguvan ? FLinearColor(0.22f, 0.17f, 0.14f) : FLinearColor(0.52f, 0.48f, 0.4f), 5, 0.85f);
+	for (int32 k = -1; k <= 1; k += 2)
+		G->Shape(G->Cyl, B + FVector(k * 0.55f, 0, GovH + 0.9f) * Olc, FVector(0.22f, 0.22f, 2.2f) * Olc, FRotator(0, 0, k * 28.f), Kabuk, 5, 0.85f);
+	if (bErguvan)
+	{
+		static const FLinearColor Mor[] = { {0.62f, 0.22f, 0.45f}, {0.72f, 0.30f, 0.52f}, {0.55f, 0.18f, 0.40f} };
+		G->Shape(G->Sph, B + FVector(0, 0, GovH + 2.2f) * Olc, FVector(4.4f, 4.4f, 3.2f) * Olc, FRotator::ZeroRotator, Mor[0], 0, 0.92f);
+		for (int32 k = 0; k < 5; ++k)
+		{
+			const float A = k * 1.26f + Rng.FRandRange(-0.3f, 0.3f);
+			G->Shape(G->Sph, B + FVector(FMath::Cos(A) * 1.6f, FMath::Sin(A) * 1.6f, GovH + 1.8f + Rng.FRandRange(0.f, 1.2f)) * Olc, FVector(2.4f, 2.4f, 2.0f) * Olc, FRotator::ZeroRotator, Mor[(k + 1) % 3], 0, 0.92f);
+		}
+		return;
+	}
+	Kume(FVector(0, 0, GovH + 3.2f), 5.2f, 0.78f, 1);
+	const int32 KumeSay = (PLATFORM_IOS || PLATFORM_ANDROID) ? 4 : 6;   // telefonda daha az küme
+	for (int32 k = 0; k < KumeSay; ++k)
+	{
+		const float A = k * (6.283f / KumeSay) + Rng.FRandRange(-0.35f, 0.35f);
+		const float Rr = Rng.FRandRange(1.8f, 2.6f);
+		Kume(FVector(FMath::Cos(A) * Rr, FMath::Sin(A) * Rr, GovH + Rng.FRandRange(1.8f, 4.2f)), Rng.FRandRange(2.6f, 3.6f), 0.8f, k);
+	}
+	Kume(FVector(Rng.FRandRange(-0.6f, 0.6f), Rng.FRandRange(-0.6f, 0.6f), GovH + 5.4f), 3.0f, 0.75f, 2);
+}
+
+void ATurHarita::Park(FVector2D C, float R, int32 N, int32 Tur)
+{
+	int32 Kondu = 0;
+	for (int32 i = 0; i < N * 4 && Kondu < N; ++i)
+	{
+		const float A = Rng.FRandRange(0.f, 6.283f), Rr = R * FMath::Sqrt(Rng.FRand());
+		const FVector2D P = C + FVector2D(FMath::Cos(A), FMath::Sin(A)) * Rr;
+		if (!Karada(P) || !Bos(P, 3.5f)) continue;
+		Agac(P, Tur >= 0 ? Tur : (Rng.FRand() < 0.6f ? 0 : (Rng.FRand() < 0.5f ? 1 : 2)));
+		Yasak.Add(FVector(P.X, P.Y, 4.f));
+		++Kondu;
+	}
 }
 
 void ATurHarita::Simge()
@@ -367,6 +485,37 @@ void ATurHarita::Simge()
 		G->Shape(G->Cone, FVector(P.X, P.Y, 25.f), FVector(5.f, 5.f, 6.f), FRotator::ZeroRotator, FLinearColor(0.3f, 0.32f, 0.35f), 0, 0.5f);
 		Ekle(TEXT("Kız Kulesi"), TEXT("Maiden's Tower"), P, 700.f);
 	}
+	// Ortaköy Camii (Büyük Mecidiye): kıyıda, tek kubbe, iki ince minare
+	Cami(LL(41.0472, 29.0272), 11.f, 2, 34.f, 30.f, FLinearColor(0.9f, 0.88f, 0.84f));
+	Ekle(TEXT("Ortaköy Camii · 1856"), TEXT("Ortaköy Mosque · 1856"), LL(41.0472, 29.0272), 140.f);
+	// Taksim Cumhuriyet Anıtı: basamaklı kaide, taş gövde, tepesinde bayrak direği
+	{
+		const FVector2D P = LL(41.0369, 28.9858);
+		const FVector B(P.X, P.Y, 0.f);
+		G->Shape(G->Cyl, B + FVector(0, 0, 0.4f), FVector(22, 22, 0.8f), FRotator::ZeroRotator, FLinearColor(0.72f, 0.7f, 0.66f), 4, 0.85f);
+		G->Shape(G->Cyl, B + FVector(0, 0, 1.2f), FVector(16, 16, 0.8f), FRotator::ZeroRotator, FLinearColor(0.75f, 0.73f, 0.68f), 4, 0.85f);
+		G->Box(B + FVector(0, 0, 6.f), FVector(6.5f, 6.5f, 9.f), 45.f, FLinearColor(0.68f, 0.62f, 0.52f), 4, 0.8f);
+		G->Box(B + FVector(0, 0, 11.f), FVector(4.f, 4.f, 2.f), 45.f, FLinearColor(0.7f, 0.64f, 0.54f), 4, 0.8f);
+		G->Shape(G->Cyl, B + FVector(0, 0, 18.f), FVector(0.25f, 0.25f, 12.f), FRotator::ZeroRotator, FLinearColor(0.8f, 0.8f, 0.82f), 0, 0.3f, 1.f);
+		G->Box(B + FVector(0, 2.2f, 22.5f), FVector(0.05f, 4.f, 2.6f), 0, FLinearColor(0.8f, 0.04f, 0.04f), 0, 0.6f);
+		Yasak.Add(FVector(P.X, P.Y, 24.f));
+		Ekle(TEXT("Taksim · Cumhuriyet Anıtı, 1928"), TEXT("Taksim · Republic Monument, 1928"), P, 150.f);
+		Park(LL(41.0378, 28.9880), 70.f, 18);   // Taksim Gezi Parkı
+	}
+	Ekle(TEXT("Çırağan Caddesi · Boğaz kıyısı"), TEXT("Çırağan Avenue · Bosphorus shore"), (Dug[7].P + Dug[26].P) * 0.5f, 120.f);
+	// parklar: Gülhane, Sultanahmet Meydanı, Maçka, Yıldız
+	Park(LL(41.0128, 28.9815), 160.f, 60);
+	Park(LL(41.0072, 28.9770), 60.f, 14, 0);
+	Park(LL(41.0440, 28.9915), 140.f, 40);
+	Park(LL(41.0490, 29.0150), 200.f, 55);
+	// mahalle camileri: tepelerde kubbe ve minare silüeti
+	for (int32 i = 0, n = 0; i < 300 && n < 16; ++i)
+	{
+		const FVector2D P(Rng.FRandRange(-2400.f, 3900.f), Rng.FRandRange(-2400.f, 4800.f));
+		if (!Karada(P) || !Bos(P, 30.f)) continue;
+		Cami(P, Rng.FRandRange(6.f, 9.f), 1, Rng.FRandRange(22.f, 30.f), Rng.FRandRange(0.f, 90.f), FLinearColor(0.82f, 0.79f, 0.72f));
+		++n;
+	}
 	Ekle(TEXT("Galata Köprüsü"), TEXT("Galata Bridge"), (Dug[1].P + Dug[2].P) * 0.5f, 90.f);
 	Ekle(TEXT("Atatürk Köprüsü"), TEXT("Atatürk Bridge"), (Dug[22].P + Dug[23].P) * 0.5f, 90.f);
 	Ekle(TEXT("Kennedy Caddesi · sahil yolu"), TEXT("Kennedy Avenue · coast road"), Dug[11].P, 120.f);
@@ -394,8 +543,16 @@ void ATurHarita::Kur(ACity* InG)
 
 	const bool bMob = PLATFORM_IOS || PLATFORM_ANDROID;
 	// ---- güneş, gök, sis, renk
+	// gölge: telefonda tırtıklı gölge kenarlarını gidermek için gölge mesafesini kısalt, çözünürlüğü artır
+	auto Cvar = [](const TCHAR* N, int32 V) { if (IConsoleVariable* C = IConsoleManager::Get().FindConsoleVariable(N)) C->Set(V, ECVF_SetByCode); };
+	Cvar(TEXT("r.Shadow.MaxCSMResolution"), 2048);
+	Cvar(TEXT("r.Shadow.CSM.MaxMobileCascades"), 2);
 	UDirectionalLightComponent* Gunes = NewObject<UDirectionalLightComponent>(G);
 	Gunes->SetMobility(EComponentMobility::Movable);
+	Gunes->DynamicShadowDistanceMovableLight = bMob ? 9000.f : 22000.f;
+	Gunes->DynamicShadowCascades = bMob ? 2 : 3;
+	Gunes->CascadeDistributionExponent = 2.6f;
+	Gunes->ShadowSharpen = 0.3f;
 	Gunes->SetupAttachment(G->Root);
 	Gunes->RegisterComponent();
 	Gunes->SetWorldRotation(FRotator(-38.f, -130.f, 0.f));   // öğleden sonra, güneybatı
@@ -493,8 +650,10 @@ void ATurHarita::Kur(ACity* InG)
 						const FVector2D Ag = C + Rt * (sd * (Y.HW + 2.2f));
 						if (Karada(Ag + Rt * sd * 6.f))
 						{
-							G->Shape(G->Cyl, FVector(Ag.X, Ag.Y, 1.5f), FVector(0.35f, 0.35f, 3.f), FRotator::ZeroRotator, FLinearColor(0.3f, 0.2f, 0.12f), 5, 0.9f);   // çınar gövdesi
-							G->Shape(G->Sph, FVector(Ag.X, Ag.Y, 5.2f), FVector(4.2f, 4.2f, 3.8f), FRotator::ZeroRotator, FLinearColor(0.16f, 0.34f, 0.1f), 0, 0.9f);
+							// sahil yolunda fıstık çamı, diğer caddelerde çınar; arada servi ve erguvan
+							const bool bSahil = Y.A >= 9 && Y.A <= 14;
+							const int32 Sira = FMath::FloorToInt(s / 6.f) / 6;
+							Agac(Ag, bSahil ? (Sira % 3 == 1 ? 1 : 2) : (Sira % 5 == 2 ? 1 : (Sira % 7 == 4 ? 3 : 0)));
 						}
 					}
 				}
@@ -542,9 +701,9 @@ void ATurHarita::Kur(ACity* InG)
 		}
 	}
 	// ---- yollardan uzakta: semt dokusu (sade bloklar, uzaktan şehir görünsün)
-	for (int32 i = 0; i < 700; ++i)
+	for (int32 i = 0; i < 950; ++i)
 	{
-		const FVector2D P(Rng.FRandRange(-2400.f, 2900.f), Rng.FRandRange(-2400.f, 3800.f));
+		const FVector2D P(Rng.FRandRange(-2400.f, 3900.f), Rng.FRandRange(-2400.f, 4800.f));
 		if (!Karada(P) || !Bos(P, 12.f)) continue;
 		Bina(P, Rng.RandRange(0, 3) * 90.f + Rng.FRandRange(-10.f, 10.f), Rng.FRandRange(14.f, 24.f), Rng.FRandRange(12.f, 20.f), Rng.FRandRange(10.f, 28.f), Stil++);
 		Yasak.Add(FVector(P.X, P.Y, 12.f));
@@ -560,7 +719,15 @@ void ATurHarita::Kur(ACity* InG)
 		const FVector2D Yuz = -Sag(Y.Dir);
 		G->Board(FVector(C.X, C.Y, 0.f), FMath::RadiansToDegrees(FMath::Atan2(Yuz.Y, Yuz.X)), Pano[Pi++ % 6]);
 	}
-	UE_LOG(LogTemp, Log, TEXT("TUR harita: %d dugum, %d yol, havuz %d"), Dug.Num(), Yol.Num(), G->Pools.Num());
+	// ağaç taçları (pürüzlülük 0.92 ile işaretli küre/koni havuzları) uzakta çizilmez: telefonda kare hızı korunur
+	int32 AgacHavuz = 0;
+	for (TPair<FString, UInstancedStaticMeshComponent*>& KV : G->Pools)
+		if (KV.Value && (KV.Value->GetStaticMesh() == G->Sph || KV.Value->GetStaticMesh() == G->Cone) && KV.Key.Contains(TEXT("|0.92|")))
+		{
+			KV.Value->SetCullDistances(0, bMob ? 32000 : 90000);
+			++AgacHavuz;
+		}
+	UE_LOG(LogTemp, Log, TEXT("TUR harita: %d dugum, %d yol, havuz %d, agac havuzu %d"), Dug.Num(), Yol.Num(), G->Pools.Num(), AgacHavuz);
 }
 
 // ================================================================ araçlar
@@ -625,9 +792,19 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			Par(Sph, FVector(2.22f, s * 0.6f, 0.74f), FVector(0.22f, 0.2f, 0.2f), FRotator::ZeroRotator, Far);    // yuvarlak far
 			Par(Sph, FVector(-2.27f, s * 0.62f, 0.8f), FVector(0.12f, 0.18f, 0.12f), FRotator::ZeroRotator, Stop);
 		}
-		Par(Cube, FVector(-0.2f, 0, 1.1f), FVector(2.1f, 1.48f, 0.46f), FRotator::ZeroRotator, Cam);   // camlar
-		Par(Sph, FVector(-0.25f, 0, 1.33f), FVector(2.0f, 1.46f, 0.22f), FRotator::ZeroRotator, Bo);    // yuvarlak tavan
-		for (int32 s = -1; s <= 1; s += 2) Par(Cube, FVector(0.82f, s * 0.72f, 1.1f), FVector(0.1f, 0.06f, 0.46f), FRotator(0, 0, 0), Bo);
+		Par(Cube, FVector(-0.25f, 0, 1.1f), FVector(1.7f, 1.48f, 0.46f), FRotator::ZeroRotator, Cam);       // yan camlar
+		Par(Cube, FVector(0.75f, 0, 1.08f), FVector(0.5f, 1.46f, 0.08f), FRotator(0, 0, 0), Cam);
+		Par(Cube, FVector(0.72f, 0, 1.09f), FVector(0.06f, 1.46f, 0.52f), FRotator(-38.f, 0, 0), Cam);      // eğik ön cam
+		Par(Cube, FVector(-1.22f, 0, 1.09f), FVector(0.06f, 1.46f, 0.52f), FRotator(34.f, 0, 0), Cam);      // eğik arka cam
+		Par(Cube, FVector(-0.25f, 0, 1.36f), FVector(1.8f, 1.5f, 0.07f), FRotator::ZeroRotator, Bo);        // düz tavan
+		Par(Cube, FVector(-0.25f, 0, 1.33f), FVector(1.9f, 1.44f, 0.06f), FRotator::ZeroRotator, Bo);
+		for (int32 s = -1; s <= 1; s += 2)
+		{
+			Par(Cube, FVector(-0.25f, s * 0.745f, 1.1f), FVector(0.07f, 0.04f, 0.48f), FRotator::ZeroRotator, Bo);   // orta direk
+			Par(Cube, FVector(0.f, s * 0.9f, 0.55f), FVector(4.3f, 0.03f, 0.03f), FRotator::ZeroRotator, Krom);
+		}
+		Par(Cube, FVector(-1.85f, 0, 0.9f), FVector(0.9f, 1.6f, 0.06f), FRotator(-4.f, 0, 0), Bo);            // bagaj kapağı
+		Par(Cube, FVector(1.75f, 0, 0.9f), FVector(1.0f, 1.6f, 0.06f), FRotator(-3.f, 0, 0), Bo);             // kaput
 		Par(Cube, FVector(2.3f, 0, 0.48f), FVector(0.14f, 1.8f, 0.16f), FRotator::ZeroRotator, Krom);
 		Par(Cube, FVector(-2.33f, 0, 0.5f), FVector(0.14f, 1.8f, 0.16f), FRotator::ZeroRotator, Krom);
 		Par(Cube, FVector(2.26f, 0, 0.66f), FVector(0.06f, 0.8f, 0.2f), FRotator::ZeroRotator, Krom);   // ızgara
@@ -775,13 +952,15 @@ void ATurArac::Isik(float T)
 }
 
 // ================================================================ oyun
-static const int32 GParkur[3][8] = {
+static const int32 GParkur[4][8] = {
 	{ 0, 16, 11, 12, 20, 22, 0, -1 },        // Tarihi Yarımada: Eminönü → Sultanahmet → Kumkapı → Yenikapı → Aksaray → Unkapanı → Eminönü
 	{ 7, 5, 2, 0, 9, 10, -1, -1 },           // Boğaz Kıyısı: Beşiktaş → Kabataş → Karaköy → Eminönü → Sarayburnu → Ahırkapı
 	{ 2, 23, 22, 25, 18, 16, 8, 2 },         // Köprüden Köprüye
+	{ 2, 29, 30, 27, 31, 32, 6, 26 },        // Taksim'e Tırmanış: Karaköy → Şişhane → Tepebaşı → Taksim → Harbiye → Maçka → Dolmabahçe → Ortaköy
 };
-static const TCHAR* GParkurTr[3] = { TEXT("Tarihi Yarımada"), TEXT("Boğaz Kıyısı"), TEXT("Köprüden Köprüye") };
-static const TCHAR* GParkurEn[3] = { TEXT("Historic Peninsula"), TEXT("Bosphorus Shore"), TEXT("Bridge to Bridge") };
+static const int32 GParkurSay = 4;
+static const TCHAR* GParkurTr[4] = { TEXT("Tarihi Yarımada"), TEXT("Boğaz Kıyısı"), TEXT("Köprüden Köprüye"), TEXT("Taksim'e Tırmanış") };
+static const TCHAR* GParkurEn[4] = { TEXT("Historic Peninsula"), TEXT("Bosphorus Shore"), TEXT("Bridge to Bridge"), TEXT("Climb to Taksim") };
 static const TCHAR* GRakipAd[3] = { TEXT("Kartal Kemal"), TEXT("Hızlı Hülya"), TEXT("Dolmuşçu Durmuş") };
 static int32 ParkurUzun(int32 P) { int32 n = 0; while (n < 8 && GParkur[P][n] >= 0) ++n; return n; }
 
@@ -854,7 +1033,8 @@ void ATurOyun::BeginPlay()
 
 	FRandomStream R(1923);
 	static const FLinearColor Sivil[] = { {0.8f, 0.8f, 0.78f}, {0.5f, 0.05f, 0.04f}, {0.05f, 0.12f, 0.3f}, {0.3f, 0.3f, 0.32f}, {0.55f, 0.45f, 0.25f}, {0.1f, 0.3f, 0.15f}, {0.02f, 0.02f, 0.02f} };
-	for (int32 i = 0; i < 30; ++i)
+	const int32 TrafikSay = (PLATFORM_IOS || PLATFORM_ANDROID) ? 44 : 64;
+	for (int32 i = 0; i < TrafikSay; ++i)
 	{
 		const float Zar = R.FRand();
 		const int32 M = Zar < 0.3f ? 4 : (Zar < 0.42f ? 6 : (Zar < 0.48f ? 7 : (Zar < 0.6f ? 1 : (Zar < 0.66f ? 0 : 2))));
@@ -956,14 +1136,14 @@ void ATurOyun::Menuye()
 
 void ATurOyun::Basla()
 {
-	Sonuc = 0; Sure = 0.f; Kn = 1; Aranma = 0.f; KacisT = 0.f; YakalanmaT = 0.f; Kazalar = 0; GeriSay = Mod == 1 ? 3.f : 0.f; SonSimge = -1;
+	Sonuc = 0; Sure = 0.f; Kn = 1; Aranma = 0.f; KacisT = 0.f; YakalanmaT = 0.f; Kazalar = 0; GeriSay = Mod >= 1 ? 3.f : 0.f; Limit = 0.f; SonSimge = -1;
 	for (FTurSurucu& P : Polis) { P.Durum = 0; P.Sersem = 0.f; }
 	if (Mod == 0)
 	{
 		Ben.P = H->Dug[1].P + H->Yol[1].Dir * 20.f + Sag(H->Yol[1].Dir) * 4.f;
 		Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(H->Yol[1].Dir.Y, H->Yol[1].Dir.X));
 		for (FTurSurucu& Rk : Rakip) Rk.A->SetActorHiddenInGame(true);
-		if (bOto) { Ben.Rota.Reset(); for (int32 n : H->Rota(1, 7)) Ben.Rota.Add(H->Dug[n].P); Ben.Ri = 1; }
+		if (bOto) { Ben.Rota.Reset(); for (int32 n : H->Rota(1, 26)) Ben.Rota.Add(H->Dug[n].P); Ben.Ri = 1; }
 	}
 	else
 	{
@@ -973,12 +1153,19 @@ void ATurOyun::Basla()
 		const FVector2D Rt = Sag(D);
 		Ben.P = H->Dug[Bs].P + Rt * 3.f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
 		Ben.Rota = R; Ben.Ri = 1;
+		if (Mod == 2)
+		{
+			// süreli: rakip yok; süre rota uzunluğuna göre (ortalama ~80 km/sa) + pay
+			float L = 0.f; for (int32 i = 1; i < R.Num(); ++i) L += FVector2D::Distance(R[i - 1], R[i]);
+			Limit = FMath::RoundToFloat(L / 22.f + 12.f);
+		}
 		for (int32 i = 0; i < Rakip.Num(); ++i)
 		{
 			FTurSurucu& Rk = Rakip[i];
 			Rk.P = H->Dug[Bs].P - D * (8.f + i * 7.f) + Rt * (i % 2 ? 3.f : -3.f); Rk.Yaw = Ben.Yaw; Rk.V = FVector2D::ZeroVector;
 			Rk.Rota = R; Rk.Ri = 1; Rk.Kn = 1; Rk.bBitti = false; Rk.Sure = 0.f;
-			Rk.A->SetActorHiddenInGame(false);
+			Rk.A->SetActorHiddenInGame(Mod != 1);
+			if (Mod != 1) Rk.P = FVector2D(-9000.f, -9000.f);
 		}
 	}
 	Ben.V = FVector2D::ZeroVector; Ben.Hiz = 0.f;
@@ -994,9 +1181,10 @@ void ATurOyun::Bas(int32 Id)
 	case 2: bTr = false; Faz = ETurFaz::Menu; Kaydet(); break;
 	case 10: Mod = 0; break;
 	case 11: Mod = 1; break;
+	case 12: Mod = 2; break;
 	case 40: AracDegis(Arac - 1); Kaydet(); break;
 	case 41: AracDegis(Arac + 1); Kaydet(); break;
-	case 50: case 51: case 52: Parkur = Id - 50; Mod = 1; break;
+	case 50: case 51: case 52: case 53: Parkur = Id - 50; if (Mod == 0) Mod = 1; break;
 	case 20: case 30: Basla(); break;
 	case 31: Menuye(); break;
 	default: break;
@@ -1226,7 +1414,8 @@ int32 ATurOyun::Sira() const
 
 void ATurOyun::Kaydet()
 {
-	FString S = FString::Printf(TEXT("%d %d %.2f %.2f %.2f"), bTr ? 1 : 0, Arac, EnIyi[0], EnIyi[1], EnIyi[2]);
+	FString S = FString::Printf(TEXT("v2 %d %d"), bTr ? 1 : 0, Arac);
+	for (int32 i = 0; i < 4; ++i) S += FString::Printf(TEXT(" %.2f %.2f"), EnIyi[i], EnIyiZ[i]);
 	for (int32 g : GorulenSimge) S += FString::Printf(TEXT(" %d"), g);
 	FFileHelper::SaveStringToFile(S, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("tur.sav")));
 }
@@ -1236,7 +1425,14 @@ void ATurOyun::Yukle()
 	FString S;
 	if (!FFileHelper::LoadFileToString(S, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("tur.sav")))) return;
 	TArray<FString> P; S.ParseIntoArrayWS(P);
-	if (P.Num() < 5) return;
+	if (P.Num() >= 11 && P[0] == TEXT("v2"))
+	{
+		bTr = FCString::Atoi(*P[1]) != 0; Arac = FMath::Clamp(FCString::Atoi(*P[2]), 0, 3);
+		for (int32 i = 0; i < 4; ++i) { EnIyi[i] = FCString::Atof(*P[3 + i * 2]); EnIyiZ[i] = FCString::Atof(*P[4 + i * 2]); }
+		for (int32 i = 11; i < P.Num(); ++i) GorulenSimge.AddUnique(FCString::Atoi(*P[i]));
+		return;
+	}
+	if (P.Num() < 5) return;   // eski kayıt
 	bTr = FCString::Atoi(*P[0]) != 0; Arac = FMath::Clamp(FCString::Atoi(*P[1]), 0, 3);
 	for (int32 i = 0; i < 3; ++i) EnIyi[i] = FCString::Atof(*P[2 + i]);
 	for (int32 i = 5; i < P.Num(); ++i) GorulenSimge.AddUnique(FCString::Atoi(*P[i]));
@@ -1326,8 +1522,8 @@ void ATurOyun::Tick(float Dt)
 	if (bOto)
 	{
 		OtoT += Dt;
-		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 70.f };
-		if (OtoAdim < 15 && OtoT >= Iz[OtoAdim])
+		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 67.f, 68.f, 69.f, 76.f, 90.f, 104.f, 106.f };
+		if (OtoAdim < 21 && OtoT >= Iz[OtoAdim])
 		{
 			switch (OtoAdim)
 			{
@@ -1345,7 +1541,13 @@ void ATurOyun::Tick(float Dt)
 			case 11: Foto(TEXT("09_yaris")); break;
 			case 12: Foto(TEXT("10_yaris2")); break;
 			case 13: Foto(TEXT("11_yaris3")); break;
-			case 14: FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
+			case 14: Menuye(); Bas(12); Bas(53); break;
+			case 15: Foto(TEXT("12_menu_sureli")); break;
+			case 16: Basla(); break;
+			case 17: Foto(TEXT("13_sureli_sisane")); break;
+			case 18: Foto(TEXT("14_sureli_taksim")); break;
+			case 19: Foto(TEXT("15_sureli_macka")); break;
+			case 20: FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
 		}
@@ -1364,20 +1566,23 @@ void ATurOyun::Tick(float Dt)
 		Sur(Ben, Dt, Gaz, Dir, bEl, GOz[Arac]);
 		Trafik(Dt);
 		Polisler(Dt);
-		if (Mod == 1)
+		if (Mod >= 1)
 		{
-			Yarisci(Dt);
+			if (Mod == 1) Yarisci(Dt);
 			const int32 N = ParkurUzun(Parkur);
 			if (FVector2D::Distance(Ben.P, KontrolNoktasi(Kn)) < 22.f)
 			{
 				++Kn; if (CarpW) CarpW->Hit2 = 1.f;
 				if (Kn >= N)
 				{
-					Sonuc = 1; Faz = ETurFaz::Son; Kirma = Sira();
-					if (EnIyi[Parkur] <= 0.f || Sure < EnIyi[Parkur]) EnIyi[Parkur] = Sure;
+					Sonuc = 1; Faz = ETurFaz::Son;
+					float& Rek = Mod == 1 ? EnIyi[Parkur] : EnIyiZ[Parkur];
+					if (Mod == 1) Kirma = Sira();
+					if (Rek <= 0.f || Sure < Rek) Rek = Sure;
 					Kaydet();
 				}
 			}
+			if (Mod == 2 && Faz == ETurFaz::Oyun && Sure > Limit) { Sonuc = 4; Faz = ETurFaz::Son; Aranma = 0.f; }
 		}
 		else
 		{
@@ -1399,7 +1604,7 @@ void ATurOyun::Tick(float Dt)
 	SimgeT -= Dt;
 	// kontrol noktası kapısı
 	{
-		const bool bGoster = Faz == ETurFaz::Oyun && Mod == 1 && Kn < ParkurUzun(Parkur);
+		const bool bGoster = Faz == ETurFaz::Oyun && Mod >= 1 && Kn < ParkurUzun(Parkur);
 		for (UStaticMeshComponent* C : Halkalar) C->SetVisibility(bGoster);
 		if (bGoster)
 		{
@@ -1498,9 +1703,9 @@ void ATurHUD::Harita(ATurOyun* O, float X, float Yy, float R)
 		DrawLine(A.X, A.Y, B.X, B.Y, FLinearColor(0.92f, 0.9f, 0.82f, 0.95f), FMath::Max(2.f, Yl.HW * Olc * 1.6f));
 	}
 	for (const FTurSurucu& P : O->Polis) { FVector2D A = Ekran(P.P); Kirp(A); DrawRect(FLinearColor(0.2f, 0.4f, 1.f), A.X - 4 * S, A.Y - 4 * S, 8 * S, 8 * S); }
-	if (O->Mod == 1)
+	if (O->Mod >= 1)
 	{
-		for (const FTurSurucu& Rk : O->Rakip) { FVector2D A = Ekran(Rk.P); Kirp(A); DrawRect(FLinearColor(1.f, 0.8f, 0.1f), A.X - 4 * S, A.Y - 4 * S, 8 * S, 8 * S); }
+		if (O->Mod == 1) for (const FTurSurucu& Rk : O->Rakip) { FVector2D A = Ekran(Rk.P); Kirp(A); DrawRect(FLinearColor(1.f, 0.8f, 0.1f), A.X - 4 * S, A.Y - 4 * S, 8 * S, 8 * S); }
 		FVector2D K = Ekran(O->KontrolNoktasi(O->Kn)); Kirp(K);
 		DrawRect(FLinearColor(1.f, 0.25f, 0.1f), K.X - 7 * S, K.Y - 7 * S, 14 * S, 14 * S);
 	}
@@ -1541,8 +1746,10 @@ void ATurHUD::DrawHUD()
 		DrawRect(FLinearColor(0.f, 0.04f, 0.1f, 0.25f), 0, 0, W * 0.48f, Hh);
 		Baslik();
 		const float X = 80.f * S, TW = 300.f * S, TH = 66.f * S;
-		D(O, 10, X, 230.f * S, TW, TH, O->T(TEXT("Serbest Tur"), TEXT("Free Cruise")), O->Mod == 0, 1.f);
-		D(O, 11, X + TW + 16.f * S, 230.f * S, TW, TH, O->T(TEXT("Yarış"), TEXT("Race")), O->Mod == 1, 1.f);
+		const float SW = (TW * 2.f - 16.f * S) / 3.f;
+		D(O, 10, X, 230.f * S, SW, TH, O->T(TEXT("Serbest"), TEXT("Cruise")), O->Mod == 0, 0.8f);
+		D(O, 11, X + SW + 16.f * S, 230.f * S, SW, TH, O->T(TEXT("Yarış"), TEXT("Race")), O->Mod == 1, 0.8f);
+		D(O, 12, X + (SW + 16.f * S) * 2.f, 230.f * S, SW, TH, O->T(TEXT("Süreli"), TEXT("Blitz")), O->Mod == 2, 0.8f);
 		// araç seçimi
 		const FTurOzellik& Oz = GOz[O->Arac];
 		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.45f), X, 320.f * S, TW * 2.f + 16.f * S, 200.f * S);
@@ -1560,14 +1767,15 @@ void ATurHUD::DrawHUD()
 			DrawRect(Kirmizi, X + 200.f * S, 452.f * S + i * 22.f * S, 380.f * S * FMath::Clamp(Bar[i], 0.f, 1.f), 10.f * S);
 		}
 		float Yy = 540.f * S;
-		if (O->Mod == 1)
+		if (O->Mod >= 1)
 		{
-			for (int32 p = 0; p < 3; ++p)
+			for (int32 p = 0; p < GParkurSay; ++p)
 			{
 				FString E = O->bTr ? GParkurTr[p] : GParkurEn[p];
-				if (O->EnIyi[p] > 0.f) E += FString::Printf(TEXT("   %d:%02d"), (int32)O->EnIyi[p] / 60, (int32)O->EnIyi[p] % 60);
-				D(O, 50 + p, X, Yy, TW * 2.f + 16.f * S, 56.f * S, E, O->Parkur == p, 0.85f);
-				Yy += 66.f * S;
+				const float Rek = O->Mod == 1 ? O->EnIyi[p] : O->EnIyiZ[p];
+				if (Rek > 0.f) E += FString::Printf(TEXT("   %d:%02d"), (int32)Rek / 60, (int32)Rek % 60);
+				D(O, 50 + p, X, Yy, TW * 2.f + 16.f * S, 52.f * S, E, O->Parkur == p, 0.8f);
+				Yy += 60.f * S;
 			}
 		}
 		else
@@ -1587,9 +1795,11 @@ void ATurHUD::DrawHUD()
 		FString A, B;
 		if (O->Sonuc == 1)
 		{
-			A = FString::Printf(TEXT("%d. %s"), O->Kirma, *O->T(TEXT("oldun!"), TEXT("place!")));
-			B = FString::Printf(TEXT("%s %d:%02d · %s %d:%02d"), *O->T(TEXT("Süre"), TEXT("Time")), (int32)O->Sure / 60, (int32)O->Sure % 60, *O->T(TEXT("En iyi"), TEXT("Best")), (int32)O->EnIyi[O->Parkur] / 60, (int32)O->EnIyi[O->Parkur] % 60);
+			const float Rek = O->Mod == 1 ? O->EnIyi[O->Parkur] : O->EnIyiZ[O->Parkur];
+			A = O->Mod == 1 ? FString::Printf(TEXT("%d. %s"), O->Kirma, *O->T(TEXT("oldun!"), TEXT("place!"))) : O->T(TEXT("Süre dolmadan bitirdin!"), TEXT("Beat the clock!"));
+			B = FString::Printf(TEXT("%s %d:%02d · %s %d:%02d"), *O->T(TEXT("Süre"), TEXT("Time")), (int32)O->Sure / 60, (int32)O->Sure % 60, *O->T(TEXT("En iyi"), TEXT("Best")), (int32)Rek / 60, (int32)Rek % 60);
 		}
+		else if (O->Sonuc == 4) { A = O->T(TEXT("Süre doldu!"), TEXT("Time's up!")); B = O->T(TEXT("Kestirmeleri dene, trafiğe takılma."), TEXT("Try shortcuts and dodge the traffic.")); }
 		else { A = O->T(TEXT("Polis seni yakaladı!"), TEXT("Busted!")); B = O->T(TEXT("Bir dahaki sefere trafik kurallarına uy."), TEXT("Mind the traffic rules next time.")); }
 		Y(A, W * 0.5f, Hh * 0.3f, 2.6f, Beyaz, true);
 		Y(B, W * 0.5f, Hh * 0.3f + 120.f * S, 1.0f, Sari, true);
@@ -1600,15 +1810,25 @@ void ATurHUD::DrawHUD()
 	}
 	// oyun içi
 	const float R = 150.f * S * (O->bDokunmatik ? 0.85f : 1.f);
-	Harita(O, W - R - 30.f * S, R + 30.f * S, R);
+	Harita(O, W - R - 30.f * S - (O->bDokunmatik ? 160.f * S : 0.f), R + 30.f * S, R);
 	const int32 Kmh = FMath::RoundToInt(FMath::Abs(O->Ben.Hiz) * 3.6f);
 	Y(FString::Printf(TEXT("%d"), Kmh), W - 120.f * S, O->bDokunmatik ? Hh * 0.42f : Hh - 170.f * S, 2.4f, Beyaz, true);
-	Y(TEXT("km/s"), W - 120.f * S, (O->bDokunmatik ? Hh * 0.42f : Hh - 170.f * S) + 95.f * S, 0.7f, Sari, true, false);
-	if (O->Mod == 1)
+	Y(O->T(TEXT("km/sa"), TEXT("km/h")), W - 120.f * S, (O->bDokunmatik ? Hh * 0.42f : Hh - 170.f * S) + 95.f * S, 0.7f, Sari, true, false);
+	if (O->Mod >= 1)
 	{
 		const int32 N = ParkurUzun(O->Parkur);
-		Y(FString::Printf(TEXT("%d:%02d"), (int32)O->Sure / 60, (int32)O->Sure % 60), 40.f * S, 30.f * S, 1.6f, Beyaz);
-		Y(FString::Printf(TEXT("%s %d/4"), *O->T(TEXT("Sıra"), TEXT("Pos")), O->Sira()), 40.f * S, 100.f * S, 1.1f, Sari);
+		if (O->Mod == 2)
+		{
+			const float Kalan = FMath::Max(0.f, O->Limit - O->Sure);
+			const bool bAz = Kalan < 10.f && FMath::Fmod(GetWorld()->GetTimeSeconds(), 0.5f) < 0.25f;
+			Y(FString::Printf(TEXT("%d:%02d"), (int32)Kalan / 60, (int32)Kalan % 60), 40.f * S, 30.f * S, 1.6f, bAz ? Kirmizi : Beyaz);
+			Y(O->T(TEXT("Kalan süre"), TEXT("Time left")), 40.f * S, 100.f * S, 1.1f, Sari);
+		}
+		else
+		{
+			Y(FString::Printf(TEXT("%d:%02d"), (int32)O->Sure / 60, (int32)O->Sure % 60), 40.f * S, 30.f * S, 1.6f, Beyaz);
+			Y(FString::Printf(TEXT("%s %d/4"), *O->T(TEXT("Sıra"), TEXT("Pos")), O->Sira()), 40.f * S, 100.f * S, 1.1f, Sari);
+		}
 		Y(FString::Printf(TEXT("%s %d/%d · %s"), *O->T(TEXT("Kontrol"), TEXT("Checkpoint")), FMath::Min(O->Kn, N - 1), N - 1, *O->H->Dug[GParkur[O->Parkur][FMath::Min(O->Kn, N - 1)]].Ad), 40.f * S, 150.f * S, 0.8f, Beyaz, false, false);
 		// yön oku: sıradaki kontrol noktasına
 		const FVector2D Dd = O->KontrolNoktasi(O->Kn) - O->Ben.P;
