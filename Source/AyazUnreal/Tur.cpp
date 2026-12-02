@@ -567,14 +567,8 @@ void ATurHarita::Simge()
 		G->Box(B + FVector(0, 2.2f, 22.5f), FVector(0.05f, 4.f, 2.6f), 0, FLinearColor(0.8f, 0.04f, 0.04f), 0, 0.6f);
 		Yasak.Add(FVector(P.X, P.Y, 24.f));
 		Ekle(TEXT("Taksim · Cumhuriyet Anıtı, 1928"), TEXT("Taksim · Republic Monument, 1928"), P, 150.f);
-		Park(LL(41.0378, 28.9880), 70.f, 18);   // Taksim Gezi Parkı
 	}
 	Ekle(TEXT("Çırağan Caddesi · Boğaz kıyısı"), TEXT("Çırağan Avenue · Bosphorus shore"), LL(41.0440, 29.0140), 120.f);
-	// parklar: Gülhane, Sultanahmet Meydanı, Maçka, Yıldız
-	Park(LL(41.0128, 28.9815), 160.f, 60);
-	Park(LL(41.0072, 28.9770), 60.f, 14, 0);
-	Park(LL(41.0440, 28.9915), 140.f, 40);
-	Park(LL(41.0490, 29.0150), 200.f, 55);
 	Ekle(TEXT("Galata Köprüsü"), TEXT("Galata Bridge"), LL(41.0200, 28.9738), 90.f);
 	Ekle(TEXT("Atatürk Köprüsü"), TEXT("Atatürk Bridge"), LL(41.0242, 28.9650), 90.f);
 	Ekle(TEXT("Kennedy Caddesi · sahil yolu"), TEXT("Kennedy Avenue · coast road"), LL(41.0040, 28.9700), 140.f);
@@ -681,6 +675,16 @@ void ATurHarita::Kur(ACity* InG)
 		const float I0 = GOsmKara[r * 4], I1 = GOsmKara[r * 4 + 1], J0 = GOsmKara[r * 4 + 2], J1 = GOsmKara[r * 4 + 3];
 		G->Box(FVector(GIzX0 + (I0 + I1) * 0.5f * GIzH, GIzY0 + (J0 + J1) * 0.5f * GIzH, -1.55f), FVector((I1 - I0) * GIzH + 0.2f, (J1 - J0) * GIzH + 0.2f, 3.f), 0, Toprak, 4, 0.95f);
 	}
+	// ---- yeşil alanlar (OSM): park/çim, mezarlık, koru — karanın 1.5 cm üstünde, asfaltın altında
+	{
+		static const FLinearColor Cim[4] = { {0, 0, 0}, {0.20f, 0.34f, 0.12f}, {0.17f, 0.27f, 0.12f}, {0.12f, 0.24f, 0.09f} };
+		for (int32 r = 0; r < (int32)UE_ARRAY_COUNT(GOsmYesil) / 5; ++r)
+		{
+			const int16* Q = &GOsmYesil[r * 5];
+			const float I0 = Q[0], I1 = Q[1], J0 = Q[2], J1 = Q[3];
+			G->Box(FVector(GIzX0 + (I0 + I1) * 0.5f * GIzH, GIzY0 + (J0 + J1) * 0.5f * GIzH, -0.06f), FVector((I1 - I0) * GIzH, (J1 - J0) * GIzH, 0.05f), 0, Cim[FMath::Clamp((int32)Q[4], 1, 3)], 0, 0.95f);
+		}
+	}
 	// ---- yollar: her kenar tek parça asfalt; kaldırımlar kesintisiz şerit, kavşakta ve başka yolun üstünde kesilir
 	const FLinearColor Asfalt(0.06f, 0.062f, 0.068f), Cizgi(0.9f, 0.88f, 0.8f), Kaldirim(0.55f, 0.53f, 0.5f), Bord(0.75f, 0.74f, 0.7f), Sari(0.9f, 0.72f, 0.15f), Korkuluk(0.18f, 0.32f, 0.36f);
 	for (int32 yi = 0; yi < Yol.Num(); ++yi)
@@ -699,7 +703,7 @@ void ATurHarita::Kur(ACity* InG)
 		if (!Y.bTek)
 		{
 			if (Y.HW >= 6.f) { Serit(0.f, Y.Len, 0.22f, 0.012f, 0.14f, 0.02f, Sari, 0, 0.6f); Serit(0.f, Y.Len, -0.22f, 0.012f, 0.14f, 0.02f, Sari, 0, 0.6f); }
-			else Serit(0.f, Y.Len, 0.f, 0.012f, 0.16f, 0.02f, Sari, 0, 0.6f);
+			else if (Y.HW >= 3.5f) Serit(0.f, Y.Len, 0.f, 0.012f, 0.16f, 0.02f, Sari, 0, 0.6f);   // dar ara sokakta çizgi yok
 		}
 		TArray<float> Sinir;
 		if (Y.bTek) { const int32 M = FMath::Max(1, FMath::RoundToInt(Y.HW * 2.f / 3.3f)); for (int32 k = 1; k < M; ++k) Sinir.Add(-Y.HW + k * Y.HW * 2.f / M); }
@@ -782,6 +786,13 @@ void ATurHarita::Kur(ACity* InG)
 		{
 			const FVector2D P(GOsmAgac[i * 3], GOsmAgac[i * 3 + 1]);
 			Agac(P, (int32)GOsmAgac[i * 3 + 2]);
+			EngelDaire(P, 0.45f);
+		}
+		// park, mezarlık ve koru ağaçları (telefonda daha az)
+		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(GOsmParkAgac) / 3 && (!bMob || i < 1400); ++i)
+		{
+			const FVector2D P(GOsmParkAgac[i * 3], GOsmParkAgac[i * 3 + 1]);
+			Agac(P, (int32)GOsmParkAgac[i * 3 + 2]);
 			EngelDaire(P, 0.45f);
 		}
 		// ---- şehir donatısı: yaya geçitleri, trafik ışıkları, sokak lambaları

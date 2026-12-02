@@ -24,7 +24,7 @@ def ciz(a, b):
         # 4-bağlantılı sızıntıyı önlemek için kalınlaştır
         if 0 <= i < NI and 0 <= j + 1 < NJ: deniz[i * NJ + j + 1] = 1
 for w in kiyi:
-    if w["t"]: continue      # yalnız kıyı çizgisi (etiketsiz natural=coastline)
+    if w["t"] and w["t"].get("natural") != "coastline": continue      # yalnız kıyı çizgisi
     g = [xy(*p) for p in w["g"]]
     for a, b in zip(g, g[1:]): ciz(a, b)
 def doldur(tohumlar, isaret, hedef):
@@ -50,7 +50,10 @@ doldur([(41.0240, 29.0180)], 1, anadolu)
 asya = lambda x, y: (lambda i, j: 0 <= i < NI and 0 <= j < NJ and anadolu[i * NJ + j] == 1)(*hucre(x, y))
 
 # ---------------------------------------------------------------- yol ağı
-SINIF = {"motorway": (3, 3), "trunk": (3, 3), "primary": (2, 2), "secondary": (2, 1), "tertiary": (1, 1)}   # bağlantı rampaları alınmaz
+SINIF = {"motorway": (3, 3), "trunk": (3, 3), "primary": (2, 2), "secondary": (2, 1), "tertiary": (1, 1), "residential": (1, 1), "unclassified": (1, 1)}   # rampalar alınmaz
+# ara sokaklar yalnız semt merkezlerinin 520 m çevresinde (telefonda akıcılık için)
+MERKEZ = [xy(*p) for p in [(41.0075, 28.9770), (41.0255, 28.9750), (41.0340, 28.9780), (41.0310, 28.9830), (41.0430, 29.0050), (41.0145, 28.9700), (41.0470, 29.0260), (41.0110, 28.9620)]]
+ARA = ("residential", "unclassified")
 def icinde(x, y): return X0 <= x <= X1 and Y0 <= y <= Y1
 anahtar = {}                 # yuvarlanmış koordinat → düğüm
 dug, kenar = [], {}
@@ -68,7 +71,7 @@ for w in yollar:
     try: serit = int(t.get("lanes", "0").split(";")[0])
     except ValueError: serit = 0
     if serit <= 0: serit = SINIF[h][1] if tek else SINIF[h][0] * 2
-    hw = max(3.2, serit * 3.2 / 2 + 0.3)
+    hw = max(3.2, serit * 3.2 / 2 + 0.3) if h not in ARA else (2.9 if tek else 3.1)
     g = w["g"][::-1] if t.get("oneway") == "-1" else w["g"]
     ids = [dugum(*p) for p in g]
     for a, b in zip(ids, ids[1:]):
@@ -77,6 +80,7 @@ for w in yollar:
         if not (icinde(*pa) and icinde(*pb)): continue
         m = ((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2)
         if asya(*m): continue
+        if h in ARA and min(math.dist(m, c) for c in MERKEZ) > 520: continue
         k = (min(a, b), max(a, b))
         if k in kenar: continue
         kenar[k] = [a, b, hw, 1 if tek else 0, 1 if t.get("bridge") == "yes" else 0, t.get("name", "")]
@@ -280,6 +284,59 @@ for a, b, hw, tek, kopru, ad in K:
                 agac.append((p[0], p[1], tur))
         s += 28.0
 
+# ---------------------------------------------------------------- yeşil alanlar (park, bahçe, mezarlık, koru) → 10 m ızgara
+yesil = oku("yesil")
+yes = bytearray(NI * NJ)   # 0 yok, 1 park/çim, 2 mezarlık, 3 koru
+def icinde_cokgen(px, py, P):
+    c = False; n = len(P)
+    for i in range(n):
+        x1, y1 = P[i]; x2, y2 = P[(i + 1) % n]
+        if (y1 > py) != (y2 > py) and px < (x2 - x1) * (py - y1) / (y2 - y1 + 1e-12) + x1: c = not c
+    return c
+for w in yesil:
+    t = w["t"]; P = [xy(*q) for q in w["g"]]
+    if len(P) < 4 or P[0] != P[-1] and math.dist(P[0], P[-1]) > 2: continue
+    tur = 2 if t.get("landuse") == "cemetery" else 3 if t.get("natural") in ("wood", "scrub") or t.get("landuse") == "forest" else 1
+    xs, ys = [q[0] for q in P], [q[1] for q in P]
+    i0, j0 = hucre(min(xs), min(ys)); i1, j1 = hucre(max(xs), max(ys))
+    for i in range(max(0, i0), min(NI, i1 + 1)):
+        for j in range(max(0, j0), min(NJ, j1 + 1)):
+            cx, cy = X0 + (i + 0.5) * H, Y0 + (j + 0.5) * H
+            if deniz[i * NJ + j] != 2 and icinde_cokgen(cx, cy, P): yes[i * NJ + j] = max(yes[i * NJ + j], tur)
+# yola ve binaya değen hücreleri temizle
+for i in range(NI):
+    for j in range(NJ):
+        if yes[i * NJ + j]:
+            c = (X0 + (i + 0.5) * H, Y0 + (j + 0.5) * H)
+            if yolmesafe(c)[0] < 3.0: yes[i * NJ + j] = 0
+yeskos = []
+for tur in (1, 2, 3):
+    acik = {}
+    for i in range(NI + 1):
+        satir = set(); j = 0
+        while i < NI and j < NJ:
+            if yes[i * NJ + j] == tur:
+                k = j
+                while k < NJ and yes[i * NJ + k] == tur: k += 1
+                satir.add((j, k)); j = k
+            else: j += 1
+        for jk in list(acik):
+            if jk not in satir: yeskos.append((acik.pop(jk), i, *jk, tur))
+        for jk in satir:
+            if jk not in acik: acik[jk] = i
+# park ağaçları: 14 m aralıklı, binaya/yola değmeden; mezarlıkta servi, koruda çam
+park_agac = []
+for i in range(0, NI, 2):
+    for j in range(0 if i % 4 else 1, NJ, 2):
+        tur = yes[i * NJ + j]
+        if not tur: continue
+        h_ = (i * 73856093 ^ j * 19349663) & 0xffff
+        if tur == 1 and h_ % 3: continue
+        c = (X0 + (i + 0.5) * H + (h_ % 7) - 3, Y0 + (j + 0.5) * H + (h_ // 7 % 7) - 3)
+        if yolmesafe(c)[0] < 4 or binada(c): continue
+        park_agac.append((c[0], c[1], 1 if tur == 2 else (2 if (tur == 3 and h_ % 2) else (0 if h_ % 5 else 3))))
+park_agac = park_agac[:3500]
+
 # ---------------------------------------------------------------- kara koşuları (satır başına)
 kos, acik = [], {}
 for i in range(NI + 1):
@@ -301,7 +358,7 @@ f = lambda v: ("%.1f" % v).rstrip("0").rstrip(".") if abs(v - round(v)) > 1e-6 e
 o = []
 o.append("// OTOMATİK ÜRETİLDİ: Tools/osm_hazirla.py — elle düzenleme. Kaynak: OpenStreetMap katkıcıları (ODbL), Overpass API.")
 o.append("#pragma once")
-o.append(f"// {len(D)} düğüm, {len(K)} kenar ({toplam/1000:.1f} km), {len(bina)} bina ({TAM} tam), {len(cami)} cami, {len(agac)} ağaç, kara oranı {oran:.2f}")
+o.append(f"// {len(D)} düğüm, {len(K)} kenar ({toplam/1000:.1f} km), {len(bina)} bina ({TAM} tam), {len(cami)} cami, {len(agac)} cadde ağacı, {len(park_agac)} park ağacı, {len(yeskos)} yeşil dikdörtgen, kara oranı {oran:.2f}")
 o.append(f"static const float GIzX0 = {X0:.1f}f, GIzY0 = {Y0:.1f}f, GIzH = {H:.1f}f; static const int32 GIzNI = {NI}, GIzNJ = {NJ};")
 o.append(f"static const int32 GTamBina = {TAM}, GAsyaBina = {sum(1 for b in bina if b[0] >= 900)};")
 def dizi(ad, tip, ogeler, n=8):
@@ -315,6 +372,8 @@ dizi("GOsmKara", "int16", [f"{i0},{i1},{j},{k}," for i0, i1, j, k in kos], 10)
 dizi("GOsmBina", "float", [f"{f(b[1])},{f(b[2])},{f(b[3])},{f(b[4])},{f(b[5])},{f(b[6])}," for b in bina], 6)
 dizi("GOsmCami", "float", [f"{f(c[0])},{f(c[1])},{f(c[2])},{f(c[3])}," for c in cami], 8)
 dizi("GOsmAgac", "float", [f"{f(a[0])},{f(a[1])},{a[2]}," for a in agac], 10)
+dizi("GOsmYesil", "int16", [f"{i0},{i1},{j},{k},{t}," for i0, i1, j, k, t in yeskos], 10)
+dizi("GOsmParkAgac", "float", [f"{f(a[0])},{f(a[1])},{a[2]}," for a in park_agac], 10)
 open("Source/AyazUnreal/TurVeri.h", "w", encoding="utf-8").write("\n".join(o) + "\n")
 print(o[2])
 for (ad, la, lo), c in zip(CAPA, capa):
