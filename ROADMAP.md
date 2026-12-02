@@ -11,15 +11,19 @@ Gerçek veri: `Tools/Data/*.json.gz` (OSM/ODbL, GitHub sunucusunda `Tools/osm_ce
 2. [x] OSM-B: bina izleri gerçek taban şekli ve kat/yükseklikle (yollara 150 m içi), uzakta basit bloklar; telefonda kare hızı korunur
 3. [x] Yol yüzeyi: üst üste binen asfalt/kavşak parçalarının titreşmesi ve telefonda lekeli gölge (tek parça yol şeridi, gölge düzeltmesi)
 4. [ ] Devrim arka görünüşü (arkadan iki küre gibi görünen çamurluklar → düzgün arka panel, stoplar, tampon); diğer araçların ayrıntısı
-5. [ ] Vitrin camlarındaki gürültülü yansıma (telefon)
-6. [ ] Simgeler gerçek ölçü ve biçimde: Galata Kulesi, Ayasofya, Sultanahmet, Süleymaniye, Dolmabahçe, Kız Kulesi
+5. [ ] (rötuş) Vitrin camlarındaki gürültülü yansıma (telefon)
+6. [ ] (rötuş — pencereler/ayrıntı eklendi) Simgeler gerçek ölçü ve biçimde: Galata Kulesi, Ayasofya, Sultanahmet, Süleymaniye, Dolmabahçe, Kız Kulesi
 7. [ ] Günün saatleri: sabah / gün batımı / gece (fenerler, cami aydınlatmaları, köprü ışıkları)
-8. [ ] Ara sokaklar (semt merkezlerinde VAR; kalan semtlere kademeli), trafik ışığı (görsel VAR; çalışan sinyal yok), yayalar, vapurlar
+8. [x] Ara sokaklar (tüm oyun alanı, 480 km), çalışan trafik ışıkları, yayalar, vapurlar
 9. [ ] Tur (Circuit) modu ve yeni parkurlar
 10. [ ] Anadolu yakası: Üsküdar–Kadıköy ve köprü bağlantısı
 11. [ ] Android (Play iç test) ve Steam (Mac/Windows) paket hattı
 
+## Ana gövde notu (2 Ara)
+Emre'nin isteği: ana gövde eksiksiz; otomasyon yalnız rötuş ve yeni özellik yapar, ana gövdeyi bozmaz. Her turda Mac FPS kaydı (`ci/4_run.log` içinde "TUR performans") 1.0.18'deki 38 FPS'in altına düşmemeli; düşerse önce performans düzeltilir.
+
 ## Günlük
+- 2026-12-02 — 1.0.18 TestFlight (ana gövde): tüm semtlerde ara sokaklar (480 km, 11.483 yol), 25.202 bina, çalışan trafik ışıkları (trafik kırmızıda durur), kollu/saçlı yürüyen yayalar (araç gelince kenara çekilir), 4 vapur hattı, cami ve Galata Kulesi pencereleri; performans: hiyerarşik kırpma + gölgesiz yassı parçalar → Mac 21 → 38 FPS.
 - 2026-12-02 — 1.0.17 TestFlight (kalite turu): bina/cami/ağaç/direk çarpışması, kamera duvardan geçmez, yola taşan izler küçültüldü, semt merkezlerinde ara sokaklar (200 km yol), OSM park/mezarlık/koru + 3.500 park ağacı, yaya geçidi, trafik ışığı, sokak lambası, 17.183 bina. Telefonda akıcılık Emre'nin notuyla teyit edilecek.
 - 2026-12-02 — 1.0.15 TestFlight: katmanlı ağaçlar/parklar, cumbalı binalar, mahalle camileri, Taksim–Ortaköy, Süreli mod, km/sa. OSM verisi çekildi (9.252 yol, 67.177 bina). Emre: "geliştire geliştire güzel olacak".
 - 2026-12-02 — 1.0.16 TestFlight: gerçek harita (OSM): 145 km cadde ağı, gerçek kıyı, 13.684 bina, 276 cami, 1.248 cadde ağacı; tek yönlüye uyan trafik; yol titreşmesi giderildi. Sonraki: ara sokaklar ve oyun alanı sınırında bina yoğunluğu, Emre'nin telefondaki performans notları.
