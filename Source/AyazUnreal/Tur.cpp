@@ -371,10 +371,10 @@ void ATurHarita::Agac(FVector2D P, int32 Tur)
 	const float GovH = bErguvan ? 2.2f : 3.4f;
 	G->Shape(G->Cyl, B + FVector(0, 0, GovH * 0.5f) * Olc, FVector(0.42f, 0.42f, GovH) * Olc, FRotator::ZeroRotator, bErguvan ? FLinearColor(0.22f, 0.17f, 0.14f) : FLinearColor(0.52f, 0.48f, 0.4f), 5, 0.85f);
 	for (int32 k = -1; k <= 1; k += 2)
-		G->Shape(G->Cyl, B + FVector(k * 0.55f, 0, GovH + 0.9f) * Olc, FVector(0.22f, 0.22f, 2.2f) * Olc, FRotator(0, 0, k * 28.f), Kabuk, 5, 0.85f);
+		G->Shape(G->Cyl, B + FVector(0, k * 0.5f, GovH + 1.0f) * Olc, FVector(0.2f, 0.2f, 2.2f) * Olc, FRotator(0, 0, -k * 26.f), Kabuk, 5, 0.85f);   // yukarı açılan çatal
 	if (bErguvan)
 	{
-		static const FLinearColor Mor[] = { {0.62f, 0.22f, 0.45f}, {0.72f, 0.30f, 0.52f}, {0.55f, 0.18f, 0.40f} };
+		static const FLinearColor Mor[] = { {0.48f, 0.20f, 0.36f}, {0.56f, 0.26f, 0.42f}, {0.42f, 0.17f, 0.32f} };
 		G->Shape(G->Sph, B + FVector(0, 0, GovH + 2.2f) * Olc, FVector(4.4f, 4.4f, 3.2f) * Olc, FRotator::ZeroRotator, Mor[0], 0, 0.92f);
 		for (int32 k = 0; k < 5; ++k)
 		{
