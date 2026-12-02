@@ -669,7 +669,7 @@ void ATurHarita::SaatAyarla(int32 Saat)
 	float Lamba = 0.25f;
 	// gece pozlama sabit (EV100): otomatik pozlama karanlığı gündüze çevirmesin
 	S.bOverride_AutoExposureMinBrightness = Saat == 2; S.bOverride_AutoExposureMaxBrightness = Saat == 2;
-	S.AutoExposureMinBrightness = 3.2f; S.AutoExposureMaxBrightness = 3.2f;
+	S.AutoExposureMinBrightness = 1.0f; S.AutoExposureMaxBrightness = 1.0f;
 	if (Saat == 1)   // gün batımı: alçak turuncu güneş batıdan, uzun gölgeler, sıcak pus
 	{
 		GunesI->SetWorldRotation(FRotator(-6.f, -95.f, 0.f)); GunesI->SetIntensity(7.f); GunesI->SetLightColor(FLinearColor(1.f, 0.56f, 0.3f));
@@ -682,7 +682,7 @@ void ATurHarita::SaatAyarla(int32 Saat)
 		GunesI->SetWorldRotation(FRotator(-42.f, 60.f, 0.f)); GunesI->SetIntensity(0.4f); GunesI->SetLightColor(FLinearColor(0.58f, 0.68f, 1.f));
 		GokI->SetIntensity(0.3f);
 		SisI->SetFogDensity(0.005f); SisI->SetFogInscatteringColor(FLinearColor(0.06f, 0.08f, 0.14f));
-		S.WhiteTemp = 7400.f; S.AutoExposureBias = 0.f; Lamba = 14.f;
+		S.WhiteTemp = 7400.f; S.AutoExposureBias = 0.f; Lamba = 5.f;
 	}
 	else   // öğle
 	{
@@ -693,7 +693,7 @@ void ATurHarita::SaatAyarla(int32 Saat)
 	}
 	if (LambaMat) LambaMat->SetScalarParameterValue(TEXT("Power"), Lamba);
 	// pencereler: gün batımında yer yer, gece çoğu yanar (cephe ve ofis dokularının alfa kanalı)
-	const float Pencere = Saat == 2 ? 2.2f : (Saat == 1 ? 0.6f : 0.f);
+	const float Pencere = Saat == 2 ? 0.7f : (Saat == 1 ? 0.25f : 0.f);
 	for (TPair<FString, UMaterialInstanceDynamic*>& KV : G->Mids)
 		if (KV.Value && (KV.Key.StartsWith(TEXT("14|")) || KV.Key.StartsWith(TEXT("15|")))) KV.Value->SetScalarParameterValue(TEXT("Glow"), Pencere);
 	GokI->RecaptureSky();
@@ -1389,6 +1389,21 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		}
 		if (Model != 3) Par(Cyl, FVector(-Boy * 0.5f + 0.05f, 0.48f, 0.32f), FVector(0.07f, 0.07f, 0.3f), FRotator(90.f, 0, 0), Krom);   // egzoz
 	}
+	if (bDetay)
+	{
+		FarL = NewObject<USpotLightComponent>(this);
+		FarL->SetMobility(EComponentMobility::Movable);
+		FarL->SetupAttachment(Govde);
+		FarL->SetIntensityUnits(ELightUnits::Lumens);
+		FarL->SetIntensity(45000.f);
+		FarL->SetAttenuationRadius(6500.f);
+		FarL->SetInnerConeAngle(14.f); FarL->SetOuterConeAngle(32.f);
+		FarL->SetLightColor(FLinearColor(1.f, 0.94f, 0.82f));
+		FarL->SetCastShadows(false);
+		FarL->SetRelativeLocationAndRotation(FVector(Boy * 50.f + 10.f, 0.f, 70.f), FRotator(-6.f, 0.f, 0.f));
+		FarL->SetVisibility(false);
+		FarL->RegisterComponent();
+	}
 	if (!Plaka.IsEmpty() && Model <= 5)
 	{
 		UMaterialInterface* PlM = G->Mat(FLinearColor(0.9f, 0.9f, 0.88f), 0, 0.5f, 0.f);
@@ -1611,24 +1626,7 @@ void ATurOyun::Menuye()
 void ATurOyun::Basla()
 {
 	// gün batımı ve gecede oyuncunun farları yolu aydınlatır
-	if (Ben.A)
-	{
-		if (!FarIsik)
-		{
-			FarIsik = NewObject<USpotLightComponent>(this);
-			FarIsik->SetMobility(EComponentMobility::Movable);
-			FarIsik->SetIntensityUnits(ELightUnits::Lumens);
-			FarIsik->SetIntensity(60000.f);
-			FarIsik->SetAttenuationRadius(7000.f);
-			FarIsik->SetInnerConeAngle(16.f); FarIsik->SetOuterConeAngle(34.f);
-			FarIsik->SetLightColor(FLinearColor(1.f, 0.94f, 0.82f));
-			FarIsik->SetCastShadows(false);
-			FarIsik->RegisterComponent();
-		}
-		FarIsik->AttachToComponent(Ben.A->Kok, FAttachmentTransformRules::KeepRelativeTransform);
-		FarIsik->SetRelativeLocationAndRotation(FVector(240.f, 0.f, 75.f), FRotator(-7.f, 0.f, 0.f));
-		FarIsik->SetVisibility(Saat != 0);
-	}
+	if (Ben.A && Ben.A->FarL) Ben.A->FarL->SetVisibility(Saat != 0);
 	Sonuc = 0; Sure = 0.f; Kn = 1; Aranma = 0.f; KacisT = 0.f; YakalanmaT = 0.f; Kazalar = 0; GeriSay = Mod >= 1 ? 3.f : 0.f; Limit = 0.f; SonSimge = -1;
 	for (FTurSurucu& P : Polis) { P.Durum = 0; P.Sersem = 0.f; }
 	if (Mod == 0)
@@ -1680,7 +1678,7 @@ void ATurOyun::Bas(int32 Id)
 	case 41: AracDegis(Arac + 1); Kaydet(); break;
 	case 50: case 51: case 52: case 53: Parkur = Id - 50; if (Mod == 0) Mod = 1; break;
 	case 20: case 30: Basla(); break;
-	case 21: Saat = (Saat + 1) % 3; H->SaatAyarla(Saat); break;
+	case 21: Saat = (Saat + 1) % 3; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A && A->FarL) A->FarL->SetVisibility(Saat != 0); break;
 	case 31: Menuye(); break;
 	default: break;
 	}
@@ -2268,7 +2266,7 @@ void ATurOyun::Tick(float Dt)
 			case 17: Foto(TEXT("13_sureli_sisane")); break;
 			case 18: Foto(TEXT("14_sureli_taksim")); break;
 			case 19: Foto(TEXT("15_sureli_macka")); break;
-			case 20: UE_LOG(LogTemp, Warning, TEXT("TUR performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); Saat = 1; H->SaatAyarla(1); if (FarIsik) FarIsik->SetVisibility(true); break;
+			case 20: UE_LOG(LogTemp, Warning, TEXT("TUR performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); Saat = 1; H->SaatAyarla(1); if (Ben.A && Ben.A->FarL) Ben.A->FarL->SetVisibility(true); break;
 			case 21: Foto(TEXT("16_gunbatimi")); break;
 			case 22: Saat = 2; H->SaatAyarla(2); break;
 			case 23: Foto(TEXT("17_gece")); break;

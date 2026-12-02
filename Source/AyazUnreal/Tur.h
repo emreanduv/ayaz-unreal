@@ -98,6 +98,7 @@ public:
 	UPROPERTY() class UCameraComponent* Kamera;
 	UPROPERTY() UStaticMeshComponent* Kirmizi;
 	UPROPERTY() UStaticMeshComponent* Mavi;
+	UPROPERTY() class USpotLightComponent* FarL;   // oyuncu araçlarında gece farı
 	int32 Model = 0;
 	float Boy = 4.4f, Genis = 1.8f;
 };
