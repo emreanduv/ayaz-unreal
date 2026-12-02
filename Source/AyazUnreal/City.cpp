@@ -36,9 +36,9 @@ UMaterialInterface* ACity::Mat(FLinearColor C, int32 Kind, float Rough, float Po
 	if (Kind >= 3 && BaseWTex)
 	{
 		// 3 tuğla, 4 beton, 5 ahşap, 6 konteyner, 7 sıva, 8 asfalt, 9 parke, 10 kiremit, 11 kesme taş, 12 çim/yaprak, 13 Arnavut kaldırımı (Poly Haven CC0)
-		static const TCHAR* TexN[] = { TEXT("T_brick"), TEXT("T_concrete"), TEXT("T_wood"), TEXT("T_container"), TEXT("T_plaster"), TEXT("T_asphalt"), TEXT("T_paving"), TEXT("T_roof"), TEXT("T_stone"), TEXT("T_grass"), TEXT("T_cobble") };
-		static const float TexS[] = { 260.f, 420.f, 150.f, 320.f, 380.f, 600.f, 180.f, 260.f, 320.f, 300.f, 220.f };
-		const int32 K = FMath::Clamp(Kind - 3, 0, 10);
+		static const TCHAR* TexN[] = { TEXT("T_brick"), TEXT("T_concrete"), TEXT("T_wood"), TEXT("T_container"), TEXT("T_plaster"), TEXT("T_asphalt"), TEXT("T_paving"), TEXT("T_roof"), TEXT("T_stone"), TEXT("T_grass"), TEXT("T_cobble"), TEXT("T_cephe"), TEXT("T_ofis"), TEXT("T_yaprak") };
+		static const float TexS[] = { 260.f, 420.f, 150.f, 320.f, 380.f, 600.f, 180.f, 260.f, 320.f, 300.f, 220.f, 640.f, 600.f, 170.f };
+		const int32 K = FMath::Clamp(Kind - 3, 0, 13);   // 14 pencereli cephe, 15 ofis cephesi, 16 yaprak
 		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(BaseWTex, this);
 		if (UTexture* T = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/Gen/Tex/%s.%s"), TexN[K], TexN[K]))) M->SetTextureParameterValue(TEXT("Tex"), T);
 		M->SetScalarParameterValue(TEXT("Size"), TexS[K]);

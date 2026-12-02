@@ -120,7 +120,9 @@ float ATurHarita::YolUzakligi(const FVector2D& P, int32* OutYol) const
 
 float ATurHarita::Sinirla(FVector2D& P, FVector2D& V, float Pay) const
 {
-	// kaldırım dahil: yol yarı genişliği + 2.5 m; kavşaklarda düğüm yarıçapı
+	// Midtown Madness gibi: karada her yere gidilir (binalar, ağaçlar, direkler Carp ile engeller);
+	// yalnız suyun üstünde yol/köprü bandında tutulur
+	if (Karada(P)) return 0.f;
 	const float Kaldirim = 2.5f - Pay;
 	float En = 1e9f; FVector2D EnQ = P; float EnHW = 0.f;
 	auto Bak = [&](int32 i) -> bool
@@ -408,7 +410,7 @@ void ATurHarita::Basit(FVector2D C, float Yaw, float En, float Derin, float Hh, 
 	const FRotator R(0, Yaw, 0);
 	const FVector F3 = R.Vector(), RtV(-F3.Y, F3.X, 0);
 	const FVector B(C.X, C.Y, 0.f);
-	G->Box(B + FVector(0, 0, Hh * 0.5f), FVector(Derin, En, Hh), Yaw, Duvar, bYuksek ? 4 : ((Stil % 5 == 0) ? 3 : 7), 0.85f);
+	G->Box(B + FVector(0, 0, Hh * 0.5f), FVector(Derin, En, Hh), Yaw, bYuksek ? Duvar * 1.12f : Duvar * 1.2f, bYuksek ? 15 : 14, bYuksek ? 0.35f : 0.85f);   // pencereli cephe dokusu
 	if (!bYuksek && FMath::Max(En, Derin) < 40.f && Stil % 4 != 3)
 	{
 		const float Yari = Derin * 0.5f + 0.3f, Ac = 26.f;
@@ -418,12 +420,6 @@ void ATurHarita::Basit(FVector2D C, float Yaw, float En, float Derin, float Hh, 
 		G->Shape(G->Cube, B + FVector(0, 0, Hh + Tepe * 0.5f) - F3 * (Yari * 0.5f), FVector(Uz, En + 0.4f, 0.18f), FRotator(Ac, Yaw, 0), Kiremit, 10, 0.75f);
 	}
 	else G->Box(B + FVector(0, 0, Hh + 0.3f), FVector(Derin + 0.2f, En + 0.2f, 0.6f), Yaw, Duvar * 0.8f, 0, 0.9f);
-	if (PLATFORM_IOS || PLATFORM_ANDROID) return;
-	// pencere bantları (ön ve arka cephe)
-	const int32 Kat = FMath::Clamp(FMath::FloorToInt((Hh - 3.f) / 3.2f), 1, 24);
-	for (int32 k = 0; k < Kat; ++k)
-		for (int32 s = -1; s <= 1; s += 2)
-			G->Box(B + F3 * (s * (Derin * 0.5f + 0.03f)) + FVector(0, 0, 4.2f + k * 3.2f), FVector(0.06f, En * 0.86f, 1.3f), Yaw, bYuksek ? FLinearColor(0.08f, 0.12f, 0.16f) : FLinearColor(0.06f, 0.07f, 0.09f), 0, bYuksek ? 0.1f : 0.15f);
 }
 
 void ATurHarita::Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float Yaw, FLinearColor Tas)
@@ -477,21 +473,21 @@ void ATurHarita::Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float 
 void ATurHarita::Agac(FVector2D P, int32 Tur)
 {
 	// katmanlı taç: birbirine giren, renkleri hafif farklı yaprak kümeleri; düz "lolipop" yok
-	static const FLinearColor Yesil[] = { {0.62f, 0.82f, 0.46f}, {0.74f, 0.9f, 0.54f}, {0.86f, 0.98f, 0.62f}, {0.5f, 0.68f, 0.4f} };   // yaprak dokusu üstüne doğal tonlar
+	static const FLinearColor Yesil[] = { {1.0f, 1.0f, 0.95f}, {1.15f, 1.12f, 1.0f}, {1.3f, 1.25f, 1.05f}, {0.85f, 0.9f, 0.85f} };   // yaprak dokusu (T_yaprak) üstüne ton farkı
 	const FLinearColor Kabuk(0.30f, 0.24f, 0.18f);
 	const FVector B(P.X, P.Y, 0.f);
 	const float Olc = Rng.FRandRange(0.85f, 1.2f);
 	auto Kume = [&](FVector Lp, float R, float Yass, int32 Ci)
 	{
-		G->Shape(G->Sph, B + Lp * Olc, FVector(R, R * Rng.FRandRange(0.85f, 1.1f), R * Yass) * Olc, FRotator(0, Rng.FRandRange(0.f, 360.f), 0), Yesil[Ci & 3], 12, 0.92f);
+		G->Shape(G->Sph, B + Lp * Olc, FVector(R, R * Rng.FRandRange(0.85f, 1.1f), R * Yass) * Olc, FRotator(0, Rng.FRandRange(0.f, 360.f), 0), Yesil[Ci & 3], 16, 0.92f);
 	};
 	if (Tur == 1)   // servi: koyu, ince, yukarı doğru sivrilen sütun
 	{
-		const FLinearColor Koyu(0.34f, 0.5f, 0.32f), Koyu2(0.4f, 0.56f, 0.36f);
+		const FLinearColor Koyu(0.62f, 0.7f, 0.62f), Koyu2(0.72f, 0.8f, 0.7f);
 		G->Shape(G->Cyl, B + FVector(0, 0, 0.6f), FVector(0.28f, 0.28f, 1.2f), FRotator::ZeroRotator, Kabuk, 5, 0.9f);
-		G->Shape(G->Sph, B + FVector(0, 0, 3.2f) * Olc, FVector(1.7f, 1.7f, 5.2f) * Olc, FRotator::ZeroRotator, Koyu, 12, 0.92f);
-		G->Shape(G->Sph, B + FVector(0, 0, 5.9f) * Olc, FVector(1.35f, 1.35f, 4.4f) * Olc, FRotator::ZeroRotator, Koyu2, 12, 0.92f);
-		G->Shape(G->Cone, B + FVector(0, 0, 8.6f) * Olc, FVector(1.0f, 1.0f, 3.2f) * Olc, FRotator::ZeroRotator, Koyu, 12, 0.92f);
+		G->Shape(G->Sph, B + FVector(0, 0, 3.2f) * Olc, FVector(1.7f, 1.7f, 5.2f) * Olc, FRotator::ZeroRotator, Koyu, 16, 0.92f);
+		G->Shape(G->Sph, B + FVector(0, 0, 5.9f) * Olc, FVector(1.35f, 1.35f, 4.4f) * Olc, FRotator::ZeroRotator, Koyu2, 16, 0.92f);
+		G->Shape(G->Cone, B + FVector(0, 0, 8.6f) * Olc, FVector(1.0f, 1.0f, 3.2f) * Olc, FRotator::ZeroRotator, Koyu, 16, 0.92f);
 		return;
 	}
 	if (Tur == 2)   // fıstık çamı: uzun eğik gövde, şemsiye taç
@@ -1027,15 +1023,25 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 	UMaterialInterface* Beyaz = G->Mat(FLinearColor(0.9f, 0.9f, 0.88f), 0, 0.4f, 0.f);
 	UMaterialInterface* Far = G->Mat(FLinearColor(1.f, 0.96f, 0.85f), 1, 0.5f, 3.f);
 	UMaterialInterface* Stop = G->Mat(FLinearColor(1.f, 0.05f, 0.03f), 1, 0.5f, 2.f);
+	TArray<FVector> Tekerler;   // ayrıntı geçişi için (X, Y, yarıçap)
+	auto Yuvarlak = [&](FVector C, FVector S, float R, UMaterialInterface* Mt)
+	{
+		// köşeleri yuvarlatılmış kaporta kütlesi: iki kesişen kutu + dört dikey silindir
+		Par(Cube, C, FVector(S.X - 2.f * R, S.Y, S.Z), FRotator::ZeroRotator, Mt);
+		Par(Cube, C, FVector(S.X, S.Y - 2.f * R, S.Z), FRotator::ZeroRotator, Mt);
+		for (int32 a = -1; a <= 1; a += 2) for (int32 b = -1; b <= 1; b += 2)
+			Par(Cyl, C + FVector(a * (S.X * 0.5f - R), b * (S.Y * 0.5f - R), 0), FVector(2.f * R, 2.f * R, S.Z), FRotator::ZeroRotator, Mt);
+	};
 	auto Teker = [&](float X, float Y, float R, float En, bool bBeyazYanak)
 	{
+		Tekerler.Add(FVector(X, Y, R));
 		Par(Cyl, FVector(X, Y, R * 0.5f), FVector(R, R, En), FRotator(0, 0, 90.f), Siyah);
 		Par(Cyl, FVector(X, Y + (Y > 0 ? 0.01f : -0.01f), R * 0.5f), FVector(R * 0.55f, R * 0.55f, En + 0.02f), FRotator(0, 0, 90.f), bBeyazYanak ? Beyaz : Krom);
 	};
 	if (Model == 0)   // Devrim: uzun, yuvarlak hatlı 60'lar sedanı, krom tamponlar, beyaz yanaklı lastik
 	{
 		Boy = 4.7f; Genis = 1.8f;
-		Par(Cube, FVector(0, 0, 0.62f), FVector(4.5f, 1.76f, 0.5f), FRotator::ZeroRotator, Bo);
+		Yuvarlak(FVector(0, 0, 0.62f), FVector(4.5f, 1.76f, 0.5f), 0.32f, Bo);
 		for (int32 s = -1; s <= 1; s += 2)
 		{
 			Par(Sph, FVector(1.35f, s * 0.62f, 0.78f), FVector(1.7f, 0.55f, 0.42f), FRotator::ZeroRotator, Bo);   // ön çamurluk
@@ -1067,7 +1073,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 	else if (Model == 1)   // Anadol: kısa arka, iki renk (krem tavan), çift yuvarlak far
 	{
 		Boy = 4.2f; Genis = 1.7f;
-		Par(Cube, FVector(0, 0, 0.6f), FVector(4.1f, 1.66f, 0.55f), FRotator::ZeroRotator, Bo);
+		Yuvarlak(FVector(0, 0, 0.6f), FVector(4.1f, 1.66f, 0.55f), 0.22f, Bo);
 		Par(Cube, FVector(1.35f, 0, 0.9f), FVector(1.35f, 1.6f, 0.08f), FRotator(-3.f, 0, 0), Bo);
 		Par(Cube, FVector(-0.35f, 0, 1.13f), FVector(1.9f, 1.5f, 0.48f), FRotator::ZeroRotator, Cam);
 		Par(Cube, FVector(-0.35f, 0, 1.4f), FVector(1.75f, 1.48f, 0.07f), FRotator::ZeroRotator, Beyaz);   // krem tavan
@@ -1086,7 +1092,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 	else if (Model == 2 || Model == 4 || Model == 5)   // Ceylan gövdesi (taksi ve polis de bu gövdede)
 	{
 		Boy = 4.3f; Genis = 1.72f;
-		Par(Cube, FVector(0, 0, 0.62f), FVector(4.25f, 1.7f, 0.56f), FRotator::ZeroRotator, Bo);
+		Yuvarlak(FVector(0, 0, 0.62f), FVector(4.25f, 1.7f, 0.56f), 0.16f, Bo);
 		Par(Cube, FVector(1.42f, 0, 0.93f), FVector(1.35f, 1.64f, 0.08f), FRotator(-2.f, 0, 0), Bo);
 		Par(Cube, FVector(-1.6f, 0, 0.93f), FVector(0.95f, 1.64f, 0.08f), FRotator::ZeroRotator, Bo);
 		Par(Cube, FVector(-0.18f, 0, 1.17f), FVector(2.05f, 1.54f, 0.5f), FRotator::ZeroRotator, Cam);
@@ -1127,7 +1133,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 	else if (Model == 3)   // Tuğ: yüksek gövdeli elektrikli SUV, ince ışık çubukları, siyah tavan
 	{
 		Boy = 4.6f; Genis = 1.9f;
-		Par(Cube, FVector(0, 0, 0.78f), FVector(4.5f, 1.88f, 0.78f), FRotator::ZeroRotator, Bo);
+		Yuvarlak(FVector(0, 0, 0.78f), FVector(4.5f, 1.88f, 0.78f), 0.3f, Bo);
 		Par(Cube, FVector(1.55f, 0, 1.2f), FVector(1.3f, 1.8f, 0.1f), FRotator(-6.f, 0, 0), Bo);
 		Par(Cube, FVector(-0.35f, 0, 1.45f), FVector(2.7f, 1.72f, 0.56f), FRotator::ZeroRotator, Cam);
 		Par(Cube, FVector(-0.4f, 0, 1.75f), FVector(2.5f, 1.66f, 0.06f), FRotator::ZeroRotator, Siyah);
@@ -1178,6 +1184,27 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		}
 		Par(Cube, FVector(0, 0, 3.55f), FVector(1.5f, 1.f, 0.3f), FRotator::ZeroRotator, Siyah);   // pantograf tabanı
 		Par(Cube, FVector(0, 0, 4.4f), FVector(1.6f, 0.06f, 0.06f), FRotator(0, 0, 0), Siyah);
+	}
+	if (Model <= 5)
+	{
+		// ayrıntı: çamurluk kavisi gölgesi, yan aynalar, kapı çizgisi ve kolları, marşpiyel, egzoz
+		const float Yy = Genis * 0.5f;
+		for (const FVector& Tk : Tekerler)
+		{
+			const float Sg = Tk.Y > 0.f ? 1.f : -1.f;
+			Par(Cyl, FVector(Tk.X, Sg * (Yy + 0.006f), Tk.Z * 0.52f), FVector(Tk.Z * 1.22f, Tk.Z * 1.22f, 0.012f), FRotator(0, 0, 90.f), Siyah);
+		}
+		for (int32 s = -1; s <= 1; s += 2)
+		{
+			const float Ax = Model == 3 ? 0.85f : 0.62f, Az = Model == 3 ? 1.28f : 1.0f;
+			Par(Cube, FVector(Ax, s * (Yy + 0.09f), Az), FVector(0.1f, 0.18f, 0.1f), FRotator::ZeroRotator, Bo);          // ayna kabı
+			Par(Cube, FVector(Ax - 0.051f, s * (Yy + 0.1f), Az), FVector(0.01f, 0.14f, 0.07f), FRotator::ZeroRotator, Krom); // ayna camı
+			Par(Cube, FVector(Ax + 0.05f, s * (Yy + 0.03f), Az - 0.04f), FVector(0.06f, 0.06f, 0.03f), FRotator::ZeroRotator, Siyah);
+			for (float Dx : { 0.55f, -0.55f }) Par(Cube, FVector(Dx, s * (Yy + 0.004f), (Model == 3 ? 0.85f : 0.68f)), FVector(0.012f, 0.008f, Model == 3 ? 0.62f : 0.46f), FRotator::ZeroRotator, Siyah);   // kapı çizgisi
+			for (float Dx : { 0.25f, -0.85f }) Par(Cube, FVector(Dx, s * (Yy + 0.012f), (Model == 3 ? 1.02f : 0.8f)), FVector(0.14f, 0.02f, 0.03f), FRotator::ZeroRotator, Krom);   // kapı kolu
+			Par(Cube, FVector(0, s * (Yy + 0.005f), Model == 3 ? 0.45f : 0.38f), FVector(Boy * 0.5f, 0.03f, 0.07f), FRotator::ZeroRotator, Siyah);   // marşpiyel
+		}
+		if (Model != 3) Par(Cyl, FVector(-Boy * 0.5f + 0.05f, 0.48f, 0.32f), FVector(0.07f, 0.07f, 0.3f), FRotator(90.f, 0, 0), Krom);   // egzoz
 	}
 	if (!Plaka.IsEmpty() && Model <= 5)
 	{

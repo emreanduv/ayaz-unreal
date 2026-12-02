@@ -98,7 +98,7 @@ try:
     unreal.log('AYAZ atlas material ok')
 
     # environment textures (Poly Haven CC0) + comic panels
-    for sub, names in [('Env', ['T_brick', 'T_concrete', 'T_wood', 'T_container', 'T_plaster', 'T_asphalt', 'T_paving', 'T_roof', 'T_stone', 'T_grass', 'T_cobble']), ('Comic', ['C_yard', 'C_crate', 'C_door', 'C_rustem', 'C_dawn'])]:
+    for sub, names in [('Env', ['T_brick', 'T_concrete', 'T_wood', 'T_container', 'T_plaster', 'T_asphalt', 'T_paving', 'T_roof', 'T_stone', 'T_grass', 'T_cobble', 'T_cephe', 'T_ofis', 'T_yaprak']), ('Comic', ['C_yard', 'C_crate', 'C_door', 'C_rustem', 'C_dawn'])]:
         for t in names:
             tk = unreal.AssetImportTask()
             tk.set_editor_property('filename', os.path.join(ART, sub, t + '.png'))
