@@ -667,6 +667,9 @@ void ATurHarita::SaatAyarla(int32 Saat)
 	const bool bMob = PLATFORM_IOS || PLATFORM_ANDROID;
 	FPostProcessSettings& S = PPI->Settings;
 	float Lamba = 0.25f;
+	// gece pozlama sabit (EV100): otomatik pozlama karanlığı gündüze çevirmesin
+	S.bOverride_AutoExposureMinBrightness = Saat == 2; S.bOverride_AutoExposureMaxBrightness = Saat == 2;
+	S.AutoExposureMinBrightness = 3.2f; S.AutoExposureMaxBrightness = 3.2f;
 	if (Saat == 1)   // gün batımı: alçak turuncu güneş batıdan, uzun gölgeler, sıcak pus
 	{
 		GunesI->SetWorldRotation(FRotator(-6.f, -95.f, 0.f)); GunesI->SetIntensity(7.f); GunesI->SetLightColor(FLinearColor(1.f, 0.56f, 0.3f));
@@ -679,7 +682,7 @@ void ATurHarita::SaatAyarla(int32 Saat)
 		GunesI->SetWorldRotation(FRotator(-42.f, 60.f, 0.f)); GunesI->SetIntensity(0.4f); GunesI->SetLightColor(FLinearColor(0.58f, 0.68f, 1.f));
 		GokI->SetIntensity(0.3f);
 		SisI->SetFogDensity(0.005f); SisI->SetFogInscatteringColor(FLinearColor(0.06f, 0.08f, 0.14f));
-		S.WhiteTemp = 7400.f; S.AutoExposureBias = bMob ? 0.1f : -0.1f; Lamba = 26.f;
+		S.WhiteTemp = 7400.f; S.AutoExposureBias = 0.f; Lamba = 14.f;
 	}
 	else   // öğle
 	{
@@ -690,7 +693,7 @@ void ATurHarita::SaatAyarla(int32 Saat)
 	}
 	if (LambaMat) LambaMat->SetScalarParameterValue(TEXT("Power"), Lamba);
 	// pencereler: gün batımında yer yer, gece çoğu yanar (cephe ve ofis dokularının alfa kanalı)
-	const float Pencere = Saat == 2 ? 6.f : (Saat == 1 ? 1.2f : 0.f);
+	const float Pencere = Saat == 2 ? 2.2f : (Saat == 1 ? 0.6f : 0.f);
 	for (TPair<FString, UMaterialInstanceDynamic*>& KV : G->Mids)
 		if (KV.Value && (KV.Key.StartsWith(TEXT("14|")) || KV.Key.StartsWith(TEXT("15|")))) KV.Value->SetScalarParameterValue(TEXT("Glow"), Pencere);
 	GokI->RecaptureSky();
