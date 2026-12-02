@@ -106,7 +106,7 @@ void ACity::Shape(UStaticMesh* M, FVector CM, FVector SizeM, FRotator R, FLinear
 	// quantise colours so instances share pools
 	auto Q = [](float V) { return FMath::RoundToFloat(V * 200.f) / 200.f; };
 	FLinearColor QC(Q(C.R), Q(C.G), Q(C.B), 1.f);
-	Pool(M, QC, Kind, Q(Rough), FMath::RoundToFloat(Power * 4.f) / 4.f)->AddInstance(FTransform(R, CM * 100.f, SizeM), true);
+	Pool(M, QC, Kind, Q(Rough), FMath::RoundToFloat(Power * 4.f) / 4.f)->AddInstance(FTransform(R, (CM + FVector(0, 0, ZOfs)) * 100.f, SizeM), true);
 }
 
 void ACity::Light(FVector PosM, FLinearColor C, float Candela, float RadiusM)

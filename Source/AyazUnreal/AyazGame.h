@@ -60,6 +60,7 @@ public:
 	UMaterialInterface* Mat(FLinearColor C, int32 Kind, float Rough = 0.6f, float Power = 0.f);
 	UInstancedStaticMeshComponent* Pool(UStaticMesh* M, FLinearColor C, int32 Kind, float Rough, float Power, bool bShadow = true);
 	UInstancedStaticMeshComponent* Dinamik(UStaticMesh* M, FLinearColor C, int32 Kind, float Rough, float Power, bool bShadow = true);   // her karede güncellenen örnekler (havuza girmez)
+	float ZOfs = 0.f;     // Box/Shape yüksekliğine eklenir (yamaçlı arazide gerçek kot)
 	bool bHier = false;   // true: havuzlar hiyerarşik (kümeli uzaklık/görüş kırpması; büyük şehirler için)
 	void Box(FVector CM, FVector SizeM, float Yaw, FLinearColor C, int32 Kind = 0, float Rough = 0.7f, float Power = 0.f);
 	void Shape(UStaticMesh* M, FVector CM, FVector SizeM, FRotator R, FLinearColor C, int32 Kind = 0, float Rough = 0.7f, float Power = 0.f);

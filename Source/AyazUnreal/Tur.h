@@ -45,7 +45,19 @@ public:
 	int32 Nok(int32 K) const { return Capa.IsValidIndex(K) ? Capa[K] : 0; }   // adlı yer (çapa) → düğüm
 	FVector2D Yon(int32 Den, int32 Hedef) const;            // Den'den Hedef'e giden rotanın ilk yönü
 	const TArray<int32>& Yakin(const FVector2D& P) const;   // bu noktanın ızgara hücresindeki yollar
-	FVector W(const FVector2D& P, float Z = 0.f) const { return FVector(P.X * 100.f, P.Y * 100.f, Z * 100.f); }
+	FVector W(const FVector2D& P, float Zo = 0.f) const { return FVector(P.X * 100.f, P.Y * 100.f, (Zo + (bKervan ? Z(P) : 0.f)) * 100.f); }
+	// Kervan Yolu bölümü: gerçek arazi (SRTM) ve tek gerçek rota (Bandırma Limanı → rüzgâr sahası)
+	bool bKervan = false;
+	void KurKervan(ACity* InG);
+	float Z(const FVector2D& P) const;            // yer yüksekliği (m): yol bandında yol profili, dışında arazi
+	float Arazi(const FVector2D& P) const;
+	FRotator Duz(const FVector2D& P, float Yaw) const;   // yamaçta araç duruşu (eğim + yatış)
+	void Ruzgar(float Dt);                         // türbin kanatları
+	TArray<float> ArzZ, DugZ; float ArzX0 = 0.f, ArzY0 = 0.f, ArzH = 25.f; int32 ArzNI = 0, ArzNJ = 0;
+	float MkX0 = 0.f, MkY0 = 0.f, MkH = 10.f; int32 MkNI = 0, MkNJ = 0;   // kara maskesi ızgarası
+	FVector2D KvHedef = FVector2D::ZeroVector, KvTurbin = FVector2D::ZeroVector;
+	UPROPERTY() TArray<USceneComponent*> Rotorlar;
+	void GokKur();
 
 	TArray<FTurDugum> Dug;
 	TArray<FTurYol> Yol;
@@ -200,6 +212,14 @@ public:
 	TArray<float> VapurS, VapurBekle; TArray<int32> VapurYon;
 	void YayaKur(); void Yaya(float Dt); void YayaYerlestir(FTurYaya& Y, bool bYakin);
 	void VapurKur(); void Vapur(float Dt);
+
+	// Kervan Yolu bölümü (Bandırma Limanı → rüzgâr sahası): ayrı dünya, aynı oyun
+	bool bKervan = false;
+	int32 AracBas = 0, IstArac = 0;
+	FVector2D KvHedef = FVector2D::ZeroVector;
+	float KvEnIyi[2] = { 0.f, 0.f };
+	void BolumAc(bool bKv);
+	void KervanYukle();
 
 	ETurFaz Faz = ETurFaz::Dil;
 	bool bTr = true;

@@ -1,0 +1,408 @@
+// KERVAN YOLU BÖLÜMÜ — Bandırma Limanı → Edincik yolu rüzgâr sahası (Tur.cpp'nin sonunda dahil edilir).
+// Altın kural: gerçek rota, arazi, yerleşim ve türbinler Kervan Yolu'nun verisinden (Tools/kervan_hazirla.py → KervanVeri.h).
+// Dünya düz değil: gerçek SRTM arazisi, yol profili en çok %8 eğimle; araçlar yamaçta eğilir, yokuşta yavaşlar.
+#include "KervanVeri.h"
+
+float ATurHarita::Arazi(const FVector2D& P) const
+{
+	if (!ArzNI) return 0.f;
+	float Fi = (P.X - ArzX0) / ArzH, Fj = (P.Y - ArzY0) / ArzH;
+	Fi = FMath::Clamp(Fi, 0.f, ArzNI - 1.001f); Fj = FMath::Clamp(Fj, 0.f, ArzNJ - 1.001f);
+	const int32 I = FMath::FloorToInt(Fi), J = FMath::FloorToInt(Fj);
+	const float A = Fi - I, B = Fj - J;
+	auto V = [&](int32 i, int32 j) { return ArzZ[i * ArzNJ + j]; };
+	return V(I, J) * (1 - A) * (1 - B) + V(I + 1, J) * A * (1 - B) + V(I, J + 1) * (1 - A) * B + V(I + 1, J + 1) * A * B;
+}
+
+float ATurHarita::Z(const FVector2D& P) const
+{
+	if (!bKervan) return 0.f;
+	float En = 1e9f, Zy = 0.f, HW = 4.f;
+	for (int32 i : Yakin(P))
+	{
+		float T = 0.f;
+		const float D = SegUz(P, Dug[Yol[i].A].P, Dug[Yol[i].B].P, &T);
+		if (D < En) { En = D; Zy = FMath::Lerp(DugZ[Yol[i].A], DugZ[Yol[i].B], T); HW = Yol[i].HW; }
+	}
+	const float Za = Arazi(P);
+	if (En > HW + 8.f) return Za;
+	const float A = FMath::Clamp((En - (HW + 2.f)) / 6.f, 0.f, 1.f);
+	return FMath::Lerp(Zy, Za, A);
+}
+
+FRotator ATurHarita::Duz(const FVector2D& P, float Yaw) const
+{
+	if (!bKervan) return FRotator(0, Yaw, 0);
+	const float Yr = FMath::DegreesToRadians(Yaw);
+	const FVector2D F(FMath::Cos(Yr), FMath::Sin(Yr)), Rt = Sag(F);
+	const float Zf = Z(P + F * 1.4f), Zb = Z(P - F * 1.4f), Zr = Z(P + Rt * 0.8f), Zl = Z(P - Rt * 0.8f);
+	const FVector Fw = FVector(F.X, F.Y, (Zf - Zb) / 2.8f).GetSafeNormal(), Sg = FVector(Rt.X, Rt.Y, (Zr - Zl) / 1.6f).GetSafeNormal();
+	return FRotationMatrix::MakeFromXY(Fw, Sg).Rotator();
+}
+
+void ATurHarita::Ruzgar(float Dt)
+{
+	for (int32 i = 0; i < Rotorlar.Num(); ++i)
+		if (Rotorlar[i]) Rotorlar[i]->AddLocalRotation(FRotator(0, 0, Dt * (78.f + (i % 5) * 4.f)));
+}
+
+void ATurHarita::KurKervan(ACity* InG)
+{
+	G = InG;
+	G->bHier = true;
+	bKervan = true;
+	const double KurBas = FPlatformTime::Seconds();
+	const bool bMob = PLATFORM_IOS || PLATFORM_ANDROID;
+	// ---- arazi ızgarası
+	ArzX0 = GKvIzX0; ArzY0 = GKvIzY0; ArzH = GKvIzH; ArzNI = GKvIzNI; ArzNJ = GKvIzNJ;
+	ArzZ.SetNumUninitialized(ArzNI * ArzNJ);
+	for (int32 k = 0; k < ArzNI * ArzNJ; ++k) ArzZ[k] = GKvYuk[k] * 0.1f;
+	// kara maskesi: deniz üstü değilse kara (her yere sürülür)
+	MkX0 = ArzX0 - ArzH * 0.5f; MkY0 = ArzY0 - ArzH * 0.5f; MkH = ArzH; MkNI = ArzNI; MkNJ = ArzNJ;
+	Maske.Init(0, MkNI * MkNJ);
+	for (int32 k = 0; k < MkNI * MkNJ; ++k) Maske[k] = ArzZ[k] > -0.5f ? 1 : 0;
+
+	// ---- yol: gerçek rota tek zincir (40 m düğümler), iki şeritli
+	const int32 NY = (int32)UE_ARRAY_COUNT(GKvYol) / 3;
+	for (int32 i = 0; i < NY; ++i) { Dug.Add({ FVector2D(GKvYol[i * 3], GKvYol[i * 3 + 1]), FString() }); DugZ.Add(GKvYol[i * 3 + 2]); }
+	Kom.SetNum(Dug.Num());
+	for (int32 i = 0; i + 1 < NY; ++i)
+	{
+		FTurYol R; R.A = i; R.B = i + 1; R.HW = GKvHW;
+		const FVector2D AB = Dug[i + 1].P - Dug[i].P;
+		R.Len = AB.Size(); R.Dir = AB / FMath::Max(R.Len, 0.01f);
+		Kom[i].Add(Yol.Num()); Kom[i + 1].Add(Yol.Num());
+		Yol.Add(R);
+	}
+	IsikOfset.Init(-1.f, Dug.Num());
+	for (int32 k = 0; k < 34; ++k) Capa.Add(FMath::Min(k * 3, NY - 1));
+	for (int32 yi = 0; yi < Yol.Num(); ++yi)
+	{
+		const FTurYol& Y = Yol[yi];
+		const FVector2D A = Dug[Y.A].P, B = Dug[Y.B].P;
+		const float Pd = Y.HW + 10.f;
+		for (int32 I = FMath::FloorToInt((FMath::Min(A.X, B.X) - Pd) / GHucre); I <= FMath::FloorToInt((FMath::Max(A.X, B.X) + Pd) / GHucre); ++I)
+			for (int32 J = FMath::FloorToInt((FMath::Min(A.Y, B.Y) - Pd) / GHucre); J <= FMath::FloorToInt((FMath::Max(A.Y, B.Y) + Pd) / GHucre); ++J)
+			{
+				const FVector2D Cm((I + 0.5f) * GHucre, (J + 0.5f) * GHucre);
+				if (SegUz(Cm, A, B) < Pd + GHucre * 0.71f) Izgara.FindOrAdd(HucreAnahtar(I, J)).Add(yi);
+			}
+	}
+	KvHedef = Dug.Last().P;
+
+	GokKur();
+	// Marmara ışığı: biraz daha açık gök, kırsalda daha az pus
+	if (SisI) { SisI->SetFogDensity(0.0022f); SisI->SetFogInscatteringColor(FLinearColor(0.6f, 0.68f, 0.78f)); }
+
+	// ---- deniz (Bandırma körfezi)
+	G->Box(FVector(ArzX0 + ArzNI * ArzH * 0.5f, ArzY0 + ArzNJ * ArzH * 0.5f, -6.f), FVector(ArzNI * ArzH + 8000.f, ArzNJ * ArzH + 8000.f, 10.f), 0, FLinearColor(0.03f, 0.12f, 0.16f), 2, 0.06f);
+
+	// ---- arazi örgüsü: yola yakın 1 km'lik paftalar 25 m, uzaktakiler 100 m; tarlalar (buğday, sürülmüş toprak, çayır, maki)
+	TArray<FVector2D> YolOrn;
+	for (int32 i = 0; i < NY; i += 3) YolOrn.Add(Dug[i].P);
+	auto YolaUz = [&](const FVector2D& P) { float D = 1e9f; for (const FVector2D& Q : YolOrn) D = FMath::Min(D, FVector2D::DistSquared(P, Q)); return FMath::Sqrt(D); };
+	UMaterialInterface* Mt[5] = {
+		G->Mat(FLinearColor(0.78f, 0.82f, 0.6f), 12, 0.95f),    // çayır
+		G->Mat(FLinearColor(1.25f, 1.05f, 0.62f), 12, 0.95f),   // biçilmiş buğday
+		G->Mat(FLinearColor(0.62f, 0.5f, 0.4f), 4, 0.95f),      // sürülmüş toprak
+		G->Mat(FLinearColor(0.55f, 0.62f, 0.42f), 12, 0.95f),   // maki / yamaç
+		G->Mat(FLinearColor(0.95f, 0.92f, 0.72f), 12, 0.95f),   // kuru ot
+	};
+	int32 Pafta = 0, Kose = 0;
+	const int32 T = 40;
+	for (int32 ti = 0; ti < ArzNI - 1; ti += T)
+		for (int32 tj = 0; tj < ArzNJ - 1; tj += T)
+		{
+			const int32 I1 = FMath::Min(ti + T, ArzNI - 1), J1 = FMath::Min(tj + T, ArzNJ - 1);
+			const FVector2D Mrk(ArzX0 + (ti + I1) * 0.5f * ArzH, ArzY0 + (tj + J1) * 0.5f * ArzH);
+			const float Uz = YolaUz(Mrk);
+			if (Uz > 6500.f) continue;
+			const bool bInce = Uz < (bMob ? 1300.f : 1900.f);
+			const int32 Ad = bInce ? 1 : 4;
+			TArray<int32> Is, Js;
+			for (int32 i = ti; i < I1; i += Ad) Is.Add(i); Is.Add(I1);
+			for (int32 j = tj; j < J1; j += Ad) Js.Add(j); Js.Add(J1);
+			bool bKara = false;
+			TArray<FVector> V; TArray<FVector> N; TArray<FVector2D> UV; TArray<FLinearColor> Cl; TArray<FProcMeshTangent> Tg;
+			for (int32 i : Is) for (int32 j : Js)
+			{
+				const float Zz = ArzZ[i * ArzNJ + j];
+				bKara |= Zz > -1.f;
+				V.Add(FVector((ArzX0 + i * ArzH) * 100.f, (ArzY0 + j * ArzH) * 100.f, Zz * 100.f));
+				const int32 ia = FMath::Max(i - 1, 0), ib = FMath::Min(i + 1, ArzNI - 1), ja = FMath::Max(j - 1, 0), jb = FMath::Min(j + 1, ArzNJ - 1);
+				const float Dx = (ArzZ[ib * ArzNJ + j] - ArzZ[ia * ArzNJ + j]) / ((ib - ia) * ArzH), Dy = (ArzZ[i * ArzNJ + jb] - ArzZ[i * ArzNJ + ja]) / ((jb - ja) * ArzH);
+				N.Add(FVector(-Dx, -Dy, 1.f).GetSafeNormal());
+				UV.Add(FVector2D(i, j));
+			}
+			if (!bKara) continue;
+			TArray<int32> Tum;
+			UKismetProceduralMeshLibrary::CreateGridMeshTriangles(Is.Num(), Js.Num(), true, Tum);
+			UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);
+			M->SetupAttachment(RootComponent);
+			M->RegisterComponent();
+			M->SetCastShadow(false);
+			if (bInce)
+			{
+				// tarla paftaları: 140 m'lik gerçekçi tarla hücreleri; yamaç ve yol kenarı çayır/maki
+				TArray<int32> Tri[5];
+				for (int32 q = 0; q + 2 < Tum.Num(); q += 3)
+				{
+					const FVector C3 = (V[Tum[q]] + V[Tum[q + 1]] + V[Tum[q + 2]]) / 300.f;
+					const float Nz = (N[Tum[q]].Z + N[Tum[q + 1]].Z + N[Tum[q + 2]].Z) / 3.f;
+					const int32 Ci = FMath::FloorToInt(C3.X / 140.f), Cj = FMath::FloorToInt(C3.Y / 170.f);
+					const uint32 Hs = (uint32)(Ci * 73856093) ^ (uint32)(Cj * 19349663);
+					int32 Tur = Hs % 7 < 2 ? 0 : (Hs % 7 < 4 ? 1 : (Hs % 7 < 5 ? 2 : (Hs % 7 < 6 ? 4 : 0)));
+					if (Nz < 0.94f) Tur = 3;
+					if (C3.Z < 1.5f) Tur = 4;
+					Tri[Tur].Add(Tum[q]); Tri[Tur].Add(Tum[q + 1]); Tri[Tur].Add(Tum[q + 2]);
+				}
+				int32 Sn = 0;
+				for (int32 k = 0; k < 5; ++k)
+				{
+					if (!Tri[k].Num()) continue;
+					M->CreateMeshSection_LinearColor(Sn, V, Tri[k], N, UV, Cl, Tg, false);
+					M->SetMaterial(Sn, Mt[k]);
+					++Sn;
+				}
+			}
+			else
+			{
+				M->CreateMeshSection_LinearColor(0, V, Tum, N, UV, Cl, Tg, false);
+				M->SetMaterial(0, Mt[3]);
+			}
+			++(bInce ? Pafta : Kose);
+		}
+
+	// ---- yol yüzeyi: yumuşatılmış eksen (Catmull-Rom, 10 m), banket + asfalt + kenar/orta çizgiler
+	TArray<FVector2D> Ek, Sg;
+	for (int32 i = 0; i + 1 < NY; ++i)
+	{
+		const FVector2D P0 = Dug[FMath::Max(i - 1, 0)].P, P1 = Dug[i].P, P2 = Dug[i + 1].P, P3 = Dug[FMath::Min(i + 2, NY - 1)].P;
+		const int32 Adim = FMath::Max(1, FMath::RoundToInt(FVector2D::Distance(P1, P2) / 10.f));
+		for (int32 k = 0; k < Adim; ++k)
+		{
+			const float t = (float)k / Adim, t2 = t * t, t3 = t2 * t;
+			Ek.Add((P1 * 2.f + (P2 - P0) * t + (P0 * 2.f - P1 * 5.f + P2 * 4.f - P3) * t2 + (P1 * 3.f - P0 - P2 * 3.f + P3) * t3) * 0.5f);
+		}
+	}
+	Ek.Add(Dug.Last().P);
+	for (int32 i = 0; i < Ek.Num(); ++i) Sg.Add(Sag((Ek[FMath::Min(i + 1, Ek.Num() - 1)] - Ek[FMath::Max(i - 1, 0)]).GetSafeNormal()));
+	TArray<float> Ez; for (const FVector2D& P : Ek) Ez.Add(Z(P));
+	auto Serit = [&](float O0, float O1, float Zo, UMaterialInterface* Mat)
+	{
+		const int32 Parca = 64;
+		for (int32 b = 0; b + 1 < Ek.Num(); b += Parca)
+		{
+			const int32 e = FMath::Min(b + Parca, Ek.Num() - 1);
+			TArray<FVector> V; TArray<FVector> N; TArray<FVector2D> UV; TArray<FLinearColor> Cl; TArray<FProcMeshTangent> Tg; TArray<int32> Tr;
+			for (int32 i = b; i <= e; ++i)
+				for (float O : { O0, O1 })
+				{
+					const FVector2D P = Ek[i] + Sg[i] * O;
+					V.Add(FVector(P.X * 100.f, P.Y * 100.f, (Ez[i] + Zo) * 100.f)); N.Add(FVector::UpVector); UV.Add(FVector2D(i, O));
+				}
+			UKismetProceduralMeshLibrary::CreateGridMeshTriangles(e - b + 1, 2, true, Tr);
+			UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);
+			M->SetupAttachment(RootComponent); M->RegisterComponent(); M->SetCastShadow(false);
+			M->CreateMeshSection_LinearColor(0, V, Tr, N, UV, Cl, Tg, false);
+			M->SetMaterial(0, Mat);
+		}
+	};
+	const float HW = GKvHW;
+	Serit(-HW - 1.8f, HW + 1.8f, 0.02f, G->Mat(FLinearColor(0.72f, 0.66f, 0.56f), 9, 0.95f));   // toprak/çakıl banket
+	Serit(-HW, HW, 0.07f, G->Mat(FLinearColor(0.5f, 0.5f, 0.52f), 8, 0.75f));                  // asfalt
+	UMaterialInterface* Ak = G->Mat(FLinearColor(0.86f, 0.85f, 0.8f), 0, 0.6f);
+	Serit(-HW + 0.25f, -HW + 0.4f, 0.09f, Ak);
+	Serit(HW - 0.4f, HW - 0.25f, 0.09f, Ak);
+	{
+		// orta çizgi: 4 m çizgi, 6 m boşluk (devlet yolu kesik çizgisi)
+		TArray<FVector> V; TArray<FVector> N; TArray<FVector2D> UV; TArray<FLinearColor> Cl; TArray<FProcMeshTangent> Tg; TArray<int32> Tr;
+		for (int32 i = 0; i + 1 < Ek.Num(); ++i)
+		{
+			const FVector2D Pp[2] = { Ek[i], FMath::Lerp(Ek[i], Ek[i + 1], 0.4f) };
+			const float Zp[2] = { Ez[i] + 0.09f, FMath::Lerp(Ez[i], Ez[i + 1], 0.4f) + 0.09f };
+			const int32 B0 = V.Num();
+			for (int32 u = 0; u < 2; ++u) for (float O : { -0.07f, 0.07f })
+			{
+				const FVector2D Q = Pp[u] + Sg[i] * O;
+				V.Add(FVector(Q.X * 100.f, Q.Y * 100.f, Zp[u] * 100.f)); N.Add(FVector::UpVector); UV.Add(FVector2D::ZeroVector);
+			}
+			TArray<int32> T4; UKismetProceduralMeshLibrary::CreateGridMeshTriangles(2, 2, true, T4);
+			for (int32 t : T4) Tr.Add(B0 + t);
+		}
+		UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);
+		M->SetupAttachment(RootComponent); M->RegisterComponent(); M->SetCastShadow(false);
+		M->CreateMeshSection_LinearColor(0, V, Tr, N, UV, Cl, Tg, false);
+		M->SetMaterial(0, Ak);
+	}
+
+	// ---- yol donatısı: elektrik direkleri (ahşap, travers), beyaz-siyah yol kenar dikmeleri, kilometre taşları
+	const FLinearColor Ahsap(0.36f, 0.27f, 0.19f);
+	float Km = 0.f, SonKm = -1.f;
+	for (int32 i = 0; i < Ek.Num(); i += 5)
+	{
+		if (i) Km += FVector2D::Distance(Ek[i - 5], Ek[i]);
+		const FVector2D F = Sag(Sg[i]) * -1.f;   // ileri
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
+		{
+			const FVector2D P = Ek[i] + Sg[i] * (HW + 4.5f);
+			if (Arazi(P) > 0.f)
+			{
+				G->ZOfs = Z(P);
+				G->Shape(G->Cyl, FVector(P.X, P.Y, 4.5f), FVector(0.26f, 0.26f, 9.f), FRotator::ZeroRotator, Ahsap, 5, 0.9f);
+				G->Box(FVector(P.X, P.Y, 8.4f), FVector(0.14f, 1.9f, 0.14f), Yaw, Ahsap, 5, 0.9f);
+				for (int32 s = -1; s <= 1; s += 2) G->Shape(G->Cyl, FVector(P.X + Sg[i].X * s * 0.8f, P.Y + Sg[i].Y * s * 0.8f, 8.6f), FVector(0.1f, 0.1f, 0.22f), FRotator::ZeroRotator, FLinearColor(0.75f, 0.8f, 0.78f), 0, 0.3f);
+				EngelDaire(P, 0.3f);
+			}
+		}
+		for (int32 s = -1; s <= 1; s += 2)
+		{
+			const FVector2D P = Ek[i] + Sg[i] * (s * (HW + 1.2f)) + F * (s * 12.f);
+			G->ZOfs = Z(P);
+			G->Box(FVector(P.X, P.Y, 0.5f), FVector(0.12f, 0.12f, 1.0f), Yaw, FLinearColor(0.9f, 0.9f, 0.88f), 0, 0.5f);
+			G->Box(FVector(P.X, P.Y, 0.8f), FVector(0.13f, 0.13f, 0.18f), Yaw, FLinearColor(0.03f, 0.03f, 0.03f), 0, 0.5f);
+		}
+		if (FMath::FloorToInt(Km / 1000.f) != SonKm)
+		{
+			SonKm = FMath::FloorToInt(Km / 1000.f);
+			const FVector2D P = Ek[i] + Sg[i] * (HW + 2.f);
+			G->ZOfs = Z(P);
+			G->Box(FVector(P.X, P.Y, 0.45f), FVector(0.25f, 0.5f, 0.9f), Yaw, FLinearColor(0.92f, 0.92f, 0.9f), 11, 0.6f);
+			G->Box(FVector(P.X, P.Y, 0.82f), FVector(0.26f, 0.52f, 0.18f), Yaw, FLinearColor(0.75f, 0.1f, 0.08f), 0, 0.6f);
+		}
+	}
+
+	// ---- yerleşim: Bandırma ve köyler (OSM bina dokusu), camiler
+	const int32 NB = (int32)UE_ARRAY_COUNT(GKvBina) / 7;
+	for (int32 b = 0; b < NB; ++b)
+	{
+		const float* B = &GKvBina[b * 7];
+		const FVector2D C(B[0], B[1]);
+		G->ZOfs = B[6] - 0.6f;
+		Basit(C, B[2], B[3], B[4], B[5] + 0.6f, b * 7 + 3);
+		EngelEkle(C, B[2], B[4], B[3]);
+	}
+	for (int32 i = 0; i < Yol.Num(); ++i)
+	{
+		const FVector2D M = (Dug[Yol[i].A].P + Dug[Yol[i].B].P) * 0.5f;
+		for (int32 b = 0; b < NB; b += 3) if (FVector2D::Distance(M, FVector2D(GKvBina[b * 7], GKvBina[b * 7 + 1])) < 90.f) { Yol[i].bAra = true; break; }
+	}
+	for (int32 c = 0; c < (int32)UE_ARRAY_COUNT(GKvCami) / 3; ++c)
+	{
+		const FVector2D C(GKvCami[c * 3], GKvCami[c * 3 + 1]);
+		if (YolUzakligi(C) < 10.f) continue;
+		G->ZOfs = Arazi(C) - 0.5f;
+		Cami(C, FMath::Clamp(GKvCami[c * 3 + 2], 6.f, 11.f), 1, 26.f, 30.f, FLinearColor(0.82f, 0.8f, 0.74f));
+		EngelDaire(C, GKvCami[c * 3 + 2] * 0.9f);
+	}
+
+	// ---- ağaçlar: yol boyunca ve tarla kenarlarında (çınar/meşe ve fıstık çamı), zeytinlik öbekleri
+	for (int32 k = 0; k < (bMob ? 520 : 900); ++k)
+	{
+		const int32 i = Rng.RandRange(0, Ek.Num() - 1);
+		const float Of = (Rng.FRand() < 0.5f ? -1.f : 1.f) * Rng.FRandRange(HW + 7.f, HW + 90.f);
+		const FVector2D P = Ek[i] + Sg[i] * Of + FVector2D(Rng.FRandRange(-6.f, 6.f), Rng.FRandRange(-6.f, 6.f));
+		if (Arazi(P) < 1.f || IcindeMi(P, 3.f) || YolUzakligi(P) < HW + 4.f) continue;
+		G->ZOfs = Arazi(P) - 0.15f;
+		Agac(P, Rng.FRand() < 0.3f ? 2 : 0);
+		EngelDaire(P, 0.45f);
+	}
+
+	// ---- rüzgâr türbinleri (gerçek konumlar): 95 m kule, 110 m rotor; kanatlar döner (poyraz, kuzeydoğu)
+	{
+		const FLinearColor Ak2(0.88f, 0.89f, 0.9f);
+		UMaterialInterface* KanatM = G->Mat(Ak2, 0, 0.35f);
+		const float NacYaw = 35.f;
+		const FVector Ileri = FRotator(0, NacYaw, 0).Vector();
+		const int32 NT = (int32)UE_ARRAY_COUNT(GKvTurbin) / 3;
+		float EnY = 1e9f;
+		for (int32 t = 0; t < NT; ++t)
+		{
+			const FVector2D P(GKvTurbin[t * 3], GKvTurbin[t * 3 + 1]);
+			const float Zt = Arazi(P);
+			if (Zt < 0.5f) continue;
+			G->ZOfs = Zt - 0.5f;
+			G->Shape(G->Cyl, FVector(P.X, P.Y, 0.5f), FVector(16.f, 16.f, 1.2f), FRotator::ZeroRotator, FLinearColor(0.7f, 0.69f, 0.66f), 4, 0.9f);   // temel
+			G->Shape(G->Cyl, FVector(P.X, P.Y, 20.f), FVector(4.4f, 4.4f, 40.f), FRotator::ZeroRotator, Ak2, 0, 0.4f);
+			G->Shape(G->Cyl, FVector(P.X, P.Y, 55.f), FVector(3.7f, 3.7f, 30.f), FRotator::ZeroRotator, Ak2, 0, 0.4f);
+			G->Shape(G->Cyl, FVector(P.X, P.Y, 82.f), FVector(3.0f, 3.0f, 25.f), FRotator::ZeroRotator, Ak2, 0, 0.4f);
+			G->Shape(G->Cyl, FVector(P.X, P.Y, 1.6f), FVector(4.5f, 4.5f, 0.12f), FRotator::ZeroRotator, FLinearColor(0.2f, 0.45f, 0.3f), 0, 0.5f);   // taban şeridi
+			G->Box(FVector(P.X, P.Y, 96.5f) - Ileri * 3.f, FVector(12.f, 4.2f, 4.2f), NacYaw, Ak2, 0, 0.35f);   // nasel
+			const FVector Gob = FVector(P.X, P.Y, 96.5f + Zt - 0.5f) + Ileri * 3.6f;
+			USceneComponent* Rt = NewObject<USceneComponent>(this);
+			Rt->SetMobility(EComponentMobility::Movable);
+			Rt->SetupAttachment(RootComponent); Rt->RegisterComponent();
+			Rt->SetWorldLocationAndRotation(Gob * 100.f, FRotator(0, NacYaw, (t * 37) % 120));
+			UStaticMeshComponent* Gb = NewObject<UStaticMeshComponent>(this);
+			Gb->SetMobility(EComponentMobility::Movable); Gb->SetStaticMesh(G->Sph); Gb->SetMaterial(0, KanatM); Gb->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Gb->SetupAttachment(Rt); Gb->RegisterComponent(); Gb->SetRelativeScale3D(FVector(4.2f, 3.4f, 3.4f));
+			for (int32 k = 0; k < 3; ++k)
+			{
+				const float A = FMath::DegreesToRadians(k * 120.f);
+				const FVector Dr(0, FMath::Sin(A), FMath::Cos(A));
+				for (int32 p = 0; p < 2; ++p)
+				{
+					// kanat: kökte geniş, uçta ince (iki parça)
+					UStaticMeshComponent* Kn = NewObject<UStaticMeshComponent>(this);
+					Kn->SetMobility(EComponentMobility::Movable); Kn->SetStaticMesh(G->Cube); Kn->SetMaterial(0, KanatM); Kn->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					Kn->SetupAttachment(Rt); Kn->RegisterComponent();
+					Kn->SetRelativeLocationAndRotation(Dr * (p ? 3800.f : 1300.f), FRotationMatrix::MakeFromZX(Dr, FVector(1, 0, 0)).Rotator());
+					Kn->SetRelativeScale3D(p ? FVector(0.35f, 1.6f, 33.f) : FVector(0.7f, 3.6f, 22.f));
+					Kn->SetCastShadow(!bMob);
+				}
+			}
+			Rotorlar.Add(Rt);
+			EngelDaire(P, 3.f);
+			const float Dh = FVector2D::Distance(P, KvHedef);
+			if (Dh < EnY) { EnY = Dh; KvTurbin = P - FVector2D(Ileri.X, Ileri.Y) * 18.f; }
+		}
+	}
+
+	// ---- saha girişi: çakıl alan, konteyner ofis, kapı, tabela
+	{
+		const FVector2D P = KvHedef;
+		const FVector2D D = (Dug.Last().P - Dug[NY - 3].P).GetSafeNormal(), Rt = Sag(D);
+		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+		G->ZOfs = Z(P);
+		G->Box(FVector(P.X + D.X * 25.f, P.Y + D.Y * 25.f, 0.0f), FVector(60.f, 45.f, 0.3f), Yaw, FLinearColor(0.7f, 0.66f, 0.6f), 9, 0.95f);
+		for (int32 k = 0; k < 2; ++k)
+		{
+			const FVector2D C = P + D * (18.f + k * 7.f) + Rt * 17.f;
+			G->Box(FVector(C.X, C.Y, 1.35f), FVector(2.45f, 6.06f, 2.6f), Yaw, k ? FLinearColor(0.85f, 0.85f, 0.82f) : FLinearColor(0.2f, 0.42f, 0.3f), 6, 0.7f);
+			EngelEkle(C, Yaw, 2.45f, 6.06f);
+		}
+		for (int32 s = -1; s <= 1; s += 2)
+		{
+			const FVector2D C = P + Rt * (s * (HW + 1.5f));
+			G->Box(FVector(C.X, C.Y, 1.2f), FVector(0.3f, 0.3f, 2.4f), Yaw, FLinearColor(0.8f, 0.6f, 0.1f), 0, 0.5f);
+		}
+		const FVector2D Tb = P - D * 12.f + Rt * (HW + 3.f);
+		G->Box(FVector(Tb.X, Tb.Y, 1.f), FVector(0.12f, 0.12f, 2.f), Yaw, FLinearColor(0.5f, 0.5f, 0.52f), 0, 0.4f);
+		G->Box(FVector(Tb.X, Tb.Y, 2.6f), FVector(0.1f, 3.2f, 1.4f), Yaw, FLinearColor(0.1f, 0.35f, 0.22f), 0, 0.5f);
+		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this);
+		Tx->SetupAttachment(RootComponent); Tx->RegisterComponent();
+		Tx->SetWorldLocationAndRotation(FVector(Tb.X - D.X * 0.07f, Tb.Y - D.Y * 0.07f, G->ZOfs + 2.6f) * 100.f, FRotator(0, Yaw + 180.f, 0));
+		Tx->SetText(FText::FromString(TEXT("RÜZGÂR SAHASI\nŞANTİYE GİRİŞİ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
+		Tx->SetWorldSize(34.f); Tx->SetTextRenderColor(FColor(240, 240, 232));
+	}
+	G->ZOfs = 0.f;
+	LambaMat = Cast<UMaterialInstanceDynamic>(G->Mat(FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f));
+	// performans (İstanbul ile aynı kural): uzak parçalar kırpılır, yassılar gölgesiz; türbinler ve kuleler her yerden görünür
+	const int32 Uzak = bMob ? 70000 : 140000;
+	for (TPair<FString, UInstancedStaticMeshComponent*>& KV : G->Pools)
+	{
+		UInstancedStaticMeshComponent* I = KV.Value;
+		if (!I) continue;
+		TArray<FString> Par; KV.Key.ParseIntoArray(Par, TEXT("|"), false);
+		const float Rough = Par.Num() > 5 ? FCString::Atof(*Par[5]) : 0.7f;
+		const bool bYuvarlak = I->GetStaticMesh() == G->Sph || I->GetStaticMesh() == G->Cone;
+		float MaxZ = 0.f;
+		for (int32 i = 0; i < I->GetInstanceCount(); ++i) { FTransform Tf; if (I->GetInstanceTransform(i, Tf, false)) MaxZ = FMath::Max(MaxZ, Tf.GetScale3D().Z); }
+		if (MaxZ >= 20.f) I->SetCullDistances(0, 0);
+		else if (bYuvarlak && FMath::IsNearlyEqual(Rough, 0.92f, 0.005f)) I->SetCullDistances(0, bMob ? 40000 : 100000);
+		else I->SetCullDistances(0, Uzak);
+		if (MaxZ < 0.7f || Rough <= 0.16f) I->SetCastShadow(false);
+	}
+	UE_LOG(LogTemp, Warning, TEXT("KERVAN harita: %d dugum, %.1f km, %d bina, %d turbin, pafta %d ince + %d kaba, kurulum %.2f sn"),
+		Dug.Num(), Km / 1000.f, NB, Rotorlar.Num(), Pafta, Kose, FPlatformTime::Seconds() - KurBas);
+}
