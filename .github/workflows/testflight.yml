@@ -4,18 +4,22 @@ on:
     branches: [main]
     paths: ['Tools/testflight_internal.py', '.github/workflows/testflight.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   ic:
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     env:
       ASC_KEY_ID: DJSHKK6T3P
       ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
       APP_ID: "6841711266"
-      P8_PATH: /Users/Shared/ayaz-asc/AuthKey_DJSHKK6T3P.p8
+      P8_PATH: /tmp/AuthKey.p8
     steps:
       - uses: actions/checkout@v4
-        with: { clean: false }
-      - run: |
-          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install pyjwt cryptography requests
-          rm -rf ci_tf; mkdir -p ci_tf; "$RUNNER_TEMP/v/bin/python" Tools/testflight_internal.py 2>&1 | tee ci_tf/tf.log
-          cd ci_tf && git init -q . && git checkout -q -b ci-tf && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm tf && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-tf
+      - env: { P8: "${{ secrets.ASC_KEY_P8 }}" }
+        run: printf '%s' "$P8" > /tmp/AuthKey.p8 && pip3 install -q pyjwt cryptography requests
+      - run: mkdir -p out && python3 Tools/testflight_internal.py 2>&1 | tee out/tf.log
+      - if: always()
+        run: |
+          cd out && git init -q . && git checkout -q -b ci-tf && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm tf
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-tf
