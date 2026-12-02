@@ -1,0 +1,20 @@
+name: osm-veri
+on:
+  push:
+    branches: [main]
+    paths: ['Tools/osm_cek.py', '.github/workflows/osm.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p Tools/Data && python3 Tools/osm_cek.py
+      - run: |
+          ls -la Tools/Data
+          git add Tools/Data
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "OSM verisi: İstanbul (yollar, kıyı, binalar)" || exit 0
+          git pull -q --rebase origin main && git push -q origin HEAD:main
