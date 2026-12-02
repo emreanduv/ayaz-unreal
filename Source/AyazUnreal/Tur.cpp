@@ -1984,7 +1984,8 @@ void ATurOyun::YayaYerlestir(FTurYaya& Y, bool bYakin)
 		Y.Hiz = G->Rng.FRandRange(1.15f, 1.5f); Y.Kac = 0.f; Y.Savr = 0.f; Y.Off = FVector2D::ZeroVector; Y.Anim = -1;
 		Y.P = H->Dug[E.A].P + E.Dir * Y.T + Sag(E.Dir) * (Y.Yan * (E.HW + (bKervan ? 2.6f : 1.3f)));
 		return;
-		Y.P = FVector2D(1e5f, 1e5f);   // uygun yer yok: gizli bekler
+	}
+	Y.P = FVector2D(1e5f, 1e5f);   // uygun yer yok: gizli bekler
 }
 
 void ATurOyun::Yaya(float Dt)
