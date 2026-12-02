@@ -676,10 +676,10 @@ void ATurHarita::SaatAyarla(int32 Saat)
 	}
 	else if (Saat == 2)   // gece: ay ışığı, lacivert gök, yanan fenerler
 	{
-		GunesI->SetWorldRotation(FRotator(-42.f, 60.f, 0.f)); GunesI->SetIntensity(0.22f); GunesI->SetLightColor(FLinearColor(0.58f, 0.68f, 1.f));
-		GokI->SetIntensity(0.16f);
-		SisI->SetFogDensity(0.005f); SisI->SetFogInscatteringColor(FLinearColor(0.05f, 0.07f, 0.12f));
-		S.WhiteTemp = 7600.f; S.AutoExposureBias = bMob ? -0.6f : -0.9f; Lamba = 22.f;
+		GunesI->SetWorldRotation(FRotator(-42.f, 60.f, 0.f)); GunesI->SetIntensity(0.4f); GunesI->SetLightColor(FLinearColor(0.58f, 0.68f, 1.f));
+		GokI->SetIntensity(0.3f);
+		SisI->SetFogDensity(0.005f); SisI->SetFogInscatteringColor(FLinearColor(0.06f, 0.08f, 0.14f));
+		S.WhiteTemp = 7400.f; S.AutoExposureBias = bMob ? 0.1f : -0.1f; Lamba = 26.f;
 	}
 	else   // öğle
 	{
@@ -689,6 +689,10 @@ void ATurHarita::SaatAyarla(int32 Saat)
 		S.WhiteTemp = 6000.f; S.AutoExposureBias = bMob ? 0.3f : 0.6f;
 	}
 	if (LambaMat) LambaMat->SetScalarParameterValue(TEXT("Power"), Lamba);
+	// pencereler: gün batımında yer yer, gece çoğu yanar (cephe ve ofis dokularının alfa kanalı)
+	const float Pencere = Saat == 2 ? 6.f : (Saat == 1 ? 1.2f : 0.f);
+	for (TPair<FString, UMaterialInstanceDynamic*>& KV : G->Mids)
+		if (KV.Value && (KV.Key.StartsWith(TEXT("14|")) || KV.Key.StartsWith(TEXT("15|")))) KV.Value->SetScalarParameterValue(TEXT("Glow"), Pencere);
 	GokI->RecaptureSky();
 }
 
@@ -1611,8 +1615,8 @@ void ATurOyun::Basla()
 			FarIsik = NewObject<USpotLightComponent>(this);
 			FarIsik->SetMobility(EComponentMobility::Movable);
 			FarIsik->SetIntensityUnits(ELightUnits::Lumens);
-			FarIsik->SetIntensity(9000.f);
-			FarIsik->SetAttenuationRadius(5500.f);
+			FarIsik->SetIntensity(60000.f);
+			FarIsik->SetAttenuationRadius(7000.f);
 			FarIsik->SetInnerConeAngle(16.f); FarIsik->SetOuterConeAngle(34.f);
 			FarIsik->SetLightColor(FLinearColor(1.f, 0.94f, 0.82f));
 			FarIsik->SetCastShadows(false);
