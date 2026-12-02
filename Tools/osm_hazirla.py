@@ -234,6 +234,19 @@ for w in binalar:
             yon = math.degrees(math.atan2(uy, ux)) + (0 if qx * ux + qy * uy > 0 else 180); en, derin = Lv, Lu
         else:
             yon = math.degrees(math.atan2(ux, -uy)) + (0 if -qx * uy + qy * ux > 0 else 180); en, derin = Lu, Lv
+    # dikdörtgen yola ya da kaldırıma taşıyorsa (L biçimli/düzensiz iz) yoldan uzaklaşana dek küçült
+    rf = math.radians(yon); fx, fy = math.cos(rf), math.sin(rf)
+    def tasiyor(dd, ee):
+        for a_ in (-0.5, 0, 0.5):
+            for b_ in (-0.5, 0, 0.5):
+                if a_ == 0 and b_ == 0: continue
+                p_ = (mx + fx * dd * a_ - fy * ee * b_, my + fy * dd * a_ + fx * ee * b_)
+                if yolmesafe(p_)[0] < 3.2: return True
+        return False
+    if not yas:
+        k_ = 0
+        while tasiyor(derin, en) and k_ < 8: derin *= 0.85; en *= 0.85; k_ += 1
+        if k_ == 8 or derin < 3 or en < 3: continue
     bina.append((d, mx, my, yon % 360, en, derin, hh, A))
 bina.sort(key=lambda b: b[0])
 bina = [b for b in bina if b[0] < 900][:16000] + [b for b in bina if b[0] >= 900][:1500]

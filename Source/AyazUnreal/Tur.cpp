@@ -209,7 +209,7 @@ float ATurHarita::Carp(FVector2D& P, FVector2D& V, float R) const
 			if (Px <= 0.f || Py <= 0.f) continue;
 			if (Px < Py) { N = E.F * (Lx >= 0.f ? 1.f : -1.f); Pen = Px; } else { N = Rt * (Ly >= 0.f ? 1.f : -1.f); Pen = Py; }
 		}
-		if (YolUzakligi(P) < -0.5f) continue;   // yolun içine taşan iz yolu kapatmaz
+		if (E.HE >= 0.f && YolUzakligi(P) < 1.5f) continue;    // yol ve kaldırım bandını hiçbir bina izi kapatmaz (ağaç/direk kapatır)
 		P += N * Pen;
 		const float Vn = FVector2D::DotProduct(V, N);
 		if (Vn < 0.f) { V -= N * Vn * 1.35f; V *= 0.88f; Darbe = FMath::Max(Darbe, -Vn); }
