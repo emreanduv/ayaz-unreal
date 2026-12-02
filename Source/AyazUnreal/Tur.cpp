@@ -1916,6 +1916,7 @@ void ATurOyun::Yaya(float Dt)
 		int32 Iste = Y.bDur ? Y.DurAnim : Y.YurAnim;
 		float Rate = Y.bDur ? 1.f : Y.Hiz / 1.3f;
 		FVector2D Yon2 = E->Dir * (float)Y.Yon;
+		Y.Savr -= Dt;
 		if (Y.Kac > 0.f)
 		{
 			Y.Kac -= Dt;
@@ -1923,7 +1924,6 @@ void ATurOyun::Yaya(float Dt)
 			Y.Off += Y.Ev * (bYuv ? 5.2f : 4.2f) * Dt;
 			Iste = Y.Savr > 0.f ? 6 : (bYuv ? 5 : 4); Rate = 1.f; Yon2 = Y.Savr > 0.f ? -Y.Ev : Y.Ev;
 		}
-		Y.Savr -= Dt;
 		else if (Y.Off.SizeSquared() > 0.01f)
 		{
 			// kaldırımdaki yerine yürüyerek döner
