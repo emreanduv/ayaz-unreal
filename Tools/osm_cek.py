@@ -20,12 +20,13 @@ def sor(q):
 b = "%s,%s,%s,%s" % KUTU
 yol = sor(f'[out:json][timeout:240];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential)(_link)?$"]({b});out geom tags;')
 kiyi = sor(f'[out:json][timeout:240];(way["natural"="coastline"]({b});way["natural"="water"]({b});relation["natural"="water"]({b}););out geom;')
+yesil = sor(f'[out:json][timeout:240];(way["leisure"~"^(park|garden|pitch)$"]({b});way["landuse"~"^(grass|recreation_ground|cemetery|forest)$"]({b});way["natural"~"^(wood|scrub)$"]({b}););out geom tags;')
 bina = sor(f'[out:json][timeout:300];way["building"]({b});out geom tags;')
 
 def yaz(ad, veri):
     with gzip.open(f"Tools/Data/{ad}.json.gz", "wt", encoding="utf-8") as f: json.dump(veri, f, ensure_ascii=False, separators=(",", ":"))
 
-ETK = ("highway", "name", "lanes", "oneway", "bridge", "tunnel", "building", "building:levels", "height", "amenity", "historic", "tourism")
+ETK = ("leisure", "landuse", "natural", "highway", "name", "lanes", "oneway", "bridge", "tunnel", "building", "building:levels", "height", "amenity", "historic", "tourism")
 def sade(r):
     out = []
     for e in r.get("elements", []):
@@ -33,7 +34,8 @@ def sade(r):
         out.append({"t": {k: v for k, v in e.get("tags", {}).items() if k in ETK}, "g": [[round(p["lat"], 6), round(p["lon"], 6)] for p in e["geometry"]]})
     return out
 y, k, bb = sade(yol), sade(kiyi), sade(bina)
-yaz("yollar", y); yaz("kiyi", k); yaz("binalar", bb)
-ozet = f"OpenStreetMap katkıcıları (ODbL), Overpass API, {time.strftime('%Y-%m-%d')}. Kutu {KUTU}. yol {len(y)}, kıyı/su {len(k)}, bina {len(bb)}"
+ye = sade(yesil)
+yaz("yollar", y); yaz("kiyi", k); yaz("binalar", bb); yaz("yesil", ye)
+ozet = f"OpenStreetMap katkıcıları (ODbL), Overpass API, {time.strftime('%Y-%m-%d')}. Kutu {KUTU}. yol {len(y)}, kıyı/su {len(k)}, bina {len(bb)}, yeşil alan {len(ye)}"
 open("Tools/Data/KAYNAK.txt", "w", encoding="utf-8").write(ozet + "\n")
 print(ozet)
