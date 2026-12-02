@@ -48,7 +48,8 @@ jobs:
             "$ED" "$PWD/AyazUnreal.uproject" -run=pythonscript -script="$PWD/Tools/make_content.py" -unattended -nop4 -nosplash -NullRHI -stdout 2>&1 | tee ci/2_content.log | grep -E "AYAZ" | tail -20
           fi
           ls Content/Gen
-          if [ ! -f Content/Gen/Chars/SK_UAL.uasset ]; then
+          mkdir -p Tools/Art/Muzik/wav; for f in Tools/Art/Muzik/*.m4a; do n=$(basename "$f" .m4a); [ -f "Tools/Art/Muzik/wav/$n.wav" ] || afconvert -f WAVE -d LEI16@32000 "$f" "Tools/Art/Muzik/wav/$n.wav"; done; ls Tools/Art/Muzik/wav | wc -l
+          if [ ! -f Content/Gen/Chars/SK_UAL.uasset ] || [ ! -d Content/Gen/Muzik ]; then
             rm -rf Content/Gen/Chars
             EDA="$UE/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
             perl -e 'alarm shift; exec @ARGV' 1300 "$EDA" "$PWD/AyazUnreal.uproject" -ExecutePythonScript="$PWD/Tools/make_chars.py" -unattended -nosplash -nullrhi -nop4 -stdout > ci/2b_chars.log 2>&1 || echo "editor exit $?"

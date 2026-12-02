@@ -115,6 +115,37 @@ void USynthWave::Gen(USoundWaveProcedural* W, int32 Samples)
 				+ (bDum ? FMath::Sin((float)(Tin * 2.0 * PI * 70.0)) * Dr * 0.7f : 0.f)
 				+ (bTek ? Lp * Dr * 0.35f : 0.f)) * G;
 		}
+		else if (Mode == 7)     // şehir ambiyansı: uzak trafik uğultusu, martılar; Hit = vapur düdüğü
+		{
+			Lp += (Nz - Lp) * 0.012f;
+			Lp2 += (Lp - Lp2) * 0.05f;
+			float Mart = 0.f;
+			for (int32 k = 0; k < 2; ++k)
+			{
+				const double Per = k ? 11.7 : 8.3, Cyc = FMath::Fmod(Tm + k * 3.1, Per);
+				if (Cyc < 1.15)
+				{
+					const double Tc = FMath::Fmod(Cyc, 0.38);
+					if (Tc < 0.28)
+					{
+						const double Fm = 1850.0 - Tc * 2300.0 + FMath::Sin(Tc * 95.0) * 70.0 - k * 180.0;
+						if (k) { Ph2 += Fm / SR; if (Ph2 > 1.0) Ph2 -= 1.0; } else { Ph += Fm / SR; if (Ph > 1.0) Ph -= 1.0; }
+						const double Pk = k ? Ph2 : Ph;
+						Mart += (float)(FMath::Sin(Pk * 2.0 * PI) + 0.35 * FMath::Sin(Pk * 4.0 * PI)) * (float)FMath::Sin(PI * Tc / 0.28) * (k ? 0.10f : 0.14f);
+					}
+				}
+			}
+			Hit *= 0.999975f;
+			const float Duduk = Hit > 0.002f ? (float)(FMath::Sin(Tm * 2.0 * PI * 98.0) * 0.6 + FMath::Sin(Tm * 2.0 * PI * 147.0) * 0.4 + FMath::Sin(Tm * 2.0 * PI * 196.0) * 0.15) * FMath::Min(1.f, (1.f - Hit) * 30.f + 0.05f) * Hit : 0.f;
+			V = (Lp2 * 5.f + Mart + Duduk * 0.5f) * G;
+		}
+		else if (Mode == 8)     // lastik sürtünmesi: dar bantlı, titreşen gıcırtı
+		{
+			const double Fq = 1050.0 + FMath::Sin(Tm * 37.0) * 140.0 + Nz * 90.0;
+			Ph += Fq / SR; if (Ph > 1.0) Ph -= 1.0;
+			Lp += (Nz - Lp) * 0.3f;
+			V = ((float)FMath::Sin(Ph * 2.0 * PI) * 0.6f + Lp * 0.5f) * G;
+		}
 		else                    // winter wind
 		{
 			const float Cut = 0.006f + 0.012f * (0.5f + 0.5f * FMath::Sin((float)Tm * 0.37f) * FMath::Sin((float)Tm * 0.11f + 1.f));

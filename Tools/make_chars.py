@@ -98,7 +98,7 @@ try:
     unreal.log('AYAZ atlas material ok')
 
     # environment textures (Poly Haven CC0) + comic panels
-    for sub, names in [('Env', ['T_brick', 'T_concrete', 'T_wood', 'T_container', 'T_plaster']), ('Comic', ['C_yard', 'C_crate', 'C_door', 'C_rustem', 'C_dawn'])]:
+    for sub, names in [('Env', ['T_brick', 'T_concrete', 'T_wood', 'T_container', 'T_plaster', 'T_asphalt', 'T_paving', 'T_roof', 'T_stone', 'T_grass', 'T_cobble']), ('Comic', ['C_yard', 'C_crate', 'C_door', 'C_rustem', 'C_dawn'])]:
         for t in names:
             tk = unreal.AssetImportTask()
             tk.set_editor_property('filename', os.path.join(ART, sub, t + '.png'))
@@ -114,6 +114,33 @@ try:
             tex.set_editor_property('lod_group', unreal.TextureGroup.TEXTUREGROUP_UI)
             tex.set_editor_property('never_stream', True)
             eal.save_asset(tex.get_path_name(), only_if_is_dirty=False)
+    # Mr. Anduv! FM: Tools/Art/Muzik/wav/*.wav (CI'da m4a'dan afconvert ile) → /Game/Gen/Muzik/Muz_*
+    MZ = os.path.join(ART, 'Muzik', 'wav')
+    if os.path.isdir(MZ):
+        for f in sorted(os.listdir(MZ)):
+            if not f.endswith('.wav'):
+                continue
+            tk = unreal.AssetImportTask()
+            tk.set_editor_property('filename', os.path.join(MZ, f))
+            tk.set_editor_property('destination_path', ROOT + '/Muzik')
+            tk.set_editor_property('destination_name', 'Muz_' + f[:-4].replace('-', '_'))
+            tk.set_editor_property('automated', True)
+            tk.set_editor_property('save', True)
+            tk.set_editor_property('replace_existing', True)
+            at.import_asset_tasks([tk])
+        for p in eal.list_assets(ROOT + '/Muzik', recursive=False):
+            snd = eal.load_asset(p)
+            for prop, val in (('compression_quality', 38), ('looping', False)):
+                try:
+                    snd.set_editor_property(prop, val)
+                except Exception as e:
+                    unreal.log_warning('AYAZ muzik %s: %s' % (prop, e))
+            try:
+                snd.set_editor_property('loading_behavior', unreal.SoundWaveLoadingBehavior.LOAD_ON_DEMAND)
+            except Exception as e:
+                unreal.log_warning('AYAZ muzik loading: %s' % e)
+            eal.save_asset(p, only_if_is_dirty=False)
+        unreal.log('AYAZ muzik: %d parca' % len(eal.list_assets(ROOT + '/Muzik', recursive=False)))
     # triplanar world-aligned material: Tex, Size (cm per tile), Tint, Rough
     if eal.does_asset_exist(ROOT + '/M_WTex'):
         eal.delete_asset(ROOT + '/M_WTex')

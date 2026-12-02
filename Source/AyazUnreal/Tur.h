@@ -151,6 +151,16 @@ public:
 	UPROPERTY() UAudioComponent* MotorA;
 	UPROPERTY() UAudioComponent* SirenA;
 	UPROPERTY() UAudioComponent* MuzikA;
+	UPROPERTY() USynthWave* AmbW;
+	UPROPERTY() USynthWave* LastikW;
+	UPROPERTY() UAudioComponent* AmbA;
+	UPROPERTY() UAudioComponent* LastikA;
+	// Mr. Anduv! FM: menüde açılış teması, oyunda İstanbul şarkıları (karışık sıra)
+	UPROPERTY() UAudioComponent* RadyoA;
+	int32 RadyoI = -1, RadyoK = 0; TArray<int32> RadyoSira; bool bRadyo = true, bRadyoVar = false; float RadyoYazi = 0.f;
+	bool RadyoCal(int32 Idx);
+	void RadyoSonraki();
+	void RadyoTick(float Dt);
 	UPROPERTY() UAudioComponent* CarpA;
 	UPROPERTY() ATurArac* Tramvay;
 	float TramT = 0.f; int32 TramYon = 1;
