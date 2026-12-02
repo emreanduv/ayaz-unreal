@@ -63,6 +63,15 @@ public:
 private:
 	void Bina(FVector2D C, float Yaw, float En, float Derin, float H, int32 Stil);
 	void Basit(FVector2D C, float Yaw, float En, float Derin, float H, int32 Stil);
+	// selatin camisi: gerçek ölçülerle ana kubbe, kasnak, yarım kubbeler, ağırlık kuleleri, avlu, şadırvan, çok şerefeli minareler
+	void Kulliye(FVector2D C, float Cap, float Tepe, int32 Yarim, int32 Minare, float MinH, float Yaw, FLinearColor Tas, bool bAvlu, int32 Tur);
+	// saat: 0 öğle, 1 gün batımı, 2 gece
+	void SaatAyarla(int32 Saat);
+	UPROPERTY() class UDirectionalLightComponent* GunesI;
+	UPROPERTY() class USkyLightComponent* GokI;
+	UPROPERTY() class UExponentialHeightFogComponent* SisI;
+	UPROPERTY() class UPostProcessComponent* PPI;
+	UPROPERTY() class UMaterialInstanceDynamic* LambaMat;
 	void Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float Yaw, FLinearColor Tas);
 	void Simge();
 	void Agac(FVector2D P, int32 Tur);          // 0 çınar, 1 servi, 2 fıstık çamı, 3 erguvan
@@ -159,6 +168,8 @@ public:
 	UPROPERTY() UAudioComponent* RadyoA;
 	int32 RadyoI = -1, RadyoK = 0; TArray<int32> RadyoSira; bool bRadyo = true, bRadyoVar = false; float RadyoYazi = 0.f;
 	bool RadyoCal(int32 Idx);
+	int32 Saat = 0;   // 0 öğle, 1 gün batımı, 2 gece
+	UPROPERTY() class USpotLightComponent* FarIsik;
 	void RadyoSonraki();
 	void RadyoTick(float Dt);
 	UPROPERTY() UAudioComponent* CarpA;
