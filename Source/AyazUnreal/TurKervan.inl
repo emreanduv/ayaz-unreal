@@ -136,7 +136,7 @@ void ATurHarita::KurKervan(ACity* InG)
 			}
 			if (!bKara) continue;
 			TArray<int32> Tum;
-			UKismetProceduralMeshLibrary::CreateGridMeshTriangles(Is.Num(), Js.Num(), true, Tum);
+			UKismetProceduralMeshLibrary::CreateGridMeshTriangles(Is.Num(), Js.Num(), false, Tum);
 			UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);
 			M->SetupAttachment(RootComponent);
 			M->RegisterComponent();
@@ -201,7 +201,7 @@ void ATurHarita::KurKervan(ACity* InG)
 					const FVector2D P = Ek[i] + Sg[i] * O;
 					V.Add(FVector(P.X * 100.f, P.Y * 100.f, (Ez[i] + Zo) * 100.f)); N.Add(FVector::UpVector); UV.Add(FVector2D(i, O));
 				}
-			UKismetProceduralMeshLibrary::CreateGridMeshTriangles(e - b + 1, 2, true, Tr);
+			UKismetProceduralMeshLibrary::CreateGridMeshTriangles(e - b + 1, 2, false, Tr);
 			UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);
 			M->SetupAttachment(RootComponent); M->RegisterComponent(); M->SetCastShadow(false);
 			M->CreateMeshSection_LinearColor(0, V, Tr, N, UV, Cl, Tg, false);
@@ -227,7 +227,7 @@ void ATurHarita::KurKervan(ACity* InG)
 				const FVector2D Q = Pp[u] + Sg[i] * O;
 				V.Add(FVector(Q.X * 100.f, Q.Y * 100.f, Zp[u] * 100.f)); N.Add(FVector::UpVector); UV.Add(FVector2D::ZeroVector);
 			}
-			TArray<int32> T4; UKismetProceduralMeshLibrary::CreateGridMeshTriangles(2, 2, true, T4);
+			TArray<int32> T4; UKismetProceduralMeshLibrary::CreateGridMeshTriangles(2, 2, false, T4);
 			for (int32 t : T4) Tr.Add(B0 + t);
 		}
 		UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);

@@ -1889,7 +1889,9 @@ void ATurOyun::YayaKur()
 		TEXT("Jog_Fwd_Loop"), TEXT("Roll"), TEXT("Hit_Knockback"), TEXT("Walk_Formal_Loop"), TEXT("Idle_Loop") };
 	for (const TCHAR* A : An)
 		YayaAnim.Add(LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Gen/Chars/A_Armature_%s.A_Armature_%s"), A, A)));
-	USkeletalMesh* Govde = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_UAL.SK_UAL"));
+	// gövde: kıyafetlerin yapıldığı temel beden (SK_Hero, Ayaz'daki dövüşçülerle aynı); iskelet uyuşmazsa UAL mankeni
+	USkeletalMesh* Govde = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Hero.SK_Hero"));
+	if (!Govde || (YayaAnim[0] && Govde->GetSkeleton() != YayaAnim[0]->GetSkeleton())) Govde = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_UAL.SK_UAL"));
 	if (!Govde || !YayaAnim[0]) { UE_LOG(LogTemp, Warning, TEXT("TUR yaya: karakter/hareket yok")); return; }
 	USkeletalMesh* Kiyafet[2] = { LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Peasant.SK_Peasant")), LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Ranger.SK_Ranger")) };
 	USkeletalMesh* Sac[2] = { LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_HairParted.SK_HairParted")), LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_HairBuzzed.SK_HairBuzzed")) };
