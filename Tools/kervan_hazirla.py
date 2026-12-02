@@ -110,8 +110,9 @@ def main():
         m = d < dmin
         dmin[m] = d[m]; hyol[m] = Pz[k] + (Pz[k + 1] - Pz[k]) * t[m]
     dmin = dmin.reshape(XX.shape); hyol = hyol.reshape(XX.shape)
-    a = np.clip((dmin - (HW + 8)) / 40.0, 0, 1); a = a * a * (3 - 2 * a)
-    Hz = (hyol - 0.35) * (1 - a) + Hd * a
+    # 25 m ızgarada yol kenarına değen üçgenlerin hiçbir köşesi yolun üstüne çıkmasın: geniş düz bant (yarma/dolgu sekisi)
+    a = np.clip((dmin - (HW + 30)) / 45.0, 0, 1); a = a * a * (3 - 2 * a)
+    Hz = (hyol - 0.5) * (1 - a) + Hd * a
     # deniz: DEM ≤ 0 ve yoldan uzak → deniz tabanı
     deniz = (Hd <= 0.5) & (a > 0.5)
     Hz[deniz] = np.minimum(Hz[deniz], -3.0)

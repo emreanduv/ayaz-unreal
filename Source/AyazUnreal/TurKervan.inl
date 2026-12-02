@@ -102,11 +102,11 @@ void ATurHarita::KurKervan(ACity* InG)
 	for (int32 i = 0; i < NY; i += 3) YolOrn.Add(Dug[i].P);
 	auto YolaUz = [&](const FVector2D& P) { float D = 1e9f; for (const FVector2D& Q : YolOrn) D = FMath::Min(D, FVector2D::DistSquared(P, Q)); return FMath::Sqrt(D); };
 	UMaterialInterface* Mt[5] = {
-		G->Mat(FLinearColor(0.78f, 0.82f, 0.6f), 12, 0.95f),    // çayır
-		G->Mat(FLinearColor(1.25f, 1.05f, 0.62f), 12, 0.95f),   // biçilmiş buğday
-		G->Mat(FLinearColor(0.62f, 0.5f, 0.4f), 4, 0.95f),      // sürülmüş toprak
-		G->Mat(FLinearColor(0.55f, 0.62f, 0.42f), 12, 0.95f),   // maki / yamaç
-		G->Mat(FLinearColor(0.95f, 0.92f, 0.72f), 12, 0.95f),   // kuru ot
+		G->Mat(FLinearColor(0.6f, 0.78f, 0.46f), 12, 0.95f),    // çayır (Aralık: yeşermiş)
+		G->Mat(FLinearColor(1.02f, 0.92f, 0.66f), 12, 0.95f),   // anız
+		G->Mat(FLinearColor(0.58f, 0.46f, 0.37f), 4, 0.95f),    // sürülmüş toprak
+		G->Mat(FLinearColor(0.44f, 0.56f, 0.36f), 12, 0.95f),   // maki / yamaç
+		G->Mat(FLinearColor(0.82f, 0.84f, 0.62f), 12, 0.95f),   // kıyı otu
 	};
 	int32 Pafta = 0, Kose = 0;
 	const int32 T = 40;
@@ -209,7 +209,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		}
 	};
 	const float HW = GKvHW;
-	Serit(-HW - 1.8f, HW + 1.8f, 0.02f, G->Mat(FLinearColor(0.72f, 0.66f, 0.56f), 9, 0.95f));   // toprak/çakıl banket
+	Serit(-HW - 1.8f, HW + 1.8f, 0.04f, G->Mat(FLinearColor(0.5f, 0.45f, 0.38f), 4, 0.95f));   // toprak/çakıl banket
 	Serit(-HW, HW, 0.07f, G->Mat(FLinearColor(0.5f, 0.5f, 0.52f), 8, 0.75f));                  // asfalt
 	UMaterialInterface* Ak = G->Mat(FLinearColor(0.86f, 0.85f, 0.8f), 0, 0.6f);
 	Serit(-HW + 0.25f, -HW + 0.4f, 0.09f, Ak);

@@ -1908,10 +1908,10 @@ void ATurOyun::YayaKur()
 	// gerçek İstanbul sokağı: koyu lacivert/gri/bej/haki/bordo giysiler, ten ve saç tonları (ortak malzemeler, az çizim çağrısı)
 	static const FLinearColor Giysi[8] = { {0.20f, 0.22f, 0.30f}, {0.42f, 0.42f, 0.44f}, {0.78f, 0.70f, 0.58f}, {0.36f, 0.38f, 0.26f},
 		{0.48f, 0.16f, 0.16f}, {0.16f, 0.16f, 0.18f}, {0.62f, 0.64f, 0.70f}, {0.30f, 0.22f, 0.16f} };
-	static const FLinearColor Ten[3] = { {1.25f, 1.12f, 1.0f}, {1.05f, 0.9f, 0.78f}, {0.8f, 0.66f, 0.55f} };
+	static const FLinearColor Ten[3] = { {1.6f, 1.32f, 1.15f}, {1.35f, 1.08f, 0.92f}, {1.0f, 0.8f, 0.66f} };
 	static const FLinearColor SacR[3] = { {0.08f, 0.06f, 0.05f}, {0.26f, 0.17f, 0.1f}, {0.55f, 0.53f, 0.5f} };
 	TArray<UMaterialInterface*> GiyM, TenM, SacM;
-	for (int32 i = 0; i < 8; ++i) GiyM.Add(TexMat(i % 2 ? TEXT("T_Ranger_BaseColor") : TEXT("T_Peasant_BaseColor"), Giysi[i], 0.8f));
+	for (int32 i = 0; i < 8; ++i) GiyM.Add(TexMat(Kiyafet[1] ? TEXT("T_Ranger_BaseColor") : TEXT("T_Peasant_BaseColor"), Giysi[i] * 1.6f, 0.8f));
 	for (const FLinearColor& C : Ten) TenM.Add(TexMat(TEXT("T_Superhero_Male_Dark"), C, 0.55f));
 	for (const FLinearColor& C : SacR) SacM.Add(TexMat(TEXT("T_Hair_1_BaseColor"), C, 0.5f));
 	UMaterialInterface* Goz = G->Mat(FLinearColor(0.01f, 0.01f, 0.01f), 0, 0.2f, 0.f);
@@ -1961,7 +1961,7 @@ void ATurOyun::YayaKur()
 			for (int32 k = 0; k < P->GetNumMaterials(); ++k) P->SetMaterial(k, Mt);
 		};
 		const int32 Gi = G->Rng.RandRange(0, 7);
-		Parca(Kiyafet[Gi % 2], GiyM[Gi]);
+		Parca(Kiyafet[Kiyafet[1] ? 1 : 0], GiyM[Gi]);   // tam kapalı gömlek-pantolon (köylü yeleği çıplak gövde gösteriyordu)
 		UMaterialInterface* SM = SacM[G->Rng.FRand() < 0.18f ? 2 : G->Rng.RandRange(0, 1)];
 		Parca(Sac[G->Rng.RandRange(0, 1)], SM);
 		Parca(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Brows.SK_Brows")), SM);
