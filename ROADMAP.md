@@ -12,8 +12,8 @@ Gerçek veri: `Tools/Data/*.json.gz` (OSM/ODbL, GitHub sunucusunda `Tools/osm_ce
 3. [x] Yol yüzeyi: üst üste binen asfalt/kavşak parçalarının titreşmesi ve telefonda lekeli gölge (tek parça yol şeridi, gölge düzeltmesi)
 4. [ ] (ilk tur yapıldı: köşe/ayna/kavis) Araç modelleri yetişkin kalitesine — devam: kutu görünümü bitir (pah kırılmış kaporta, çamurluk kavisleri, yan aynalar, kapı çizgileri, cam çerçeveleri, jant ayrıntısı, metalik boya); Devrim arka görünüşü (arkadan iki küre gibi görünen çamurluklar → düzgün arka panel, stoplar, tampon); diğer araçların ayrıntısı
 5. [ ] (rötuş) Vitrin camlarındaki gürültülü yansıma (telefon)
-6. [ ] (rötuş — pencereler/ayrıntı eklendi) Simgeler gerçek ölçü ve biçimde: Galata Kulesi, Ayasofya, Sultanahmet, Süleymaniye, Dolmabahçe, Kız Kulesi
-7. [ ] Günün saatleri: sabah / gün batımı / gece (fenerler, cami aydınlatmaları, köprü ışıkları)
+6. [x] Simgeler gerçek ölçü ve biçimde (1.0.21; kalan rötuş: Kız Kulesi, Sirkeci Garı, Beyazıt Kulesi ayrıntısı): Galata Kulesi, Ayasofya, Sultanahmet, Süleymaniye, Dolmabahçe, Kız Kulesi
+7. [x] (1.0.21; rötuş: cami ışıklandırması, köprü ışıkları, vapur pencereleri) Günün saatleri: sabah / gün batımı / gece (fenerler, cami aydınlatmaları, köprü ışıkları)
 8. [x] Ara sokaklar (tüm oyun alanı, 480 km), çalışan trafik ışıkları, yayalar, vapurlar
 9. [ ] Tur (Circuit) modu ve yeni parkurlar
 10. [ ] Anadolu yakası: Üsküdar–Kadıköy ve köprü bağlantısı
@@ -23,6 +23,7 @@ Gerçek veri: `Tools/Data/*.json.gz` (OSM/ODbL, GitHub sunucusunda `Tools/osm_ce
 Emre'nin isteği: ana gövde eksiksiz; otomasyon yalnız rötuş ve yeni özellik yapar, ana gövdeyi bozmaz. Her turda Mac FPS kaydı (`ci/4_run.log` içinde "TUR performans") 1.0.18'deki 38 FPS'in altına düşmemeli; düşerse önce performans düzeltilir.
 
 ## Günlük
+- 2026-12-02 — 1.0.21 TestFlight: selatin camileri gerçek ölçülerle (Süleymaniye, Sultanahmet 6 minare, Ayasofya payandalı, Yeni Cami; kasnak pencereleri, yarım kubbeler, ağırlık kuleleri, avlu+şadırvan, çok şerefeli minareler), Galata gerçek oranı (Ø16.45 m), Dolmabahçe pencereli cephe+sütunlar+salon kubbesi; saat seçimi (öğle/gün batımı/gece: sabit gece pozlaması, yanan fenerler, ışıklı pencereler, araç farı); oyuncu araçlarında jant kolu/göbek/fren diski. Mac 37.7 FPS.
 - 2026-12-02 — 1.0.20 TestFlight: karada her yere sürülebilir (refüj/meydan/park; yalnız bina-ağaç-direk-deniz engel), pencereli cephe + ofis cephesi dokuları (tüm binalar), yaprak dokusu, araçlarda yuvarlatılmış kaporta/çamurluk kavisi/ayna/kapı/marşpiyel/egzoz. Örnek 430k→281k, Mac 38.5 FPS. Emre: radyo telefonda çalışıyor.
 - 2026-12-02 — 1.0.19 TestFlight (yetişkin görünüm/ses): Poly Haven CC0 dokular (asfalt, parke, kiremit, kesme taş, yaprak/çim, Arnavut kaldırımı), sinematik renk + AO, doğal yaprak tonları; Mr. Anduv! FM (22 İstanbul şarkısı, menüde açılış teması, FM düğmesi/R tuşu), martı + şehir uğultusu + vapur düdüğü, lastik sesi. Mac 37.9 FPS.
 - 2026-12-02 — 1.0.18 TestFlight (ana gövde): tüm semtlerde ara sokaklar (480 km, 11.483 yol), 25.202 bina, çalışan trafik ışıkları (trafik kırmızıda durur), kollu/saçlı yürüyen yayalar (araç gelince kenara çekilir), 4 vapur hattı, cami ve Galata Kulesi pencereleri; performans: hiyerarşik kırpma + gölgesiz yassı parçalar → Mac 21 → 38 FPS.
