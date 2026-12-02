@@ -761,7 +761,7 @@ void ATurHarita::Kur(ACity* InG)
 
 	// ---- deniz ve kara (gerçek kıyı; kara üstü asfaltın 5 cm altında: yol yüzeyiyle titreşmez)
 	G->Box(FVector(0, 0, -6.f), FVector(16000, 16000, 10), 0, FLinearColor(0.03f, 0.12f, 0.16f), 2, 0.06f);
-	const FLinearColor Toprak(0.66f, 0.63f, 0.58f);   // Arnavut kaldırımı / taş zemin
+	const FLinearColor Toprak(0.5f, 0.48f, 0.45f);   // Arnavut kaldırımı / taş zemin
 	for (int32 r = 0; r < (int32)UE_ARRAY_COUNT(GOsmKara) / 4; ++r)
 	{
 		const float I0 = GOsmKara[r * 4], I1 = GOsmKara[r * 4 + 1], J0 = GOsmKara[r * 4 + 2], J1 = GOsmKara[r * 4 + 3];
