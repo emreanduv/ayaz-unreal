@@ -927,20 +927,30 @@ void ATurHarita::Kur(ACity* InG)
 
 	// ---- deniz ve kara (gerçek kıyı; kara üstü asfaltın 5 cm altında: yol yüzeyiyle titreşmez)
 	G->Box(FVector(0, 0, -6.f), FVector(16000, 16000, 10), 0, FLinearColor(0.03f, 0.12f, 0.16f), 2, 0.06f);
-	const FLinearColor Toprak(0.5f, 0.48f, 0.45f);   // Arnavut kaldırımı / taş zemin
+	const FLinearColor Toprak(0.6f, 0.59f, 0.56f);   // şehir zemini: beton/parke; Arnavut kaldırımı yalnız tarihî meydanlarda
 	for (int32 r = 0; r < (int32)UE_ARRAY_COUNT(GOsmKara) / 4; ++r)
 	{
 		const float I0 = GOsmKara[r * 4], I1 = GOsmKara[r * 4 + 1], J0 = GOsmKara[r * 4 + 2], J1 = GOsmKara[r * 4 + 3];
-		G->Box(FVector(GIzX0 + (I0 + I1) * 0.5f * GIzH, GIzY0 + (J0 + J1) * 0.5f * GIzH, -1.55f), FVector((I1 - I0) * GIzH + 0.2f, (J1 - J0) * GIzH + 0.2f, 3.f), 0, Toprak, 13, 0.9f);
+		G->Box(FVector(GIzX0 + (I0 + I1) * 0.5f * GIzH, GIzY0 + (J0 + J1) * 0.5f * GIzH, -1.55f), FVector((I1 - I0) * GIzH + 0.2f, (J1 - J0) * GIzH + 0.2f, 3.f), 0, Toprak, 4, 0.9f);
 	}
 	// ---- yeşil alanlar (OSM): park/çim, mezarlık, koru — karanın 1.5 cm üstünde, asfaltın altında
 	{
-		static const FLinearColor Cim[4] = { {0, 0, 0}, {0.85f, 0.9f, 0.72f}, {0.7f, 0.74f, 0.6f}, {0.55f, 0.62f, 0.48f} };
+		static const FLinearColor Cim[6] = { {0, 0, 0}, {0.85f, 0.9f, 0.72f}, {0.7f, 0.74f, 0.6f}, {0.55f, 0.62f, 0.48f}, {0.8f, 0.82f, 0.66f}, {0.74f, 0.73f, 0.7f} };
 		for (int32 r = 0; r < (int32)UE_ARRAY_COUNT(GOsmYesil) / 5; ++r)
 		{
 			const int16* Q = &GOsmYesil[r * 5];
 			const float I0 = Q[0], I1 = Q[1], J0 = Q[2], J1 = Q[3];
-			G->Box(FVector(GIzX0 + (I0 + I1) * 0.5f * GIzH, GIzY0 + (J0 + J1) * 0.5f * GIzH, -0.06f), FVector((I1 - I0) * GIzH, (J1 - J0) * GIzH, 0.05f), 0, Cim[FMath::Clamp((int32)Q[4], 1, 3)], 12, 0.95f);
+			G->Box(FVector(GIzX0 + (I0 + I1) * 0.5f * GIzH, GIzY0 + (J0 + J1) * 0.5f * GIzH, -0.06f), FVector((I1 - I0) * GIzH, (J1 - J0) * GIzH, 0.05f), 0, Cim[FMath::Clamp((int32)Q[4], 1, 5)], Q[4] == 5 ? 4 : 12, 0.95f);   // 4 bahçe, 5 beton avlu
+		}
+	}
+	// tarihî meydanlar: Arnavut kaldırımı (Sultanahmet, Eminönü, Beyazıt, Taksim, Ortaköy, Karaköy)
+	{
+		struct FM { double La, Lo; float R; };
+		static const FM Meydan[] = { {41.0066, 28.9757, 120.f}, {41.0172, 28.9716, 75.f}, {41.0104, 28.9643, 70.f}, {41.0369, 28.9856, 85.f}, {41.0475, 29.0262, 45.f}, {41.0228, 28.9765, 45.f} };
+		for (const FM& M : Meydan)
+		{
+			const FVector2D P = LL(M.La, M.Lo);
+			G->Shape(G->Cyl, FVector(P.X, P.Y, -0.06f), FVector(M.R * 2.f, M.R * 2.f, 0.05f), FRotator::ZeroRotator, FLinearColor(0.62f, 0.59f, 0.55f), 13, 0.9f);
 		}
 	}
 	// ---- yollar: her kenar tek parça asfalt; kaldırımlar kesintisiz şerit, kavşakta ve başka yolun üstünde kesilir
@@ -1020,7 +1030,7 @@ void ATurHarita::Kur(ACity* InG)
 		const int32 NB = UE_ARRAY_COUNT(GOsmBina) / 6;
 		const int32 Tam = bMob ? GTamBina / 2 : GTamBina;
 		const int32 Avrupa = NB - GAsyaBina;
-		const int32 Sinir = bMob ? FMath::Min(Avrupa, 6500) : Avrupa;
+		const int32 Sinir = bMob ? FMath::Min(Avrupa, 16000) : Avrupa;
 		for (int32 i = 0; i < NB; ++i)
 		{
 			if (i >= Sinir && i < Avrupa) continue;

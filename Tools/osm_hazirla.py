@@ -229,7 +229,7 @@ for w in binalar:
         i, j = hucre(mx, my); kiyida = any(0 <= i + a < NI and 0 <= j + b < NJ and deniz[(i + a) * NJ + j + b] == 2 for a in (-40, 0, 40) for b in (-40, 0, 40))
         if not kiyida or A < 120: continue
         d = 999
-    elif d > 130: continue
+    elif d > 400: continue   # iç bloklar dahil: yollardan uzak binalar da alınır
     if d < 1.5: continue                      # yola taşan iz (köprü altı vb.)
     try: kat = int(float(t.get("building:levels", "0").split(";")[0]))
     except ValueError: kat = 0
@@ -265,7 +265,7 @@ for w in binalar:
         if k_ == 8 or derin < 3 or en < 3: continue
     bina.append((d if yas else anamesafe((mx, my)), mx, my, yon % 360, en, derin, hh, A))
 bina.sort(key=lambda b: b[0])
-bina = [b for b in bina if b[0] < 900][:24000] + [b for b in bina if b[0] >= 900][:1500]
+bina = [b for b in bina if b[0] < 900][:60000] + [b for b in bina if b[0] >= 900][:1500]
 TAM = 3000
 # ---------------------------------------------------------------- yol ağaçları (yalnız ana caddeler, binaya ve kavşağa değmeden)
 bizg = collections.defaultdict(list)
@@ -321,8 +321,74 @@ for i in range(NI):
         if yes[i * NJ + j]:
             c = (X0 + (i + 0.5) * H, Y0 + (j + 0.5) * H)
             if yolmesafe(c)[0] < 3.0: yes[i * NJ + j] = 0
+# boş arsalar: kara, yeşil değil, yol değil, bina değil → yola uzaksa bahçe/avlu (tür 4), yakınsa beton kalır
+bkap = bytearray(NI * NJ)
+for b in bina:
+    rf = math.radians(b[3]); fx, fy = math.cos(rf), math.sin(rf)
+    R_ = math.hypot(b[4], b[5]) / 2 + 3
+    i0, j0 = hucre(b[1] - R_, b[2] - R_); i1, j1 = hucre(b[1] + R_, b[2] + R_)
+    for i in range(max(0, i0), min(NI, i1 + 1)):
+        for j in range(max(0, j0), min(NJ, j1 + 1)):
+            dx, dy = X0 + (i + 0.5) * H - b[1], Y0 + (j + 0.5) * H - b[2]
+            if abs(dx * fx + dy * fy) < b[5] / 2 + 4 and abs(-dx * fy + dy * fx) < b[4] / 2 + 4: bkap[i * NJ + j] = 1
+# dolgu apartmanlar: OSM'de bina çizilmemiş sokak cephelerine gerçekçi apartman dokusu (gerçek binalar önce gelir)
+import random as _r
+_r.seed(1923)
+def kaplimi(cx, cy, fx, fy, en, derin):
+    for a_ in (-0.5, 0, 0.5):
+        for b_ in (-0.5, 0, 0.5):
+            px = cx + fx * derin * a_ - fy * en * b_; py = cy + fy * derin * a_ + fx * en * b_
+            i, j = hucre(px, py)
+            if not (0 <= i < NI and 0 <= j < NJ): return True
+            k = i * NJ + j
+            if deniz[k] == 2 or yes[k] or bkap[k]: return True
+            if yolmesafe((px, py))[0] < 2.6: return True
+    return False
+def isaretle(cx, cy, fx, fy, en, derin):
+    R_ = math.hypot(en, derin) / 2 + 2
+    i0, j0 = hucre(cx - R_, cy - R_); i1, j1 = hucre(cx + R_, cy + R_)
+    for i in range(max(0, i0), min(NI, i1 + 1)):
+        for j in range(max(0, j0), min(NJ, j1 + 1)):
+            dx, dy = X0 + (i + 0.5) * H - cx, Y0 + (j + 0.5) * H - cy
+            if abs(dx * fx + dy * fy) < derin / 2 + 2 and abs(-dx * fy + dy * fx) < en / 2 + 2: bkap[i * NJ + j] = 1
+dolgu = []
+for a, b, hw, tek, ara, ad in K:
+    pa, pb = D[a], D[b]; L = math.dist(pa, pb)
+    if L < 18: continue
+    ux, uy = (pb[0] - pa[0]) / L, (pb[1] - pa[1]) / L
+    for sd, sira in [(sd_, r_) for r_ in range(3) for sd_ in (-1, 1)]:
+        nx, ny = -uy * sd, ux * sd          # yoldan dışarı
+        s_ = 8.0
+        while s_ < L - 8:
+            en = _r.uniform(9, 15); derin = _r.uniform(12, 17)
+            ic = hw + 2.8 + sira * 19.0     # 1. sıra sokağa, 2.-3. sıra bloğun içine
+            cx = pa[0] + ux * (s_ + en / 2) + nx * (ic + derin / 2)
+            cy = pa[1] + uy * (s_ + en / 2) + ny * (ic + derin / 2)
+            fx, fy = -nx, -ny                    # cephe yola bakar
+            if icinde(cx, cy) and not asya(cx, cy) and not any(math.hypot(cx - q[0], cy - q[1]) < q[2] for q in SIMGE_ALAN) and not kaplimi(cx, cy, fx, fy, en, derin):
+                tarihi = cx < 300 and cy < 1300            # tarihî yarımada: daha alçak
+                kat = _r.randint(3, 5) if tarihi else _r.randint(4, 7)
+                hh = kat * 3.2 + 1.5
+                dolgu.append((anamesafe((cx, cy)), cx, cy, math.degrees(math.atan2(fy, fx)) % 360, en, derin, hh, en * derin))
+                isaretle(cx, cy, fx, fy, en, derin)
+                bizg[(int(cx // 30), int(cy // 30))].append(dolgu[-1])
+                s_ += en + _r.uniform(0.0, 1.5)      # bitişik nizam
+            else:
+                s_ += 4.0
+avrupa = [b_ for b_ in bina if b_[0] < 900]; asyab = [b_ for b_ in bina if b_[0] >= 900]
+dolgu.sort(key=lambda b_: b_[0])
+bina = avrupa + dolgu + asyab
+print("dolgu apartman:", len(dolgu))
+bahce = 0
+for i in range(NI):
+    for j in range(NJ):
+        k = i * NJ + j
+        if deniz[k] == 2 or yes[k] or bkap[k]: continue
+        c = (X0 + (i + 0.5) * H, Y0 + (j + 0.5) * H)
+        if not icinde(*c) or asya(*c): continue
+        if yolmesafe(c)[0] > 9.0: yes[k] = 4 if ((i // 3) * 31 + (j // 3) * 17) % 3 else 5; bahce += 1   # 4 bahçe (çim), 5 taş/beton avlu
 yeskos = []
-for tur in (1, 2, 3):
+for tur in (1, 2, 3, 4, 5):
     acik = {}
     for i in range(NI + 1):
         satir = set(); j = 0
@@ -342,12 +408,14 @@ for i in range(0, NI, 2):
     for j in range(0 if i % 4 else 1, NJ, 2):
         tur = yes[i * NJ + j]
         if not tur: continue
+        if tur == 5: continue
+        if tur == 4 and ((i * 7 + j * 13) % 5): continue   # bahçede seyrek ağaç
         h_ = (i * 73856093 ^ j * 19349663) & 0xffff
         if tur == 1 and h_ % 3: continue
         c = (X0 + (i + 0.5) * H + (h_ % 7) - 3, Y0 + (j + 0.5) * H + (h_ // 7 % 7) - 3)
         if yolmesafe(c)[0] < 4 or binada(c): continue
         park_agac.append((c[0], c[1], 1 if tur == 2 else (2 if (tur == 3 and h_ % 2) else (0 if h_ % 5 else 3))))
-park_agac = park_agac[:3500]
+park_agac = park_agac[:6000]
 
 # ---------------------------------------------------------------- kara koşuları (satır başına)
 kos, acik = [], {}
@@ -372,7 +440,8 @@ o.append("// OTOMATİK ÜRETİLDİ: Tools/osm_hazirla.py — elle düzenleme. Ka
 o.append("#pragma once")
 o.append(f"// {len(D)} düğüm, {len(K)} kenar ({toplam/1000:.1f} km), {len(bina)} bina ({TAM} tam), {len(cami)} cami, {len(agac)} cadde ağacı, {len(park_agac)} park ağacı, {len(yeskos)} yeşil dikdörtgen, kara oranı {oran:.2f}")
 o.append(f"static const float GIzX0 = {X0:.1f}f, GIzY0 = {Y0:.1f}f, GIzH = {H:.1f}f; static const int32 GIzNI = {NI}, GIzNJ = {NJ};")
-o.append(f"static const int32 GTamBina = {TAM}, GAsyaBina = {sum(1 for b in bina if b[0] >= 900)};")
+o.append(f"// bahçe/avlu hücresi: {bahce}")
+o.append(f"static const int32 GTamBina = {TAM}, GAsyaBina = {len(asyab)}, GDolguBas = {len(avrupa)};")
 def dizi(ad, tip, ogeler, n=8):
     o.append(f"static const {tip} {ad}[] = {{")
     for k in range(0, len(ogeler), n): o.append("\t" + " ".join(ogeler[k:k + n]))
