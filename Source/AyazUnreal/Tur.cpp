@@ -4,6 +4,8 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "ProceduralMeshComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Components/VolumetricCloudComponent.h"
 #include "KismetProceduralMeshLibrary.h"
 #include "Engine/SkeletalMesh.h"
 #include "Animation/AnimSequence.h"

@@ -232,6 +232,139 @@ except Exception as e:
     unreal.log_error('AYAZ chars failed: %s' % e)
 unreal.log('AYAZ chars done')
 
+# ---------------------------------------------------------------- doğa (Poly Haven CC0): ağaç, çalı, ot, kaya
+# Unreal'ın nimetleri: gerçek taranmış modeller, Mac'te Nanite (milyonlarca üçgen), telefonda otomatik sadeleştirilmiş yedek örgü
+try:
+    DG = ROOT + '/Doga'
+    DART = os.path.join(ART, 'Doga')
+    mel = unreal.MaterialEditingLibrary
+
+    def ana(ad, maskeli):
+        yol = DG + '/' + ad
+        if eal.does_asset_exist(yol):
+            eal.delete_asset(yol)
+        m = at.create_asset(ad, DG, unreal.Material, unreal.MaterialFactoryNew())
+        E = lambda cls, x, y: mel.create_material_expression(m, cls, x, y)
+        d = E(unreal.MaterialExpressionTextureSampleParameter2D, -600, 0)
+        d.set_editor_property('parameter_name', 'Diff')
+        t = E(unreal.MaterialExpressionVectorParameter, -600, 250)
+        t.set_editor_property('parameter_name', 'Tint'); t.set_editor_property('default_value', unreal.LinearColor(1, 1, 1, 1))
+        mu = E(unreal.MaterialExpressionMultiply, -300, 100)
+        mel.connect_material_expressions(d, 'RGB', mu, 'A'); mel.connect_material_expressions(t, '', mu, 'B')
+        mel.connect_material_property(mu, '', unreal.MaterialProperty.MP_BASE_COLOR)
+        r = E(unreal.MaterialExpressionScalarParameter, -300, 350)
+        r.set_editor_property('parameter_name', 'Rough'); r.set_editor_property('default_value', 0.85)
+        mel.connect_material_property(r, '', unreal.MaterialProperty.MP_ROUGHNESS)
+        n = E(unreal.MaterialExpressionTextureSampleParameter2D, -600, 500)
+        n.set_editor_property('parameter_name', 'Nor')
+        n.set_editor_property('sampler_type', unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        n.set_editor_property('texture', eal.load_asset('/Engine/EngineMaterials/DefaultNormal'))
+        mel.connect_material_property(n, 'RGB', unreal.MaterialProperty.MP_NORMAL)
+        if maskeli:
+            a = E(unreal.MaterialExpressionTextureSampleParameter2D, -600, 750)
+            a.set_editor_property('parameter_name', 'Alpha')
+            a.set_editor_property('texture', eal.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
+            mel.connect_material_property(a, 'R', unreal.MaterialProperty.MP_OPACITY_MASK)
+            m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
+            m.set_editor_property('two_sided', True)
+            m.set_editor_property('opacity_mask_clip_value', 0.4)
+        for flag in ('used_with_instanced_static_meshes', 'used_with_nanite'):
+            try:
+                m.set_editor_property(flag, True)
+            except Exception as e:
+                unreal.log_warning('AYAZ doga flag %s: %s' % (flag, e))
+        mel.recompile_material(m)
+        eal.save_asset(m.get_path_name(), only_if_is_dirty=False)
+        return m
+
+    def doku(dosya, normal=False):
+        ad = 'T_' + os.path.splitext(os.path.basename(dosya))[0]
+        tk = unreal.AssetImportTask()
+        tk.set_editor_property('filename', dosya); tk.set_editor_property('destination_path', DG + '/Tex')
+        tk.set_editor_property('destination_name', ad)
+        tk.set_editor_property('automated', True); tk.set_editor_property('save', True); tk.set_editor_property('replace_existing', True)
+        at.import_asset_tasks([tk])
+        tx = eal.load_asset(DG + '/Tex/' + ad)
+        if tx and normal:
+            tx.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_NORMALMAP)
+            tx.set_editor_property('srgb', False)
+            eal.save_asset(tx.get_path_name(), only_if_is_dirty=False)
+        if tx and '_alpha_' in dosya:
+            tx.set_editor_property('srgb', False)
+            eal.save_asset(tx.get_path_name(), only_if_is_dirty=False)
+        return tx
+
+    M_OPAK = ana('M_Doga', False)
+    M_YAP = ana('M_DogaYaprak', True)
+    YEDEK = {'island_tree_02': 1.5, 'boulder_01': 3.0}
+    for a in sorted(os.listdir(DART)):
+        klasor = os.path.join(DART, a)
+        fbx = os.path.join(klasor, a + '.fbx')
+        if not os.path.isfile(fbx):
+            continue
+        ui = unreal.FbxImportUI()
+        ui.set_editor_property('import_mesh', True); ui.set_editor_property('import_as_skeletal', False)
+        ui.set_editor_property('mesh_type_to_import', unreal.FBXImportType.FBXIT_STATIC_MESH)
+        ui.set_editor_property('import_materials', False); ui.set_editor_property('import_textures', False)
+        sd = ui.get_editor_property('static_mesh_import_data')
+        sd.set_editor_property('combine_meshes', True)
+        try:
+            sd.set_editor_property('build_nanite', True)
+        except Exception:
+            pass
+        t = unreal.AssetImportTask()
+        t.set_editor_property('filename', fbx); t.set_editor_property('destination_path', DG)
+        t.set_editor_property('destination_name', 'SM_' + a)
+        t.set_editor_property('automated', True); t.set_editor_property('save', True); t.set_editor_property('replace_existing', True)
+        t.set_editor_property('options', ui)
+        at.import_asset_tasks([t])
+        sm = eal.load_asset(DG + '/SM_' + a)
+        if not sm:
+            unreal.log_warning('AYAZ doga: %s aktarılamadı' % a)
+            continue
+        dosyalar = os.listdir(klasor)
+        def bul(*parca):
+            for f in dosyalar:
+                if all(p in f for p in parca):
+                    return os.path.join(klasor, f)
+            return None
+        slots = sm.get_editor_property('static_materials')
+        for i, sl in enumerate(slots):
+            sn = str(sl.get_editor_property('material_slot_name')).lower()
+            if 'lea' in sn or 'foli' in sn:
+                kok = 'leaves'
+            elif 'branch' in sn or 'twig' in sn:
+                kok = 'branches'
+            else:
+                kok = None
+            dif = (bul(kok, '_diff_') if kok else None) or bul(a + '_diff_')
+            alf = (bul(kok, '_alpha_') if kok else None) or (bul(a + '_alpha_') if kok is None else None)
+            nor = (bul(kok, '_nor_gl_') if kok else None) or bul(a + '_nor_gl_')
+            maskeli = alf is not None or kok == 'branches'
+            mi = at.create_asset('MI_%s_%d' % (a, i), DG, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+            mel.set_material_instance_parent(mi, M_YAP if maskeli else M_OPAK)
+            if dif:
+                mel.set_material_instance_texture_parameter_value(mi, 'Diff', doku(dif))
+            if alf:
+                mel.set_material_instance_texture_parameter_value(mi, 'Alpha', doku(alf))
+            if nor and nor.endswith('.png'):
+                mel.set_material_instance_texture_parameter_value(mi, 'Nor', doku(nor, True))
+            eal.save_asset(mi.get_path_name(), only_if_is_dirty=False)
+            sm.set_material(i, mi)
+        # Nanite (Mac) + telefonda sadeleştirilmiş yedek örgü
+        try:
+            ns = sm.get_editor_property('nanite_settings')
+            ns.set_editor_property('enabled', True)
+            ns.set_editor_property('fallback_percent_triangles', YEDEK.get(a, 6.0) / 100.0)
+            sm.set_editor_property('nanite_settings', ns)
+        except Exception as e:
+            unreal.log_warning('AYAZ doga nanite %s: %s' % (a, e))
+        eal.save_asset(sm.get_path_name(), only_if_is_dirty=False)
+        b = sm.get_bounds()
+        unreal.log('AYAZ doga: %s slot %d boyut %s' % (a, len(slots), b.box_extent))
+except Exception as e:
+    unreal.log_error('AYAZ doga failed: %s' % e)
+
 try:
     unreal.SystemLibrary.quit_editor()
 except Exception:

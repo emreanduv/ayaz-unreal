@@ -57,6 +57,28 @@ FRotator ATurHarita::Duz(const FVector2D& P, float Yaw) const
 	return FRotationMatrix::MakeFromXY(Fw, Sg).Rotator();
 }
 
+bool ATurHarita::Doga(const TCHAR* Ad, const FVector2D& P, float Zz, float Yaw, float Olc, float Uzak, bool bGolge)
+{
+	const FString K(Ad);
+	if (DogaYok.Contains(K)) return false;
+	UHierarchicalInstancedStaticMeshComponent** Hp = DogaHavuz.Find(K);
+	if (!Hp)
+	{
+		UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/Doga/SM_%s.SM_%s"), Ad, Ad));
+		if (!M) { DogaYok.Add(K, true); UE_LOG(LogTemp, Warning, TEXT("DOGA yok: %s"), Ad); return false; }
+		UHierarchicalInstancedStaticMeshComponent* Hm = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
+		Hm->SetStaticMesh(M);
+		Hm->SetupAttachment(RootComponent);
+		Hm->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Hm->SetCastShadow(bGolge);
+		if (Uzak > 0.f) Hm->SetCullDistances(0, (int32)(Uzak * 100.f));
+		Hm->RegisterComponent();
+		Hp = &DogaHavuz.Add(K, Hm);
+	}
+	(*Hp)->AddInstance(FTransform(FRotator(0, Yaw, 0), FVector(P.X * 100.f, P.Y * 100.f, Zz * 100.f), FVector(Olc)), true);
+	return true;
+}
+
 void ATurHarita::Ruzgar(float Dt)
 {
 	for (int32 i = 0; i < Rotorlar.Num(); ++i)
@@ -108,6 +130,16 @@ void ATurHarita::KurKervan(ACity* InG)
 	KvHedef = Dug.Last().P;
 
 	GokKur();
+#if !(PLATFORM_IOS || PLATFORM_ANDROID)
+	// hacimli bulutlar (Unreal gökyüzü): Mac/Steam
+	if (UMaterialInterface* BulutM = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst.m_SimpleVolumetricCloud_Inst")))
+	{
+		UVolumetricCloudComponent* Bc = NewObject<UVolumetricCloudComponent>(this);
+		Bc->SetupAttachment(RootComponent); Bc->RegisterComponent();
+		Bc->SetMaterial(BulutM);
+		Bc->SetLayerBottomAltitude(2.2f); Bc->SetLayerHeight(5.f);
+	}
+#endif
 	// Marmara ışığı: biraz daha açık gök, kırsalda daha az pus
 	if (SisI) { SisI->SetFogDensity(0.0022f); SisI->SetFogInscatteringColor(FLinearColor(0.6f, 0.68f, 0.78f)); }
 
@@ -329,9 +361,39 @@ void ATurHarita::KurKervan(ACity* InG)
 		const float Of = (Rng.FRand() < 0.5f ? -1.f : 1.f) * Rng.FRandRange(HW + 7.f, HW + 90.f);
 		const FVector2D P = Ek[i] + Sg[i] * Of + FVector2D(Rng.FRandRange(-6.f, 6.f), Rng.FRandRange(-6.f, 6.f));
 		if (Arazi(P) < 1.f || IcindeMi(P, 3.f) || YolUzakligi(P) < HW + 4.f) continue;
-		G->ZOfs = Arazi(P) - 0.15f;
-		Agac(P, Rng.FRand() < 0.3f ? 2 : 0);
+		if (!Doga(TEXT("island_tree_02"), P, Arazi(P) - 0.2f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.75f, 1.15f), bMob ? 900.f : 0.f))
+		{
+			G->ZOfs = Arazi(P) - 0.15f;
+			Agac(P, Rng.FRand() < 0.3f ? 2 : 0);
+		}
 		EngelDaire(P, 0.45f);
+	}
+	// ---- doğal örtü (Unreal'ın nimetleri: taranmış CC0 modeller, Nanite): yol kenarı otları, maki çalıları, kayalar, kütükler
+	{
+		const int32 NOt = bMob ? 1800 : 6000, NCali = bMob ? 900 : 2600, NKaya = bMob ? 300 : 900;
+		auto Yer = [&](float Min, float Max, FVector2D& P) -> bool
+		{
+			const int32 i = Rng.RandRange(0, Ek.Num() - 1);
+			P = Ek[i] + Sg[i] * ((Rng.FRand() < 0.5f ? -1.f : 1.f) * Rng.FRandRange(Min, Max)) + FVector2D(Rng.FRandRange(-5.f, 5.f), Rng.FRandRange(-5.f, 5.f));
+			return Arazi(P) > 0.6f && !IcindeMi(P, 1.5f) && YolUzakligi(P) > HW + 1.2f;
+		};
+		FVector2D P;
+		for (int32 k = 0; k < NOt; ++k)
+			if (Yer(HW + 1.5f, HW + 45.f, P)) Doga(TEXT("weed_plant_02"), P, Arazi(P) - 0.05f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.7f, 1.4f), bMob ? 60.f : 120.f, false);
+		for (int32 k = 0; k < NCali; ++k)
+			if (Yer(HW + 4.f, HW + 220.f, P)) Doga(Rng.FRand() < 0.5f ? TEXT("shrub_02") : TEXT("shrub_04"), P, Arazi(P) - 0.1f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.7f, 1.6f), bMob ? 250.f : 600.f, !bMob);
+		for (int32 k = 0; k < NKaya; ++k)
+			if (Yer(HW + 3.f, HW + 260.f, P))
+			{
+				const float Zr = Rng.FRand();
+				const TCHAR* Ad = Zr < 0.45f ? TEXT("rock_07") : (Zr < 0.9f ? TEXT("rock_09") : TEXT("boulder_01"));
+				const float Ol = Zr < 0.9f ? Rng.FRandRange(0.5f, 2.2f) : Rng.FRandRange(0.6f, 1.3f);
+				if (Doga(Ad, P, Arazi(P) - 0.25f * Ol, Rng.FRandRange(0.f, 360.f), Ol, bMob ? 350.f : 900.f, true) && Ol > 1.6f) EngelDaire(P, 0.6f * Ol);
+			}
+		for (int32 k = 0; k < 60; ++k)
+			if (Yer(HW + 6.f, HW + 120.f, P)) Doga(TEXT("tree_stump_01"), P, Arazi(P) - 0.05f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.8f, 1.3f), 300.f, true);
+		int32 Top = 0; for (auto& KV : DogaHavuz) Top += KV.Value->GetInstanceCount();
+		UE_LOG(LogTemp, Warning, TEXT("DOGA: %d model, %d örnek"), DogaHavuz.Num(), Top);
 	}
 
 	// ---- rüzgâr türbinleri (gerçek konumlar): 95 m kule, 110 m rotor; kanatlar döner (poyraz, kuzeydoğu)

@@ -60,6 +60,10 @@ public:
 	FVector2D KvHedef = FVector2D::ZeroVector, KvTurbin = FVector2D::ZeroVector;
 	UPROPERTY() TArray<USceneComponent*> Rotorlar;
 	void GokKur();
+	// doğa: Poly Haven taranmış modeller (Mac'te Nanite), örnekli
+	bool Doga(const TCHAR* Ad, const FVector2D& P, float Zz, float Yaw, float Olc, float Uzak = 0.f, bool bGolge = true);
+	UPROPERTY() TMap<FString, class UHierarchicalInstancedStaticMeshComponent*> DogaHavuz;
+	TMap<FString, bool> DogaYok;
 
 	TArray<FTurDugum> Dug;
 	TArray<FTurYol> Yol;
