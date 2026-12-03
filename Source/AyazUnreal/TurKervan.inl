@@ -36,7 +36,12 @@ float ATurHarita::Z(const FVector2D& P) const
 		const float D = SegUz(P, Dug[Yol[i].A].P, Dug[Yol[i].B].P, &T);
 		if (D < En) { En = D; Zy = FMath::Lerp(DugZ[Yol[i].A], DugZ[Yol[i].B], T); HW = Yol[i].HW; }
 	}
-	const float Za = Arazi(P);
+	float Za = Arazi(P);
+	if (SekiZ > -999.f)
+	{
+		const FVector2D Q = P - SekiC;
+		if (FMath::Abs(FVector2D::DotProduct(Q, SekiF)) < 30.f && FMath::Abs(FVector2D::DotProduct(Q, Sag(SekiF))) < 22.5f) Za = FMath::Max(Za, SekiZ);
+	}
 	if (En > HW + 8.f) return Za;
 	const float A = FMath::Clamp((En - (HW + 2.f)) / 6.f, 0.f, 1.f);
 	return FMath::Lerp(Zy, Za, A);
@@ -385,7 +390,9 @@ void ATurHarita::KurKervan(ACity* InG)
 		const FVector2D D = (Dug.Last().P - Dug[NY - 3].P).GetSafeNormal(), Rt = Sag(D);
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
 		G->ZOfs = Z(P);
-		G->Box(FVector(P.X + D.X * 25.f, P.Y + D.Y * 25.f, 0.0f), FVector(60.f, 45.f, 0.3f), Yaw, FLinearColor(0.7f, 0.66f, 0.6f), 9, 0.95f);
+		// tesviye edilmiş şantiye sekisi: üstü düz, kenarları dolgu (araç üstünde yürür, içinden geçmez)
+		G->Box(FVector(P.X + D.X * 25.f, P.Y + D.Y * 25.f, -5.85f), FVector(60.f, 45.f, 12.f), Yaw, FLinearColor(0.7f, 0.66f, 0.6f), 9, 0.95f);
+		SekiC = P + D * 25.f; SekiF = D; SekiZ = G->ZOfs + 0.15f;
 		for (int32 k = 0; k < 2; ++k)
 		{
 			const FVector2D C = P + D * (18.f + k * 7.f) + Rt * 17.f;
