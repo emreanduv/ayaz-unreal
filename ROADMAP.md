@@ -13,6 +13,7 @@ Bir sorun evrenin başka bir ürününde çözüldüyse sıfırdan çözülmez, 
 
 ## Sıradaki maddeler
 0. [ ] EN BÜYÜK ÖNCELİK — SANAT GEÇİŞİ (Emre, 3 Ara: "Unreal hali web Kervan Yolu'ndan nasıl daha iyi olmaz"). Teşhis: motor değil içerik; dünya hâlâ küp/silindirden kuruluyor, Unreal'ın gerçekçi ışığı ilkel şekilleri daha da ele veriyor. Ölçüt: her adımda aynı yerden web Kervan Yolu ile yan yana ekran görüntüsü; Unreal geride kalan hiçbir başlıkta ilerlenmez.
+   Durum (3 Ara öğleden sonra): hat kuruldu — Poly Haven FBX → make_chars.py (Nanite + telefonda %1.5–6 yedek örgü, yaprak için maskeli çift yüzlü ana malzeme) → ATurHarita::Doga() örnekleme; hacimli bulutlar Mac'te çalışıyor (güzel). Sorunlar: (a) island_tree_02 yaprakları görünmüyor (maskeli Nanite? alfa dokusu?), (b) shrub_02/04 ve weed_plant_02 dosyalarında birden çok varyant tek örgüde birleşiyor, kuru/çıplak görünümlü, (c) Kervan FPS 46 → 32 (bulut + Nanite maskeli yaprak). Sıradaki: yeşil türler (nettle_plant, fern_02, grass_medium_02 Nanite), combine_meshes kapalı varyant ayırma, yaprak maskesi düzeltme, bulut yalnız Mac Yüksek ayarda; TestFlight'a görünür kazanç olunca.
    1. Gerçek 3B modeller (CC0, ücretsiz): Poly Haven ağaç/çalı/kaya/çit/direk modelleri, Quaternius doğa ve araç paketleri → FBX/glTF ile make_chars.py hattından içe alma
    2. Çim ve çalı örtüsü: arazide binlerce örnekli çim öbeği, taş, çalı (HISM), mesafeyle seyrelen
    3. Arazi malzemesi: Poly Haven/ambientCG çim-toprak-kaya katmanları, eğime ve yola göre karışım, yol kenarında toprak/çakıl geçişi
