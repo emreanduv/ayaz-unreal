@@ -12,6 +12,13 @@ Bir sorun evrenin başka bir ürününde çözüldüyse sıfırdan çözülmez, 
 - Yeni bir soruna başlamadan önce: emreanduv repolarında (kervan-yolu, kaptan-mecit, ayaz, ayaz-noir, demir-kagni…) aynı sorun aranır; bulunan çözüm buraya bir satır olarak eklenir.
 
 ## Sıradaki maddeler
+0. [ ] EN BÜYÜK ÖNCELİK — SANAT GEÇİŞİ (Emre, 3 Ara: "Unreal hali web Kervan Yolu'ndan nasıl daha iyi olmaz"). Teşhis: motor değil içerik; dünya hâlâ küp/silindirden kuruluyor, Unreal'ın gerçekçi ışığı ilkel şekilleri daha da ele veriyor. Ölçüt: her adımda aynı yerden web Kervan Yolu ile yan yana ekran görüntüsü; Unreal geride kalan hiçbir başlıkta ilerlenmez.
+   1. Gerçek 3B modeller (CC0, ücretsiz): Poly Haven ağaç/çalı/kaya/çit/direk modelleri, Quaternius doğa ve araç paketleri → FBX/glTF ile make_chars.py hattından içe alma
+   2. Çim ve çalı örtüsü: arazide binlerce örnekli çim öbeği, taş, çalı (HISM), mesafeyle seyrelen
+   3. Arazi malzemesi: Poly Haven/ambientCG çim-toprak-kaya katmanları, eğime ve yola göre karışım, yol kenarında toprak/çakıl geçişi
+   4. Gökyüzü: hacimli bulutlar, Kervan Yolu'nun gök/sis tonu, Mac'te Lumen
+   5. Araçlar: yuvarlatılmış gerçek oranlı gövdeler (Kervan Yolu araç profilleri birebir), jant/lastik ayrıntısı
+   6. Köy evleri, tabelalar, çay ocağı: Kervan Yolu'ndaki köy ögeleri birebir
 0. [ ] ÖNCELİK (Emre, 3 Ara): Kervan Yolu bölümünde görsel çıta web Kervan Yolu'nun gerisinde ("çizimler ondan gerçekçi", sürüş hissi Unreal'da daha iyi) → altın kural: Kervan Yolu'nun görsel öğeleri (renk paleti, ağaç/çalı türleri, köy evleri, tabelalar, gökyüzü/sis tonu, tarla dokuları) birebir Unreal'a; araç modelleri yuvarlatılmış gövde, gerçek oranlar
 0. [ ] Mac CI'da İstanbul FPS 38.4 → 34.5'e indi (3 Ara sabah, İstanbul kodu değişmedi; koşucu yükü mü kontrol et)
 0. [ ] Yayalar: Quaternius kıyafetleri ortaçağ (yelek/çıplak kol-bacak) → CC0 modern şehir kıyafeti seti (gömlek, mont, pantolon, etek, başörtüsü), kadın beden; yakın plan kontrol görüntüsü
