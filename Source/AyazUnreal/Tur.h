@@ -54,6 +54,7 @@ public:
 	FRotator Duz(const FVector2D& P, float Yaw) const;   // yamaçta araç duruşu (eğim + yatış)
 	void Ruzgar(float Dt);                         // türbin kanatları
 	TArray<float> ArzZ, DugZ; float ArzX0 = 0.f, ArzY0 = 0.f, ArzH = 25.f; int32 ArzNI = 0, ArzNJ = 0;
+	TArray<uint8> PaftaAd; int32 PaftaNI = 0, PaftaNJ = 0;   // 1 km paftaların örgü adımı (1: 25 m, 4: 100 m)
 	float MkX0 = 0.f, MkY0 = 0.f, MkH = 10.f; int32 MkNI = 0, MkNJ = 0;   // kara maskesi ızgarası
 	FVector2D KvHedef = FVector2D::ZeroVector, KvTurbin = FVector2D::ZeroVector;
 	UPROPERTY() TArray<USceneComponent*> Rotorlar;

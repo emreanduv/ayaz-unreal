@@ -8,10 +8,22 @@ float ATurHarita::Arazi(const FVector2D& P) const
 	if (!ArzNI) return 0.f;
 	float Fi = (P.X - ArzX0) / ArzH, Fj = (P.Y - ArzY0) / ArzH;
 	Fi = FMath::Clamp(Fi, 0.f, ArzNI - 1.001f); Fj = FMath::Clamp(Fj, 0.f, ArzNJ - 1.001f);
-	const int32 I = FMath::FloorToInt(Fi), J = FMath::FloorToInt(Fj);
-	const float A = Fi - I, B = Fj - J;
+	// çizilen örgüyle aynı çözünürlük: kaba paftada (100 m) araç da kaba yüzeye oturur, toprağa gömülmez
+	const int32 Ti = FMath::Min(FMath::FloorToInt(Fi) / 40, PaftaNI - 1), Tj = FMath::Min(FMath::FloorToInt(Fj) / 40, PaftaNJ - 1);
+	const int32 Ad = PaftaAd.Num() ? PaftaAd[Ti * PaftaNJ + Tj] : 1;
+	auto Kose = [&](float F, int32 T0, int32 N, int32& K0, int32& K1, float& W)
+	{
+		const int32 Son = FMath::Min(T0 + 40, N - 1);
+		K0 = FMath::Min(T0 + FMath::FloorToInt((F - T0) / Ad) * Ad, Son - 1);
+		K1 = FMath::Min(K0 + Ad, Son);
+		W = FMath::Clamp((F - K0) / FMath::Max(1, K1 - K0), 0.f, 1.f);
+	};
+	int32 I0, I1, J0, J1; float A, B;
+	Kose(Fi, Ti * 40, ArzNI, I0, I1, A); Kose(Fj, Tj * 40, ArzNJ, J0, J1, B);
 	auto V = [&](int32 i, int32 j) { return ArzZ[i * ArzNJ + j]; };
-	return V(I, J) * (1 - A) * (1 - B) + V(I + 1, J) * A * (1 - B) + V(I, J + 1) * (1 - A) * B + V(I + 1, J + 1) * A * B;
+	// örgü üçgenleriyle birebir (CreateGridMeshTriangles köşegeni: (i+1,j)–(i,j+1))
+	if (A + B <= 1.f) return V(I0, J0) + A * (V(I1, J0) - V(I0, J0)) + B * (V(I0, J1) - V(I0, J0));
+	return V(I1, J1) + (1.f - A) * (V(I0, J1) - V(I1, J1)) + (1.f - B) * (V(I1, J0) - V(I1, J1));
 }
 
 float ATurHarita::Z(const FVector2D& P) const
@@ -110,6 +122,15 @@ void ATurHarita::KurKervan(ACity* InG)
 	};
 	int32 Pafta = 0, Kose = 0;
 	const int32 T = 40;
+	PaftaNI = (ArzNI - 2) / T + 1; PaftaNJ = (ArzNJ - 2) / T + 1;
+	PaftaAd.Init(1, PaftaNI * PaftaNJ);
+	for (int32 ti = 0; ti < ArzNI - 1; ti += T)
+		for (int32 tj = 0; tj < ArzNJ - 1; tj += T)
+		{
+			const int32 I1 = FMath::Min(ti + T, ArzNI - 1), J1 = FMath::Min(tj + T, ArzNJ - 1);
+			const float Uz = YolaUz(FVector2D(ArzX0 + (ti + I1) * 0.5f * ArzH, ArzY0 + (tj + J1) * 0.5f * ArzH));
+			PaftaAd[(ti / T) * PaftaNJ + tj / T] = Uz < (bMob ? 1300.f : 1900.f) ? 1 : 4;
+		}
 	for (int32 ti = 0; ti < ArzNI - 1; ti += T)
 		for (int32 tj = 0; tj < ArzNJ - 1; tj += T)
 		{
@@ -117,8 +138,8 @@ void ATurHarita::KurKervan(ACity* InG)
 			const FVector2D Mrk(ArzX0 + (ti + I1) * 0.5f * ArzH, ArzY0 + (tj + J1) * 0.5f * ArzH);
 			const float Uz = YolaUz(Mrk);
 			if (Uz > 6500.f) continue;
-			const bool bInce = Uz < (bMob ? 1300.f : 1900.f);
-			const int32 Ad = bInce ? 1 : 4;
+			const int32 Ad = PaftaAd[(ti / T) * PaftaNJ + tj / T];
+			const bool bInce = Ad == 1;
 			TArray<int32> Is, Js;
 			for (int32 i = ti; i < I1; i += Ad) Is.Add(i); Is.Add(I1);
 			for (int32 j = tj; j < J1; j += Ad) Js.Add(j); Js.Add(J1);
