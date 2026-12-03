@@ -351,6 +351,7 @@ try:
                 mel.set_material_instance_texture_parameter_value(mi, 'Nor', doku(nor, True))
             eal.save_asset(mi.get_path_name(), only_if_is_dirty=False)
             sm.set_material(i, mi)
+            unreal.log('AYAZ doga malzeme: %s[%d] %s maskeli=%s dif=%s alf=%s' % (a, i, sn, maskeli, dif and os.path.basename(dif), alf and os.path.basename(alf)))
         # Nanite (Mac) + telefonda sadeleştirilmiş yedek örgü
         try:
             ns = sm.get_editor_property('nanite_settings')
@@ -361,7 +362,7 @@ try:
             unreal.log_warning('AYAZ doga nanite %s: %s' % (a, e))
         eal.save_asset(sm.get_path_name(), only_if_is_dirty=False)
         b = sm.get_bounds()
-        unreal.log('AYAZ doga: %s slot %d boyut %s' % (a, len(slots), b.box_extent))
+        unreal.log('AYAZ doga: %s slotlar %s merkez %s yari %s' % (a, [str(x.get_editor_property('material_slot_name')) for x in slots], b.origin, b.box_extent))
 except Exception as e:
     unreal.log_error('AYAZ doga failed: %s' % e)
 

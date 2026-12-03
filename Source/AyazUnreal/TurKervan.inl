@@ -370,7 +370,7 @@ void ATurHarita::KurKervan(ACity* InG)
 	}
 	// ---- doğal örtü (Unreal'ın nimetleri: taranmış CC0 modeller, Nanite): yol kenarı otları, maki çalıları, kayalar, kütükler
 	{
-		const int32 NOt = bMob ? 1800 : 6000, NCali = bMob ? 900 : 2600, NKaya = bMob ? 300 : 900;
+		const int32 NOt = bMob ? 900 : 2500, NCali = bMob ? 600 : 1500, NKaya = bMob ? 300 : 900;
 		auto Yer = [&](float Min, float Max, FVector2D& P) -> bool
 		{
 			const int32 i = Rng.RandRange(0, Ek.Num() - 1);
@@ -379,16 +379,16 @@ void ATurHarita::KurKervan(ACity* InG)
 		};
 		FVector2D P;
 		for (int32 k = 0; k < NOt; ++k)
-			if (Yer(HW + 1.5f, HW + 45.f, P)) Doga(TEXT("weed_plant_02"), P, Arazi(P) - 0.05f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.7f, 1.4f), bMob ? 60.f : 120.f, false);
+			if (Yer(HW + 1.5f, HW + 45.f, P)) Doga(TEXT("shrub_04"), P, Arazi(P) - 0.05f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(1.6f, 3.f), bMob ? 70.f : 140.f, false);
 		for (int32 k = 0; k < NCali; ++k)
-			if (Yer(HW + 4.f, HW + 220.f, P)) Doga(Rng.FRand() < 0.5f ? TEXT("shrub_02") : TEXT("shrub_04"), P, Arazi(P) - 0.1f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.7f, 1.6f), bMob ? 250.f : 600.f, !bMob);
+			if (Yer(HW + 4.f, HW + 220.f, P)) Doga(TEXT("shrub_02"), P, Arazi(P) - 0.1f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.8f, 1.5f), bMob ? 250.f : 500.f, false);
 		for (int32 k = 0; k < NKaya; ++k)
 			if (Yer(HW + 3.f, HW + 260.f, P))
 			{
 				const float Zr = Rng.FRand();
 				const TCHAR* Ad = Zr < 0.45f ? TEXT("rock_07") : (Zr < 0.9f ? TEXT("rock_09") : TEXT("boulder_01"));
-				const float Ol = Zr < 0.9f ? Rng.FRandRange(0.5f, 2.2f) : Rng.FRandRange(0.6f, 1.3f);
-				if (Doga(Ad, P, Arazi(P) - 0.25f * Ol, Rng.FRandRange(0.f, 360.f), Ol, bMob ? 350.f : 900.f, true) && Ol > 1.6f) EngelDaire(P, 0.6f * Ol);
+				const float Ol = Zr < 0.45f ? Rng.FRandRange(2.5f, 7.f) : (Zr < 0.9f ? Rng.FRandRange(5.f, 14.f) : Rng.FRandRange(0.6f, 1.3f));
+				if (Doga(Ad, P, Arazi(P) - 0.25f * Ol, Rng.FRandRange(0.f, 360.f), Ol, bMob ? 350.f : 900.f, true) && Zr >= 0.9f) EngelDaire(P, 0.8f * Ol);
 			}
 		for (int32 k = 0; k < 60; ++k)
 			if (Yer(HW + 6.f, HW + 120.f, P)) Doga(TEXT("tree_stump_01"), P, Arazi(P) - 0.05f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.8f, 1.3f), 300.f, true);
