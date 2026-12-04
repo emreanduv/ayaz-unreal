@@ -2509,7 +2509,15 @@ void ATurOyun::Tick(float Dt)
 			case 14: Menuye(); Bas(41); break;
 			case 15: Foto(TEXT("k08_menu_servis")); break;
 			case 16: Basla(); Git(Nd - 4); Ben.Rota.Reset(); Ben.Rota.Add(H->Dug[Nd - 2].P); Ben.Rota.Add(KvHedef); Ben.Ri = 0; break;
-			case 17: Foto(TEXT("k09_tarla")); Menuye(); Bas(40); Basla(); Git(40); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
+			case 17:
+			{
+				Foto(TEXT("k09_tarla")); Menuye(); Bas(40); Basla(); Git(40); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset();
+				// yakın doğa kontrolü: kameranın önünde yol kenarına bir ağaç ve çalı öbeği (yaprak maskesi yakından görülsün)
+				const FVector2D D = (H->Dug[41].P - H->Dug[40].P).GetSafeNormal(), A = H->Dug[40].P + D * 24.f + Sag(D) * 12.f;
+				H->Doga(TEXT("island_tree_02"), A, H->Arazi(A) - 0.2f, 30.f, 1.f);
+				for (int32 j = 0; j < 4; ++j) { const FVector2D B = A + D * (j * 2.5f - 6.f) - Sag(D) * 4.5f; H->Doga(j % 2 ? TEXT("shrub_02") : TEXT("shrub_04"), B, H->Arazi(B) - 0.05f, j * 70.f, j % 2 ? 1.f : 2.2f, 0.f, false); }
+				break;
+			}
 			case 18: Foto(TEXT("k10_doga_yakin")); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;

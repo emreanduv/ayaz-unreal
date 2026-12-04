@@ -291,12 +291,14 @@ try:
             eal.save_asset(tx.get_path_name(), only_if_is_dirty=False)
         if tx and '_alpha_' in dosya:
             tx.set_editor_property('srgb', False)
+            tx.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_GRAYSCALE)
             eal.save_asset(tx.get_path_name(), only_if_is_dirty=False)
         return tx
 
     M_OPAK = ana('M_Doga', False)
     M_YAP = ana('M_DogaYaprak', True)
-    YEDEK = {'island_tree_02': 1.5, 'boulder_01': 3.0}
+    YEDEK = {'island_tree_02': 4.0, 'boulder_01': 3.0}
+    YAPRAKLI = ('island_tree_02', 'shrub_02', 'shrub_04', 'weed_plant_02')
     for a in sorted(os.listdir(DART)):
         klasor = os.path.join(DART, a)
         fbx = os.path.join(klasor, a + '.fbx')
@@ -357,6 +359,17 @@ try:
             ns = sm.get_editor_property('nanite_settings')
             ns.set_editor_property('enabled', True)
             ns.set_editor_property('fallback_percent_triangles', YEDEK.get(a, 6.0) / 100.0)
+            # yaprak kartları: Nanite uzakta alanı korusun (yoksa yapraklar incelip kaybolur, ağaç çıplak görünür)
+            if a in YAPRAKLI:
+                try:
+                    ns.set_editor_property('shape_preservation', unreal.NaniteShapePreservation.PRESERVE_AREA)
+                    unreal.log('AYAZ doga alan koruma: %s shape_preservation' % a)
+                except Exception:
+                    try:
+                        ns.set_editor_property('preserve_area', True)
+                        unreal.log('AYAZ doga alan koruma: %s preserve_area' % a)
+                    except Exception as e2:
+                        unreal.log_warning('AYAZ doga alan koruma yok %s: %s' % (a, e2))
             sm.set_editor_property('nanite_settings', ns)
         except Exception as e:
             unreal.log_warning('AYAZ doga nanite %s: %s' % (a, e))

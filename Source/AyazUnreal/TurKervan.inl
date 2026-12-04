@@ -138,6 +138,11 @@ void ATurHarita::KurKervan(ACity* InG)
 		Bc->SetupAttachment(RootComponent); Bc->RegisterComponent();
 		Bc->SetMaterial(BulutM);
 		Bc->SetLayerBottomAltitude(2.2f); Bc->SetLayerHeight(5.f);
+		// kare hızı: bulut ışın adımlarını azalt (görüntü farkı küçük, Kervan FPS 46 → 32 düşüşünün bir kısmı)
+		Bc->SetViewSampleCountScale(0.5f);
+		Bc->SetReflectionViewSampleCountScale(0.25f);
+		Bc->SetShadowViewSampleCountScale(0.5f);
+		Bc->SetShadowReflectionViewSampleCountScale(0.25f);
 	}
 #endif
 	// Marmara ışığı: biraz daha açık gök, kırsalda daha az pus
