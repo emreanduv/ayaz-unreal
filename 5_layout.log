@@ -1,0 +1,25 @@
+out
+out/Mac
+out/Mac/AyazUnreal.app
+out/Mac/AyazUnreal.app/Contents
+out/Mac/AyazUnreal.app/Contents/_CodeSignature
+out/Mac/AyazUnreal.app/Contents/_CodeSignature/CodeResources
+out/Mac/AyazUnreal.app/Contents/MacOS
+out/Mac/AyazUnreal.app/Contents/MacOS/AyazUnreal
+out/Mac/AyazUnreal.app/Contents/Resources
+out/Mac/AyazUnreal.app/Contents/Resources/UEMetadata
+out/Mac/AyazUnreal.app/Contents/Resources/AppIcon.icns
+out/Mac/AyazUnreal.app/Contents/Resources/Assets.car
+out/Mac/AyazUnreal.app/Contents/Resources/LaunchScreen.storyboardc
+out/Mac/AyazUnreal.app/Contents/UE
+out/Mac/AyazUnreal.app/Contents/UE/NOTICES.txt
+out/Mac/AyazUnreal.app/Contents/UE/UECommandLine.txt
+out/Mac/AyazUnreal.app/Contents/UE/AyazUnreal
+out/Mac/AyazUnreal.app/Contents/UE/Engine
+out/Mac/AyazUnreal.app/Contents/Info.plist
+out/Mac/AyazUnreal.app/Contents/PkgInfo
+added libtbb.12.dylib
+added libtbbmalloc.2.dylib
+added libmetalirconverter.dylib
+added libogg.dylib
+added libvorbis.dylib

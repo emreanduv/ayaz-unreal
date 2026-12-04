@@ -1,0 +1,19 @@
+== xcode
+Xcode 26.1.1
+Build version 17B100
+== ue
+Directory.Build.props
+Directory.Build.targets
+Engine
+FeaturePacks
+zen-manifest.json
+{
+	"MajorVersion": 5,
+	"MinorVersion": 8,
+	"PatchVersion": 4,
+	"Changelist": 58902052,
+	"CompatibleChangelist": 55116800,
+	"IsLicenseeVersion": 0,
+	"IsPromotedBuild": 1,
+	"BranchName": "++UE5+Release-5.8"
+}/dev/disk3s5   926Gi   308Gi   579Gi    35%    1,9M  6,1G    0%   /System/Volumes/Data
