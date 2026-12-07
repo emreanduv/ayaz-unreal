@@ -9,6 +9,21 @@ Klasik = web (emreanduv/kervan-yolu `www/`, 1.3.3). Modern = Unreal (bu repo).
 Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBrowser içinde açılır) en son yapılır, liste dolunca.
 İşaretler: [x] Modern'de var · [~] kısmen var · [ ] yok.
 
+## 0. Emre'nin test notları (her şeyden önce)
+7 Ara, TestFlight 1.0.28 (ekran görüntüleri + 22 sn'lik ekran kaydı, ekip aracıyla sahaya varış):
+- [~] Çatıların içi boş görünüyor: beşik çatının alın üçgenleri yoktu. Düzeltildi (`CatiKapat`), Mac'te doğrulanacak.
+- [ ] Arabalar içimizden geçiyor.
+  - Menüde araç İstanbul'un park noktasında, yolun ortasındaydı; banket düzeltmesi yapıldı.
+  - Sürüşte de içimizden geçiyorlar: `KERVAN carpisma` günlük satırına bak (en yakın mesafe < en ise ölçü ya da Carpis hatası).
+  - Sonuç ekranında da trafik araçtan geçiyor: Faz Son'da çarpışma yok.
+- [ ] Gökyüzü gündüz vakti üstte simsiyah: ufukta beyaz bant, üstü kara. Gök/atmosfer ayarı bozuk, iPhone'da belirgin.
+- [ ] Arazi çöl gibi sarı-kum rengi, Marmara'ya benzemiyor. Pafta sınırlarında merdiven gibi zikzak kenarlar ve renk lekeleri var: ince/kaba pafta dikişleri ile gölge/renk bloklarının kenarları.
+- [ ] Türbinlerin bir kısmı yol kenarında, banketin dibinde duruyor, kule tabanı yola çok yakın. Gerçek RES konumu mu, yoksa yerleşim hatası mı? Kontrol et.
+- [ ] Ekip aracıyla köy yolunda 120+ km/sa gidilebiliyor. Klasik'te ekip "sarsmadan götür, yolcu konforu ölçülür", servis "otomobil hız sınırları" (js/acil.js): hız sınırı ve konfor ölçümü Klasik'teki gibi gelecek.
+- [ ] Sonuçtan Menü'ye dönünce ilk kare denizi gösteriyor; kamera aracı bulana kadar boşluğa bakıyor.
+- [ ] Mini harita türbin kanatlarının altında kalıyor; HUD önde olmalı, harita opak.
+- [ ] Uygulamanın adı hâlâ "İstanbul Turu" (iOS durum çubuğu). Mağaza ve uygulama kimliği birleştirme adımında Kervan Yolu'na geçecek; o zamana kadar not.
+
 ## 1. Yapı ve menü
 - [x] Açılışta dil sorusu (TR/EN), uygulama doğrudan Kervan Yolu açılır. [x] Ana ekran: "Bir Mr. Anduv! yapımıdır.", toplam kazanç, km, "x / 1923".
 - [~] Sekmeler: [x] Serbest (ilk) · [x] Kariyer · [ ] Firma. [x] Sekme konumu korunur.
@@ -95,6 +110,7 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 - [ ] Köylüler. Klasik'te yol kenarında yaşarlar ve tır geçerken dönüp bakarlar. Modern'de yalnız Klasik'teki gibi gelir.
 
 ## Sıra
+0. Bölüm 0'daki test notları: her çalışma önce buradaki açık maddeleri kapatır.
 1. Menü + kariyer iskeleti: dil, sekmeler, sefer kartı; `seferler.json` → Unreal.
 2. Marmara'da sefer 1–3'ü uçtan uca Klasik'le aynı kur: kasa, kule, kanat; drone → yükleme → sürüş → tahliye → montaj → sonuç.
 3. Kalan yük türleri.
