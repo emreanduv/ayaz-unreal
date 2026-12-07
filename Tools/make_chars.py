@@ -232,6 +232,33 @@ except Exception as e:
     unreal.log_error('AYAZ chars failed: %s' % e)
 unreal.log('AYAZ chars done')
 
+# ---------------------------------------------------------------- gerçek araçlar (Sketchfab CC-BY, markasız): Tools/Art/Araba/*.glb → /Game/Gen/Araba/SM_araba_*
+try:
+    AR = os.path.join(ART, 'Araba')
+    if os.path.isdir(AR):
+        for f in sorted(os.listdir(AR)):
+            if not f.endswith('.glb'):
+                continue
+            ad = os.path.splitext(f)[0]
+            hedef = ROOT + '/Araba/' + ad
+            tk = unreal.AssetImportTask()
+            tk.set_editor_property('filename', os.path.join(AR, f)); tk.set_editor_property('destination_path', hedef)
+            tk.set_editor_property('automated', True); tk.set_editor_property('save', True); tk.set_editor_property('replace_existing', True)
+            at.import_asset_tasks([tk])
+            sms = [p for p in eal.list_assets(hedef, recursive=True) if isinstance(eal.load_asset(p), unreal.StaticMesh)]
+            unreal.log('AYAZ araba %s: %s' % (ad, sms))
+            if sms:
+                yeni = ROOT + '/Araba/SM_' + ad
+                if sms[0].split('.')[0] != yeni:
+                    eal.rename_asset(sms[0].split('.')[0], yeni)
+                sm = eal.load_asset(yeni)
+                if sm:
+                    b = sm.get_bounds()
+                    unreal.log('AYAZ araba %s yuva %d yari %s' % (ad, len(sm.get_editor_property('static_materials')), b.box_extent))
+                    eal.save_asset(sm.get_path_name(), only_if_is_dirty=False)
+except Exception as e:
+    unreal.log_error('AYAZ araba failed: %s' % e)
+
 # ---------------------------------------------------------------- telsiz (Kervan Yolu'ndan birebir, Emre'nin kendi sesi): Tools/Art/Telsiz/wav → /Game/Gen/Telsiz
 try:
     TZ = os.path.join(ART, 'Telsiz', 'wav')
@@ -313,7 +340,7 @@ try:
 
     M_OPAK = ana('M_Doga', False)
     M_YAP = ana('M_DogaYaprak', True)
-    YEDEK = {'island_tree_02': 4.0, 'boulder_01': 3.0}
+    YEDEK = {'island_tree_02': 4.0, 'boulder_01': 3.0, 'grass_medium_01': 0.6, 'nettle_plant': 3.0}
     YAPRAKLI = ('island_tree_02', 'shrub_02', 'shrub_04', 'weed_plant_02')
     for a in sorted(os.listdir(DART)):
         klasor = os.path.join(DART, a)

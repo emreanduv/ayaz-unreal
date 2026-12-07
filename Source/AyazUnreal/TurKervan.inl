@@ -395,6 +395,13 @@ void ATurHarita::KurKervan(ACity* InG)
 				const float Ol = Zr < 0.45f ? Rng.FRandRange(2.5f, 7.f) : (Zr < 0.9f ? Rng.FRandRange(5.f, 14.f) : Rng.FRandRange(0.6f, 1.3f));
 				if (Doga(Ad, P, Arazi(P) - 0.25f * Ol, Rng.FRandRange(0.f, 360.f), Ol, bMob ? 350.f : 900.f, true) && Zr >= 0.9f) EngelDaire(P, 0.8f * Ol);
 			}
+		// son sınav: gür çim öbekleri, ısırgan ve eğrelti (Poly Haven, Nanite) yol boyunca
+		{
+			const int32 NC = bMob ? 1500 : 9000, NI = bMob ? 250 : 1200, NE = bMob ? 150 : 700;
+			for (int32 k = 0; k < NC; ++k) if (Yer(HW + 1.3f, HW + 38.f, P)) Doga(TEXT("grass_medium_01"), P, Arazi(P) - 0.03f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.8f, 1.3f), bMob ? 45.f : 110.f, false);
+			for (int32 k = 0; k < NI; ++k) if (Yer(HW + 1.6f, HW + 25.f, P)) Doga(TEXT("nettle_plant"), P, Arazi(P) - 0.03f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.8f, 1.2f), bMob ? 45.f : 90.f, false);
+			for (int32 k = 0; k < NE; ++k) if (Yer(HW + 3.f, HW + 40.f, P)) Doga(TEXT("fern_02"), P, Arazi(P) - 0.03f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.8f, 1.4f), bMob ? 45.f : 90.f, false);
+		}
 		for (int32 k = 0; k < 60; ++k)
 			if (Yer(HW + 6.f, HW + 120.f, P)) Doga(TEXT("tree_stump_01"), P, Arazi(P) - 0.05f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.8f, 1.3f), 300.f, true);
 		int32 Top = 0; for (auto& KV : DogaHavuz) Top += KV.Value->GetInstanceCount();

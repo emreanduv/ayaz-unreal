@@ -1210,6 +1210,24 @@ UStaticMeshComponent* ATurArac::Par(UStaticMesh* M, FVector LocM, FVector SizeM,
 	return C;
 }
 
+void ATurArac::KurGercek(int32 InModel, UStaticMesh* M)
+{
+	// gerçek araç modeli (Sketchfab CC-BY, markasız): tek örgü, gövdeye oturtulur; boy/en örgüden
+	Model = InModel;
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+	C->SetStaticMesh(M);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetupAttachment(Govde);
+	const FBoxSphereBounds B = M->GetBounds();
+	const bool bYanlamasina = B.BoxExtent.Y > B.BoxExtent.X;   // glTF'den gelen örgüde boy Y ekseninde
+	const FRotator R(0, bYanlamasina ? GercekYaw : 0.f, 0);
+	const FVector O = R.RotateVector(FVector(B.Origin.X, B.Origin.Y, 0.f));
+	C->SetRelativeRotation(R);
+	C->SetRelativeLocation(FVector(-O.X, -O.Y, -(B.Origin.Z - B.BoxExtent.Z)));
+	C->RegisterComponent();
+	Boy = FMath::Max(B.BoxExtent.X, B.BoxExtent.Y) * 0.02f; Genis = FMath::Min(B.BoxExtent.X, B.BoxExtent.Y) * 0.02f;
+}
+
 void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Plaka)
 {
 	Model = InModel;
@@ -1720,6 +1738,10 @@ void ATurOyun::BeginPlay()
 
 	FRandomStream R(1923);
 	static const FLinearColor Sivil[] = { {0.8f, 0.8f, 0.78f}, {0.5f, 0.05f, 0.04f}, {0.05f, 0.12f, 0.3f}, {0.3f, 0.3f, 0.32f}, {0.55f, 0.45f, 0.25f}, {0.1f, 0.3f, 0.15f}, {0.02f, 0.02f, 0.02f} };
+	if (bKervan)
+		for (const TCHAR* Ad : { TEXT("sedan"), TEXT("hecbek"), TEXT("stevin"), TEXT("kompakt"), TEXT("suv"), TEXT("minivan"), TEXT("pikap"), TEXT("arazi"), TEXT("spor") })
+			if (UStaticMesh* Ms = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/Araba/SM_araba_%s.SM_araba_%s"), Ad, Ad))) GercekAraba.Add(Ms);
+	UE_LOG(LogTemp, Warning, TEXT("SINAV: %d gercek arac modeli"), GercekAraba.Num());
 	const int32 TrafikSay = bKervan ? ((PLATFORM_IOS || PLATFORM_ANDROID) ? 10 : 16) : ((PLATFORM_IOS || PLATFORM_ANDROID) ? 44 : 64);
 	for (int32 i = 0; i < TrafikSay; ++i)
 	{
@@ -1729,7 +1751,15 @@ void ATurOyun::BeginPlay()
 		const FLinearColor C = M == 4 || M == 6 ? FLinearColor(0.9f, 0.68f, 0.04f) : Sivil[R.RandRange(0, 6)];
 		FString Pl = Plaka(R);
 		if (bKervan && R.FRand() < 0.75f) Pl = TEXT("10") + Pl.Mid(2);   // Balıkesir plakası
-		FTurSurucu S; S.A = Yap(M, C, Pl);
+		FTurSurucu S;
+		if (bKervan && GercekAraba.Num())
+		{
+			// son sınav: trafikte gerçek araç modelleri
+			S.A = Wd->SpawnActor<ATurArac>(FVector::ZeroVector, FRotator::ZeroRotator, SP);
+			S.A->KurGercek(M == 7 ? 7 : 2, GercekAraba[R.RandRange(0, GercekAraba.Num() - 1)]);
+			Tumu.Add(S.A);
+		}
+		else S.A = Yap(M, C, Pl);
 		// ilk dağılım: başlangıç bölgesinin (Eminönü–Karaköy) 900 m çevresi; uzaklaşanlar oyuncunun yakınına yeniden doğar
 		for (int32 d = 0; d < 40; ++d) { S.Yol = R.RandRange(0, H->Yol.Num() - 1); if (FVector2D::Distance(H->Dug[H->Yol[S.Yol].A].P, H->Dug[H->Nok(1)].P) < 900.f) break; }
 		YolaKoy(S, R);

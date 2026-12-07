@@ -118,6 +118,8 @@ class ATurArac : public APawn
 public:
 	ATurArac();
 	void Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Plaka);
+	void KurGercek(int32 InModel, UStaticMesh* M);
+	static constexpr float GercekYaw = 90.f;   // glTF: ön −Y → UE +X
 	void Isik(float T);
 	UStaticMeshComponent* Par(UStaticMesh* M, FVector LocM, FVector SizeM, FRotator R, UMaterialInterface* Mt);
 	UPROPERTY() USceneComponent* Kok;
@@ -228,6 +230,7 @@ public:
 	float KvEnIyi[3] = { 0.f, 0.f, 0.f };
 	void BolumAc(bool bKv);
 	// kanat tırı (Kervan Yolu birebir): dorse, eskort, telsiz
+	UPROPERTY() TArray<UStaticMesh*> GercekAraba;
 	UPROPERTY() ATurArac* Dorse = nullptr;
 	UPROPERTY() ATurArac* EskortA = nullptr;
 	UPROPERTY() UStaticMeshComponent* EskortLamba = nullptr;
