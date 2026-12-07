@@ -1723,11 +1723,25 @@ void ATurOyun::BeginPlay()
 	if (bKervan)
 	{
 		// saha araçları: beyaz 4x4 ekip aracı ve panelvan servis aracı (Balıkesir plakası)
-		for (int32 i = 0; i < 2; ++i) { ATurArac* A = Yap(9 + i, i ? FLinearColor(0.86f, 0.86f, 0.84f) : FLinearColor(0.8f, 0.81f, 0.8f), TEXT("10 MA 1923")); KameraTak(A); Garaj.Add(A); }
+		for (const TCHAR* Ad : { TEXT("sedan"), TEXT("hecbek"), TEXT("stevin"), TEXT("kompakt"), TEXT("suv"), TEXT("minivan"), TEXT("pikap"), TEXT("arazi"), TEXT("spor") })
+			if (UStaticMesh* Ms = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/Araba/SM_araba_%s.SM_araba_%s"), Ad, Ad))) GercekAraba.Add(Ms);
+		// son sınav: saha araçları gerçek modelle (ekip aracı SUV, servis aracı minivan); yoksa eski kurgu
+		auto Gercek = [&](int32 M, int32 Gi) -> ATurArac*
+		{
+			if (!GercekAraba.IsValidIndex(Gi)) return nullptr;
+			ATurArac* A = Wd->SpawnActor<ATurArac>(FVector::ZeroVector, FRotator::ZeroRotator, SP); A->KurGercek(M, GercekAraba[Gi]); Tumu.Add(A); return A;
+		};
+		for (int32 i = 0; i < 2; ++i)
+		{
+			ATurArac* A = Gercek(9 + i, i ? 5 : 4);
+			if (!A) A = Yap(9 + i, i ? FLinearColor(0.86f, 0.86f, 0.84f) : FLinearColor(0.8f, 0.81f, 0.8f), TEXT("10 MA 1923"));
+			KameraTak(A); Garaj.Add(A);
+		}
 		// Kervan Yolu'nun kırmızı kanat tırı, 70 m kanatlı uzayan dorse ve önde giden eskort aracı (sarı tepe lambalı)
 		{ ATurArac* A = Yap(11, FLinearColor(0.55f, 0.03f, 0.05f), TEXT("10 MA 1923")); KameraTak(A); Garaj.Add(A); }
 		Dorse = Yap(12, FLinearColor::White, FString());
-		EskortA = Yap(9, FLinearColor(0.85f, 0.85f, 0.82f), TEXT("10 ES 1923"));
+		EskortA = Gercek(9, 7);
+		if (!EskortA) EskortA = Yap(9, FLinearColor(0.85f, 0.85f, 0.82f), TEXT("10 ES 1923"));
 		EskortLamba = EskortA->Par(G->Cube, FVector(-0.4f, 0, 1.98f), FVector(0.3f, 1.2f, 0.12f), FRotator::ZeroRotator, G->Mat(FLinearColor(1.f, 0.55f, 0.05f), 1, 0.4f, 30.f));
 		EskortA->SetActorHiddenInGame(true); Dorse->SetActorHiddenInGame(true);
 		// rota boyu (eskort için)
@@ -1738,9 +1752,6 @@ void ATurOyun::BeginPlay()
 
 	FRandomStream R(1923);
 	static const FLinearColor Sivil[] = { {0.8f, 0.8f, 0.78f}, {0.5f, 0.05f, 0.04f}, {0.05f, 0.12f, 0.3f}, {0.3f, 0.3f, 0.32f}, {0.55f, 0.45f, 0.25f}, {0.1f, 0.3f, 0.15f}, {0.02f, 0.02f, 0.02f} };
-	if (bKervan)
-		for (const TCHAR* Ad : { TEXT("sedan"), TEXT("hecbek"), TEXT("stevin"), TEXT("kompakt"), TEXT("suv"), TEXT("minivan"), TEXT("pikap"), TEXT("arazi"), TEXT("spor") })
-			if (UStaticMesh* Ms = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/Araba/SM_araba_%s.SM_araba_%s"), Ad, Ad))) GercekAraba.Add(Ms);
 	UE_LOG(LogTemp, Warning, TEXT("SINAV: %d gercek arac modeli"), GercekAraba.Num());
 	const int32 TrafikSay = bKervan ? ((PLATFORM_IOS || PLATFORM_ANDROID) ? 10 : 16) : ((PLATFORM_IOS || PLATFORM_ANDROID) ? 44 : 64);
 	for (int32 i = 0; i < TrafikSay; ++i)
@@ -2772,7 +2783,7 @@ void ATurOyun::Tick(float Dt)
 		OtoT += Dt;
 		if (OtoT > 5.f) ++OtoKare;
 		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 67.f, 68.f, 69.f, 76.f, 90.f, 104.f, 106.f, 107.f, 110.f, 111.f, 114.f };
-		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f };
+		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f };
 		auto Git = [this](int32 k)
 		{
 			k = FMath::Clamp(k, 0, H->Dug.Num() - 2);
@@ -2780,7 +2791,7 @@ void ATurOyun::Tick(float Dt)
 			Ben.P = H->Dug[k].P + Sag(D) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); Ben.V = D * 16.f; Ben.Ri = k + 1; DorseTh = FMath::Atan2(D.Y, D.X); EskortS = -1.f;
 		};
 		const int32 Nd = H->Dug.Num();
-		if (bKervan && OtoAdim < 26 && OtoT >= Kz[OtoAdim])
+		if (bKervan && OtoAdim < 29 && OtoT >= Kz[OtoAdim])
 		{
 			switch (OtoAdim)
 			{
@@ -2817,7 +2828,10 @@ void ATurOyun::Tick(float Dt)
 			case 22: Foto(TEXT("k12_tir_konvoy")); break;
 			case 23: Git(150); KameraK = 1; break;
 			case 24: Foto(TEXT("k13_tir_yukaridan")); KameraK = 0; break;
-			case 25: UE_LOG(LogTemp, Warning, TEXT("KERVAN tir: kanat ucu temasi %d, altyazi '%s'"), KanatHasar, *Altyazi); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
+			case 25: UE_LOG(LogTemp, Warning, TEXT("KERVAN tir: kanat ucu temasi %d, altyazi '%s'"), KanatHasar, *Altyazi); Menuye(); AracDegis(0); break;
+			case 26: Basla(); Git(8); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); KameraK = 2; break;
+			case 27: Foto(TEXT("k14_vitrin_yakin")); KameraK = 0; break;
+			case 28: Foto(TEXT("k15_vitrin")); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
 		}
