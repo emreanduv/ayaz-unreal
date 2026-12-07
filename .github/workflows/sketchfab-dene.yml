@@ -11,4 +11,10 @@ jobs:
       - name: Anahtar ve indirme adresi denemesi
         env:
           SKETCHFAB_TOKEN: ${{ secrets.SKETCHFAB_TOKEN }}
-        run: python3 Tools/sketchfab_cek.py --sadece-dene
+        run: SF_ONBELLEK=$PWD/sf_onb python3 Tools/sketchfab_cek.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sketchfab
+          path: |
+            sf_onb/*.zip
+            Tools/Art/Sketchfab/LISANS.md
