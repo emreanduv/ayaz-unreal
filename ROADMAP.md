@@ -62,6 +62,7 @@ Emre'nin isteği: ana gövde eksiksiz; otomasyon yalnız rötuş ve yeni özelli
 
 ## Günlük
 - 2026-12-07 — 1.0.27 TestFlight (son sınav ara sürümü): Kervan bölümünde trafik, ekip/servis araçları ve eskort gerçek modellerle (Sketchfab CC-BY markasız, comrade1280), gür çim/ısırgan/eğrelti; Emre'nin notuyla yol kenarındaki rastgele yayalar kaldırıldı (KERVAN KURALI). Mac: İstanbul 38.9, Kervan 42.4 FPS.
+- 2026-12-07 — 1.0.28 TestFlight: İstanbul Turu rafta; uygulama doğrudan Kervan Yolu Modern açılır. Serbest/Kariyer sekmeleri; 1923 seferlik kariyer kartı Klasik'in kendi metinleriyle (KervanSefer.h). Kariyer seferleri Modern'de kuruldukça açılır (KERVAN-ESLIK.md). Mac Kervan 33 FPS.
 - 2026-12-07 — 1.0.26 TestFlight: Kervan Yolu bölümüne kanat tırı (Kervan Yolu 1.3.3'ten birebir): kırmızı KERVAN YOLU çekicisi, 73 m uzayan kanat dorsesi + 70 m kanat (uçta kırmızı bantlar), döner arka boji, gerçek dorse kinematiği, kanat ucu teması sayacı, önde sarı lambalı eskort, telsiz anonsları Emre'nin sesiyle (viraj, dar viraj, yokuş, iniş, karşı araç, hız, şantiye, teslim) + altyazı, 50 km/sa levhası. Mac: İstanbul 39.6, Kervan 40.4 FPS.
 - 2026-12-04 — 1.0.25 TestFlight: Kervan Yolu ağaç yaprakları artık görünüyor (alfa maskesi + Nanite alan koruma), çalılar dolgun; bulutlar daha hafif → Mac Kervan 32.2 → 40.4 FPS, İstanbul 38.4 FPS.
 - 2026-12-03 — 1.0.24 TestFlight: Emre'nin notu "araç toprak yolun içinden geçti" düzeltildi (şantiye sekisi dolgu, araç üstünde; araç yüksekliği çizilen arazi örgüsüyle birebir, telefonda kaba paftada gömülme yok).
