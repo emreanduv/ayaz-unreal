@@ -5,6 +5,12 @@ Otomatik görev pusulası: her çalışma **tek bir maddeyi** bitirir, işaretle
 Akış: kod → `store/TETIK-MAC` (Mac'te derleme + otomatik ekran görüntüleri, `ci` dalı `shots/`) → görüntüleri kontrol et → `store/TETIK-IOS` (TestFlight, iç grup otomatik).
 Gerçek veri: `Tools/Data/*.json.gz` (OSM/ODbL, GitHub sunucusunda `Tools/osm_cek.py` ile çekilir; bu ortamdan Overpass'a erişilmez).
 
+## KARAR (Emre, 7 Ara): İstanbul Turu rafta, Kervan Yolu Klasik + Modern
+- İstanbul Turu / Midtown Madness rafa kalktı (kod burada durur, otomatik görev durduruldu). Bir gün canlandırılabilir.
+- Kervan Yolu iki sürüm: web = **Klasik**, Unreal = **Modern**. Açılış: dil → Klasik/Modern (Kaptan Mecit gibi).
+- **Birebir aynılık:** senaryo, bölüm, görev, telsiz, rota, kurallar iki sürümde aynıdır; tek fark çizim. İçeriğin tek kaynağı kervan-yolu `www/` verisi; Unreal tarafı `Tools/kervan_hazirla.py` ile oradan üretir, elle içerik yazılmaz.
+- Sıra: önce ayrı geliştir (Modern, Klasik'e bölüm bölüm yetişir, eşlik listesiyle), birleştirme (tek uygulama, Klasik WebBrowser içinde) en son.
+
 ## KERVAN KURALI (Emre, 7 Ara)
 Unreal'daki Kervan Yolu bölümü, web Kervan Yolu'nun asıl tasarımının Unreal karşılığıdır: kafadan ekleme/çıkarma yok. Yeni öğe ancak web Kervan Yolu'nda varsa gelir (kaynak: emreanduv/kervan-yolu www/). Yol kenarındaki rastgele yayalar kaldırıldı.
 
