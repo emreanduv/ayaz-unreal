@@ -428,8 +428,49 @@ void ATurHarita::Basit(FVector2D C, float Yaw, float En, float Derin, float Hh, 
 		const FLinearColor Kiremit = (Stil % 3 == 0) ? FLinearColor(0.82f, 0.74f, 0.7f) : FLinearColor(0.95f, 0.86f, 0.8f);
 		G->Shape(G->Cube, B + FVector(0, 0, Hh + Tepe * 0.5f) + F3 * (Yari * 0.5f), FVector(Uz, En + 0.4f, 0.18f), FRotator(-Ac, Yaw, 0), Kiremit, 10, 0.75f);
 		G->Shape(G->Cube, B + FVector(0, 0, Hh + Tepe * 0.5f) - F3 * (Yari * 0.5f), FVector(Uz, En + 0.4f, 0.18f), FRotator(Ac, Yaw, 0), Kiremit, 10, 0.75f);
+		// alınlar: iki uçta duvarla aynı renkte üçgen (eskiden çatının altı boş görünüyordu, Emre 7 Ara)
+		const FVector Z0(0, 0, G->ZOfs);
+		for (int32 u = -1; u <= 1; u += 2)
+		{
+			const FVector O = B + Z0 + RtV * (u * En * 0.5f);
+			TArray<FVector>& V = CatiV[Stil % 8];
+			V.Add(O + F3 * (Derin * 0.5f) + FVector(0, 0, Hh - 0.05f)); V.Add(O - F3 * (Derin * 0.5f) + FVector(0, 0, Hh - 0.05f)); V.Add(O + FVector(0, 0, Hh + Tepe * (Derin * 0.5f) / Yari));
+		}
 	}
 	else G->Box(B + FVector(0, 0, Hh + 0.3f), FVector(Derin + 0.2f, En + 0.2f, 0.6f), Yaw, Duvar * 0.8f, 0, 0.9f);
+}
+
+void ATurHarita::CatiKapat()
+{
+	static const FLinearColor Cephe[] = {
+		{0.78f, 0.70f, 0.55f}, {0.80f, 0.58f, 0.40f}, {0.76f, 0.52f, 0.46f}, {0.70f, 0.72f, 0.70f}, {0.62f, 0.70f, 0.60f},
+		{0.85f, 0.82f, 0.74f}, {0.72f, 0.62f, 0.70f}, {0.80f, 0.74f, 0.48f}
+	};
+	UProceduralMeshComponent* M = nullptr;
+	int32 Bol = 0;
+	for (int32 k = 0; k < 8; ++k)
+	{
+		const TArray<FVector>& V = CatiV[k];
+		if (!V.Num()) continue;
+		if (!M) { M = NewObject<UProceduralMeshComponent>(this); M->SetupAttachment(RootComponent); M->RegisterComponent(); M->SetCastShadow(true); }
+		TArray<FVector> P, N; TArray<int32> T; TArray<FVector2D> UV; TArray<FLinearColor> Cl; TArray<FProcMeshTangent> Tg;
+		for (int32 i = 0; i + 2 < V.Num(); i += 3)
+		{
+			const FVector A = V[i] * 100.f, B = V[i + 1] * 100.f, C = V[i + 2] * 100.f;
+			const FVector Nn = FVector::CrossProduct(B - A, C - A).GetSafeNormal();
+			for (int32 y = 0; y < 2; ++y)   // iki yüz: içeriden ve dışarıdan görünsün
+			{
+				const int32 b0 = P.Num();
+				P.Add(A); P.Add(y ? C : B); P.Add(y ? B : C);
+				for (int32 j = 0; j < 3; ++j) { N.Add(y ? Nn : -Nn); UV.Add(FVector2D::ZeroVector); }
+				T.Add(b0); T.Add(b0 + 1); T.Add(b0 + 2);
+			}
+		}
+		M->CreateMeshSection_LinearColor(Bol, P, T, N, UV, Cl, Tg, false);
+		M->SetMaterial(Bol, G->Mat(Cephe[k] * 1.2f, 0, 0.85f));
+		++Bol;
+		CatiV[k].Reset();
+	}
 }
 
 void ATurHarita::Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float Yaw, FLinearColor Tas)
@@ -1715,6 +1756,7 @@ void ATurOyun::BeginPlay()
 	bKervan = !(UGameplayStatics::ParseOption(OptionsString, TEXT("Bolum")) == TEXT("Istanbul") || FParse::Param(FCommandLine::Get(), TEXT("istanbul")));
 	AracBas = bKervan ? 4 : 0;
 	if (bKervan) H->KurKervan(G); else H->Kur(G);
+	H->CatiKapat();
 	Yukle();
 	if (bKervan) { IstArac = Arac; Arac = 0; Mod = 0; KervanYukle(); }
 
@@ -1755,6 +1797,7 @@ void ATurOyun::BeginPlay()
 	FRandomStream R(1923);
 	static const FLinearColor Sivil[] = { {0.8f, 0.8f, 0.78f}, {0.5f, 0.05f, 0.04f}, {0.05f, 0.12f, 0.3f}, {0.3f, 0.3f, 0.32f}, {0.55f, 0.45f, 0.25f}, {0.1f, 0.3f, 0.15f}, {0.02f, 0.02f, 0.02f} };
 	UE_LOG(LogTemp, Warning, TEXT("SINAV: %d gercek arac modeli"), GercekAraba.Num());
+	for (ATurArac* A : Garaj) if (A) UE_LOG(LogTemp, Warning, TEXT("KERVAN olcu: garaj model %d boy %.2f en %.2f"), A->Model, A->Boy, A->Genis);
 	const int32 TrafikSay = bKervan ? ((PLATFORM_IOS || PLATFORM_ANDROID) ? 10 : 16) : ((PLATFORM_IOS || PLATFORM_ANDROID) ? 44 : 64);
 	for (int32 i = 0; i < TrafikSay; ++i)
 	{
@@ -1901,6 +1944,14 @@ void ATurOyun::Menuye()
 {
 	Faz = ETurFaz::Menu;
 	// vitrin: Galata Köprüsü'nün Eminönü ucu, Yeni Cami arkada
+	if (bKervan)
+	{
+		// Kervan: araç yol kenarındaki banketde park eder; trafik şeritten geçer, araca girmez (Emre 7 Ara: "arabalar içimizden geçiyor")
+		const int32 k = FMath::Min(6, H->Dug.Num() - 2);
+		const FVector2D D = (H->Dug[k + 1].P - H->Dug[k].P).GetSafeNormal();
+		Ben.P = H->Dug[k].P + Sag(D) * 7.5f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - 12.f; Ben.V = FVector2D::ZeroVector; Ben.Hiz = 0.f;
+	}
+	else
 	{
 		const FVector2D D = H->Yon(H->Nok(1), H->Nok(2));
 		Ben.P = H->Dug[H->Nok(1)].P + Sag(D) * 3.f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); Ben.V = FVector2D::ZeroVector; Ben.Hiz = 0.f;
@@ -2585,7 +2636,7 @@ void ATurOyun::Trafik(float Dt)
 		const float HY = FMath::RadiansToDegrees(FMath::Atan2(D2.Y, D2.X));
 		S.Yaw = S.Yaw + FMath::FindDeltaAngleDegrees(S.Yaw, HY) * FMath::Min(1.f, Dt * 5.f);
 		S.A->SetActorLocationAndRotation(H->W(S.P), H->Duz(S.P, S.Yaw));
-		if (Faz == ETurFaz::Oyun) Carpis(Ben, S, true);
+		if (Faz == ETurFaz::Oyun) { Carpis(Ben, S, true); KvEnYakin = FMath::Min(KvEnYakin, FVector2D::Distance(Ben.P, S.P)); }
 	}
 }
 
@@ -2846,7 +2897,8 @@ void ATurOyun::Tick(float Dt)
 			case 8: Foto(TEXT("k05_koy")); break;
 			case 9: Git(Nd - 40); break;
 			case 10: Foto(TEXT("k06_turbinler")); break;
-			case 11: UE_LOG(LogTemp, Warning, TEXT("KERVAN performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); KameraK = 1; break;
+			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f)"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis);
+				UE_LOG(LogTemp, Warning, TEXT("KERVAN performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); KameraK = 1; break;
 			case 12: Git(Nd - 12); break;
 			case 13: Foto(TEXT("k07_saha")); KameraK = 0; break;
 			case 14: Menuye(); Bas(41); break;

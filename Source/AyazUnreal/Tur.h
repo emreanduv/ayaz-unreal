@@ -91,6 +91,9 @@ public:
 private:
 	void Bina(FVector2D C, float Yaw, float En, float Derin, float H, int32 Stil);
 	void Basit(FVector2D C, float Yaw, float En, float Derin, float H, int32 Stil);
+	// beşik çatının üçgen alınları (çatı arası açık görünmesin): bütün binalar için tek örgü, cephe rengine göre bölüm
+	TArray<FVector> CatiV[8];
+	void CatiKapat();
 public:
 	// selatin camisi: gerçek ölçülerle ana kubbe, kasnak, yarım kubbeler, ağırlık kuleleri, avlu, şadırvan, çok şerefeli minareler
 	void Kulliye(FVector2D C, float Cap, float Tepe, int32 Yarim, int32 Minare, float MinH, float Yaw, FLinearColor Tas, bool bAvlu, int32 Tur);
@@ -248,6 +251,7 @@ public:
 	TSet<int32> KvBitti;          // tamamlanan sefer numaraları
 	int64 KvPara = 0; float KvKm = 0.f;
 	int32 KvOtoOn = 0;
+	float KvEnYakin = 1e9f;   // CI: oyuncu ile trafik arasındaki en kısa mesafe (iç içe geçme denetimi)
 	int32 KvSiradaki() const;
 	bool KvOynanir(int32 N) const;
 
