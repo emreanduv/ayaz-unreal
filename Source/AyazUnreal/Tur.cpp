@@ -1723,7 +1723,7 @@ void ATurOyun::BeginPlay()
 	if (bKervan)
 	{
 		// saha araçları: beyaz 4x4 ekip aracı ve panelvan servis aracı (Balıkesir plakası)
-		for (const TCHAR* Ad : { TEXT("sedan"), TEXT("hecbek"), TEXT("stevin"), TEXT("kompakt"), TEXT("suv"), TEXT("minivan"), TEXT("pikap"), TEXT("arazi"), TEXT("spor") })
+		for (const TCHAR* Ad : { TEXT("sedan"), TEXT("hecbek"), TEXT("stevin"), TEXT("kompakt"), TEXT("suv"), TEXT("minivan"), TEXT("pikap"), TEXT("arazi") })   // spor araba Bandırma köy yolunda gerçekçi değil
 			if (UStaticMesh* Ms = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/Araba/SM_araba_%s.SM_araba_%s"), Ad, Ad))) GercekAraba.Add(Ms);
 		// son sınav: saha araçları gerçek modelle (ekip aracı SUV, servis aracı minivan); yoksa eski kurgu
 		auto Gercek = [&](int32 M, int32 Gi) -> ATurArac*
