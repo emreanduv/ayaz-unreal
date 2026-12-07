@@ -55,6 +55,7 @@ Bir sorun evrenin başka bir ürününde çözüldüyse sıfırdan çözülmez, 
 Emre'nin isteği: ana gövde eksiksiz; otomasyon yalnız rötuş ve yeni özellik yapar, ana gövdeyi bozmaz. Her turda Mac FPS kaydı (`ci/4_run.log` içinde "TUR performans") 1.0.18'deki 38 FPS'in altına düşmemeli; düşerse önce performans düzeltilir.
 
 ## Günlük
+- 2026-12-07 — 1.0.27 TestFlight (son sınav ara sürümü): Kervan bölümünde trafik, ekip/servis araçları ve eskort gerçek modellerle (Sketchfab CC-BY markasız, comrade1280), gür çim/ısırgan/eğrelti; Emre'nin notuyla yol kenarındaki rastgele yayalar kaldırıldı (KERVAN KURALI). Mac: İstanbul 38.9, Kervan 42.4 FPS.
 - 2026-12-07 — 1.0.26 TestFlight: Kervan Yolu bölümüne kanat tırı (Kervan Yolu 1.3.3'ten birebir): kırmızı KERVAN YOLU çekicisi, 73 m uzayan kanat dorsesi + 70 m kanat (uçta kırmızı bantlar), döner arka boji, gerçek dorse kinematiği, kanat ucu teması sayacı, önde sarı lambalı eskort, telsiz anonsları Emre'nin sesiyle (viraj, dar viraj, yokuş, iniş, karşı araç, hız, şantiye, teslim) + altyazı, 50 km/sa levhası. Mac: İstanbul 39.6, Kervan 40.4 FPS.
 - 2026-12-04 — 1.0.25 TestFlight: Kervan Yolu ağaç yaprakları artık görünüyor (alfa maskesi + Nanite alan koruma), çalılar dolgun; bulutlar daha hafif → Mac Kervan 32.2 → 40.4 FPS, İstanbul 38.4 FPS.
 - 2026-12-03 — 1.0.24 TestFlight: Emre'nin notu "araç toprak yolun içinden geçti" düzeltildi (şantiye sekisi dolgu, araç üstünde; araç yüksekliği çizilen arazi örgüsüyle birebir, telefonda kaba paftada gömülme yok).
