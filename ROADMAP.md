@@ -5,6 +5,9 @@ Otomatik görev pusulası: her çalışma **tek bir maddeyi** bitirir, işaretle
 Akış: kod → `store/TETIK-MAC` (Mac'te derleme + otomatik ekran görüntüleri, `ci` dalı `shots/`) → görüntüleri kontrol et → `store/TETIK-IOS` (TestFlight, iç grup otomatik).
 Gerçek veri: `Tools/Data/*.json.gz` (OSM/ODbL, GitHub sunucusunda `Tools/osm_cek.py` ile çekilir; bu ortamdan Overpass'a erişilmez).
 
+## KERVAN KURALI (Emre, 7 Ara)
+Unreal'daki Kervan Yolu bölümü, web Kervan Yolu'nun asıl tasarımının Unreal karşılığıdır: kafadan ekleme/çıkarma yok. Yeni öğe ancak web Kervan Yolu'nda varsa gelir (kaynak: emreanduv/kervan-yolu www/). Yol kenarındaki rastgele yayalar kaldırıldı.
+
 ## ALTIN KURAL — "AMERİKA'YI YENİDEN KEŞFETMEYE GEREK YOK" (Emre, 2 Ara)
 Bir sorun evrenin başka bir ürününde çözüldüyse sıfırdan çözülmez, oradaki çözüm alınır. Her yeni iş önce şu tabloya bakar:
 - İnsan/karakter görünümü ve hareketi → **Kaptan Mecit 3** (iskelet + gerçek hareket, adım hızı yürüme hızına bağlı; kutudan adam yok). Burada: Quaternius iskeletli insanlar (`/Game/Gen/Chars`, SK_UAL + kıyafet + saç, A_Armature_* hareketleri), Ayaz'daki `Shooter.cpp` kurulumu.

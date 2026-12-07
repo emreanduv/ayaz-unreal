@@ -1777,7 +1777,7 @@ void ATurOyun::BeginPlay()
 		S.Hedef = M == 7 ? 9.f : R.FRandRange(10.f, 14.f);
 		Trafikler.Add(S);
 	}
-	YayaKur();
+	if (!bKervan) YayaKur();   // Kervan Yolu'nun asıl tasarımında yol kenarında rastgele insan yok (Emre, 7 Ara)
 	if (!bKervan) VapurKur();
 	for (int32 i = 0; i < (bKervan ? 0 : 3); ++i)
 	{
