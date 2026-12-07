@@ -49,7 +49,8 @@ jobs:
           fi
           ls Content/Gen
           mkdir -p Tools/Art/Muzik/wav; for f in Tools/Art/Muzik/*.m4a; do n=$(basename "$f" .m4a); [ -f "Tools/Art/Muzik/wav/$n.wav" ] || afconvert -f WAVE -d LEI16@32000 "$f" "Tools/Art/Muzik/wav/$n.wav"; done; ls Tools/Art/Muzik/wav | wc -l
-          if [ ! -f Content/Gen/Chars/SK_UAL.uasset ] || [ ! -d Content/Gen/Muzik ]; then
+          mkdir -p Tools/Art/Telsiz/wav; for f in Tools/Art/Telsiz/*.mp3; do n=$(basename "$f" .mp3); [ -f "Tools/Art/Telsiz/wav/Tel_$n.wav" ] || afconvert -f WAVE -d LEI16@24000 "$f" "Tools/Art/Telsiz/wav/Tel_$n.wav"; done; ls Tools/Art/Telsiz/wav | wc -l
+          if [ ! -f Content/Gen/Chars/SK_UAL.uasset ] || [ ! -d Content/Gen/Muzik ] || [ ! -d Content/Gen/Telsiz ]; then
             rm -rf Content/Gen/Chars
             EDA="$UE/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
             perl -e 'alarm shift; exec @ARGV' 1300 "$EDA" "$PWD/AyazUnreal.uproject" -ExecutePythonScript="$PWD/Tools/make_chars.py" -unattended -nosplash -nullrhi -nop4 -stdout > ci/2b_chars.log 2>&1 || echo "editor exit $?"

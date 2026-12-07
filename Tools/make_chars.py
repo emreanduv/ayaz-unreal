@@ -232,6 +232,22 @@ except Exception as e:
     unreal.log_error('AYAZ chars failed: %s' % e)
 unreal.log('AYAZ chars done')
 
+# ---------------------------------------------------------------- telsiz (Kervan Yolu'ndan birebir, Emre'nin kendi sesi): Tools/Art/Telsiz/wav → /Game/Gen/Telsiz
+try:
+    TZ = os.path.join(ART, 'Telsiz', 'wav')
+    if os.path.isdir(TZ):
+        for f in sorted(os.listdir(TZ)):
+            if not f.endswith('.wav'):
+                continue
+            tk = unreal.AssetImportTask()
+            tk.set_editor_property('filename', os.path.join(TZ, f)); tk.set_editor_property('destination_path', ROOT + '/Telsiz')
+            tk.set_editor_property('destination_name', os.path.splitext(f)[0])
+            tk.set_editor_property('automated', True); tk.set_editor_property('save', True); tk.set_editor_property('replace_existing', True)
+            at.import_asset_tasks([tk])
+        unreal.log('AYAZ telsiz: %d anons' % len(eal.list_assets(ROOT + '/Telsiz', recursive=False)))
+except Exception as e:
+    unreal.log_error('AYAZ telsiz failed: %s' % e)
+
 # ---------------------------------------------------------------- doğa (Poly Haven CC0): ağaç, çalı, ot, kaya
 # Unreal'ın nimetleri: gerçek taranmış modeller, Mac'te Nanite (milyonlarca üçgen), telefonda otomatik sadeleştirilmiş yedek örgü
 try:

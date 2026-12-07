@@ -53,7 +53,7 @@ public:
 	float Arazi(const FVector2D& P) const;
 	FRotator Duz(const FVector2D& P, float Yaw) const;   // yamaçta araç duruşu (eğim + yatış)
 	void Ruzgar(float Dt);                         // türbin kanatları
-	TArray<float> ArzZ, DugZ; float ArzX0 = 0.f, ArzY0 = 0.f, ArzH = 25.f; int32 ArzNI = 0, ArzNJ = 0;
+	TArray<float> ArzZ, DugZ, DugS; float ArzX0 = 0.f, ArzY0 = 0.f, ArzH = 25.f; int32 ArzNI = 0, ArzNJ = 0;
 	FVector2D SekiC = FVector2D::ZeroVector, SekiF = FVector2D(1, 0); float SekiZ = -1000.f;   // şantiye sekisi
 	TArray<uint8> PaftaAd; int32 PaftaNI = 0, PaftaNJ = 0;   // 1 km paftaların örgü adımı (1: 25 m, 4: 100 m)
 	float MkX0 = 0.f, MkY0 = 0.f, MkH = 10.f; int32 MkNI = 0, MkNJ = 0;   // kara maskesi ızgarası
@@ -127,6 +127,8 @@ public:
 	UPROPERTY() UStaticMeshComponent* Kirmizi;
 	UPROPERTY() UStaticMeshComponent* Mavi;
 	UPROPERTY() class USpotLightComponent* FarL;   // oyuncu araçlarında gece farı
+	UPROPERTY() USceneComponent* Boji = nullptr;   // kanat dorsesinin döner arka bojisi
+	USceneComponent* ParKok = nullptr;
 	int32 Model = 0;
 	float Boy = 4.4f, Genis = 1.8f;
 };
@@ -223,8 +225,20 @@ public:
 	bool bKervan = false;
 	int32 AracBas = 0, IstArac = 0;
 	FVector2D KvHedef = FVector2D::ZeroVector;
-	float KvEnIyi[2] = { 0.f, 0.f };
+	float KvEnIyi[3] = { 0.f, 0.f, 0.f };
 	void BolumAc(bool bKv);
+	// kanat tırı (Kervan Yolu birebir): dorse, eskort, telsiz
+	UPROPERTY() ATurArac* Dorse = nullptr;
+	UPROPERTY() ATurArac* EskortA = nullptr;
+	UPROPERTY() UStaticMeshComponent* EskortLamba = nullptr;
+	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, AltyaziT = 0.f;
+	int32 KanatHasar = 0; bool bTelSantiye = false, bTelTeslim = false;
+	TMap<FString, float> TelBekle;
+	FString Altyazi;
+	void KervanTir(float Dt);
+	bool TelsizSoyle(const TCHAR* Ad, float Bekleme = 60.f);
+	float RotaS(const FVector2D& P, int32* OutI = nullptr) const;
+	FVector2D RotaNokta(float Sx, FVector2D* OutDir = nullptr) const;
 	void KervanYukle();
 
 	ETurFaz Faz = ETurFaz::Dil;
