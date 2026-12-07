@@ -1,0 +1,105 @@
+# Kervan Yolu — Klasik ↔ Modern eşlik listesi
+
+Kural (Emre, 7 Ara 2026): iki sürüm birebir aynıdır. Senaryo, sefer, bölüm, görev, telsiz, rota ve kurallar aynı olur, yalnız çizim farklıdır.
+Klasik = web (emreanduv/kervan-yolu `www/`, 1.3.3). Modern = Unreal (bu repo).
+İçeriğin tek kaynağı Klasik'tir. Modern veriyi oradan üretir, elle içerik yazılmaz:
+- `Tools/kervan_seferler.js`: 1923 seferin tablosu, web oyunu çalıştırılıp dökülür → `Tools/Data/kervan/seferler.json`.
+- `Tools/kervan_hazirla.py`: rota, DEM, bina ve RES verisi → `KervanVeri.h`.
+
+Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBrowser içinde açılır) en son yapılır, liste dolunca.
+İşaretler: [x] Modern'de var · [~] kısmen var · [ ] yok.
+
+## 1. Yapı ve menü
+- [ ] Açılışta dil sorusu (TR/EN). Ana ekran: "Bir Mr. Anduv! yapımıdır.", toplam kazanç, km, "x / 1923".
+- [ ] Sekmeler: Serbest (ilk) · Kariyer · Firma. Sekme konumu korunur.
+- [ ] Serbest: bölge seçimi (9 bölge) ve günün saati (sabah, öğle, akşam, gece).
+- [ ] Kariyer: sıradaki sefer kartı (yük, bölge, OEM, yatırımcı, ücret, saat), geçmiş ve yıldızlar. Sefer tablosu `seferler.json`'dan gelir.
+- [ ] Tam Sürüm kilidi (1,99 $), Klasik'teki `needFull` sınırıyla aynı yerde.
+- [ ] Mola menüsü: devam, yeniden başla, kurtar, fotoğraf, yardım, ayarlar; Ana Menü iki dokunuşla onaylanır.
+- [ ] Ayarlar, Yardım, "Lisanslar ve kaynaklar", Diğer oyunlarımız, puan ver.
+
+## 2. Sefer akışı (aşamalar)
+- [ ] drone: açılıştaki tanıtım uçuşu.
+- [ ] fork: limanda yükleme.
+- [~] drive: sürüş (Modern'de Marmara'da kanat sürüşü var).
+- [ ] tahliye: boşaltma.
+- [ ] montaj: vinçle montaj.
+- [ ] Sefer sonu: yıldızlar, ücret ve kesintiler, teslim fotoğrafı.
+- [ ] Kısa sefer: ilk ≈1,8 km ve son ≈5,5 km sürülür; aradaki yol "yol aktarması" ekranıyla geçilir (km, süre, motorin, takograf).
+- [ ] İki ayaklı sefer (otoyol): bolu, kapadokya, karadeniz, sivas.
+- [ ] Boğaz geçişi sahnesi: İstanbul Boğazı veya Çanakkale Boğazı, limana göre.
+
+## 3. Yük türleri (JT)
+- [~] kanat (+ 80 m sınıfı kl80, alçak uç çerçevesi)
+- [ ] kule
+- [ ] nasel
+- [ ] hub
+- [ ] aktarma
+- [ ] ankraj
+- [ ] konteyner
+- [ ] kasa
+- [ ] yedek
+- [ ] dönüş (boş)
+
+## 4. Acil görevler (sefer 8'den sonra, ≈%15)
+- [~] servis (servis aracı; araç Modern'de var, görev akışı yok)
+- [~] ekip (ekip aracı; araç Modern'de var, yolcu konforu ölçümü yok)
+- [ ] jandarma
+- [ ] ambulans
+- [ ] itfaiye
+Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de dahil.
+
+## 5. Bölgeler (gerçek veri)
+- [~] marmara (Bandırma → Balıkesir)
+- [ ] ege
+- [ ] sivas
+- [ ] trakya
+- [ ] çanakkale
+- [ ] hatay
+- [ ] karadeniz
+- [ ] kapadokya
+- [ ] bolu (Ankara–İstanbul otoyolu)
+
+## 6. Yol ve kurallar
+- [x] Refakat aracı. [ ] Polis (marmara) ya da jandarma, Klasik'teki kuralla.
+- [x] Telsiz: Emre'nin sesi, 24 anons. [~] tetiklerin hepsi.
+- [ ] Rüzgâr bekletmesi (windHold).
+- [~] Gece seferi. [ ] Karşı far kamaşması.
+- [ ] Yağmur ve silecek, camda yağmur. [ ] Çamur (dozer çekmesi). [ ] Kar ve zincir.
+- [ ] Ceplerde akaryakıt, kantar ve zincir.
+- [ ] Yol üstü tesisler.
+- [ ] Hemzemin geçit, manevra alanı.
+- [ ] Güzergâh etüdü engelleri (4 renk), deneme sürüşü seferi.
+- [ ] Sürüş destekleri: şerit takip, hız sabitleyici, hız limitleyici.
+- [ ] Takograf ve mola.
+- [~] Kanat ucu süpürme hasarı.
+- [ ] Ses katmanı: havalı fren, park freni, kabin içi sesler.
+- [~] Kabin içi kamera.
+- [ ] Korna, dörtlü.
+- [ ] Fotoğraf modu.
+
+## 7. Firma (1.2)
+- [ ] Firma adı ve kasa; ekipman (teleskopik dorse, blade lifter, SPMT, ek tır); kredi ve faiz; şoförler; beceri ağacı; 10 türbinlik RES projesi ve final sahnesi.
+
+## 8. Dünya ayrıntısı
+- [~] OSM binaları, camiler, türbinler, direkler. [ ] Bayraklar (kanundaki ölçüler).
+- [ ] Duvar yazıları, cami pankartları, yol kenarı hayatı (dükkân, tabela, bayram).
+- [ ] Yol kenarı işletmeleri.
+- [~] Yol çizgileri.
+- [ ] Ufuk dağları.
+- [~] Bulutlar.
+- [~] Yakın doğa.
+- [ ] Limandaki gemi.
+- [ ] Sahada montaj donanımı.
+- [ ] Trafik araç çeşitleri (otobüs, dolmuş, traktör, tır). Modern'de 8 otomobil var.
+- [ ] Köylüler. Klasik'te yol kenarında yaşarlar ve tır geçerken dönüp bakarlar. Modern'de yalnız Klasik'teki gibi gelir.
+
+## Sıra
+1. Menü + kariyer iskeleti: dil, sekmeler, sefer kartı; `seferler.json` → Unreal.
+2. Marmara'da sefer 1–3'ü uçtan uca Klasik'le aynı kur: kasa, kule, kanat; drone → yükleme → sürüş → tahliye → montaj → sonuç.
+3. Kalan yük türleri.
+4. Acil görevler.
+5. Bölgeler, birer birer.
+6. Yol kuralları ve ayrıntı.
+7. Firma.
+8. Birleştirme: tek uygulama, TestFlight.
