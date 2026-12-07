@@ -1,0 +1,14 @@
+name: sketchfab-dene
+on:
+  push:
+    paths: ['store/TETIK-SF']
+  workflow_dispatch:
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anahtar ve indirme adresi denemesi
+        env:
+          SKETCHFAB_TOKEN: ${{ secrets.SKETCHFAB_TOKEN }}
+        run: python3 Tools/sketchfab_cek.py --sadece-dene
