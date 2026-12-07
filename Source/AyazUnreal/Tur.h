@@ -243,6 +243,13 @@ public:
 	float RotaS(const FVector2D& P, int32* OutI = nullptr) const;
 	FVector2D RotaNokta(float Sx, FVector2D* OutDir = nullptr) const;
 	void KervanYukle();
+	// Klasik ↔ Modern: kariyer (1923 sefer, kart metinleri Klasik'ten üretilir: KervanSefer.h)
+	int32 KvSekme = 0;            // 0 Serbest (ilk sekme), 1 Kariyer
+	TSet<int32> KvBitti;          // tamamlanan sefer numaraları
+	int64 KvPara = 0; float KvKm = 0.f;
+	int32 KvOtoOn = 0;
+	int32 KvSiradaki() const;
+	bool KvOynanir(int32 N) const;
 
 	ETurFaz Faz = ETurFaz::Dil;
 	bool bTr = true;
@@ -281,6 +288,8 @@ public:
 private:
 	void Y(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true);
 	void D(ATurOyun* O, int32 Id, float X, float Yy, float W, float H, const FString& Etiket, bool bSecili, float Olcek);
+	void KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
+	static FString KsMetin(int32 I);
 	void Harita(ATurOyun* O, float X, float Yy, float R);
 	float S = 1.f, TB = 1.f;
 };

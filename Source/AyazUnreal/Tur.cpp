@@ -58,6 +58,7 @@ static float SegUz(const FVector2D& P, const FVector2D& A, const FVector2D& B, f
 // gerçek harita: OpenStreetMap (ODbL) → Tools/osm_hazirla.py → TurVeri.h
 struct FOsmYol { int32 A, B; float HW; int32 Tek, Ara; };
 #include "TurVeri.h"
+#include "KervanSefer.h"
 // adlı yerler (çapalar): TurVeri.h'deki GOsmCapa ile aynı sıra
 static const TCHAR* GCapaAd[] = {
 	TEXT("Eminönü"), TEXT("Galata Köprüsü"), TEXT("Karaköy"), TEXT("Tophane"), TEXT("Fındıklı"), TEXT("Kabataş"), TEXT("Dolmabahçe"), TEXT("Beşiktaş"),
@@ -1710,7 +1711,8 @@ void ATurOyun::BeginPlay()
 	G->LoadBase();
 	H = Wd->SpawnActor<ATurHarita>(FVector::ZeroVector, FRotator::ZeroRotator);
 	// bölüm: İstanbul (varsayılan) ya da Kervan Yolu (Bandırma → rüzgâr sahası)
-	bKervan = UGameplayStatics::ParseOption(OptionsString, TEXT("Bolum")) == TEXT("Kervan") || FParse::Param(FCommandLine::Get(), TEXT("kervan"));
+	// İstanbul Turu rafta (Emre, 7 Ara): uygulama doğrudan Kervan Yolu Modern açılır; İstanbul yalnız -istanbul ya da Bolum=Istanbul ile
+	bKervan = !(UGameplayStatics::ParseOption(OptionsString, TEXT("Bolum")) == TEXT("Istanbul") || FParse::Param(FCommandLine::Get(), TEXT("istanbul")));
 	AracBas = bKervan ? 4 : 0;
 	if (bKervan) H->KurKervan(G); else H->Kur(G);
 	Yukle();
@@ -1841,6 +1843,24 @@ void ATurOyun::KervanYukle()
 	if (!FFileHelper::LoadFileToString(S, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("kervan.sav")))) return;
 	TArray<FString> P; S.ParseIntoArrayWS(P);
 	for (int32 i = 0; i < 3 && i < P.Num(); ++i) KvEnIyi[i] = FCString::Atof(*P[i]);
+	if (P.Num() >= 7 && P[3] == TEXT("kv2"))
+	{
+		KvSekme = FMath::Clamp(FCString::Atoi(*P[4]), 0, 1); KvPara = FCString::Atoi64(*P[5]); KvKm = FCString::Atof(*P[6]);
+		for (int32 i = 7; i < P.Num(); ++i) KvBitti.Add(FCString::Atoi(*P[i]));
+	}
+}
+
+int32 ATurOyun::KvSiradaki() const
+{
+	// Klasik nextSefer(): ilk tamamlanmamış sefer
+	int32 n = 1; while (n <= GKsSeferSay && KvBitti.Contains(n)) ++n;
+	return FMath::Min(n, GKsSeferSay);
+}
+
+bool ATurOyun::KvOynanir(int32 N) const
+{
+	// Modern'de birebir kurulmuş seferler (KERVAN-ESLIK.md). Kurulmayan sefer başlatılmaz: kafadan eşleme yok.
+	return false;
 }
 
 void ATurOyun::AracDegis(int32 Yeni)
@@ -1957,7 +1977,10 @@ void ATurOyun::Bas(int32 Id)
 	case 40: AracDegis(Arac - 1); Kaydet(); break;
 	case 41: AracDegis(Arac + 1); Kaydet(); break;
 	case 50: case 51: case 52: case 53: Parkur = Id - 50; if (Mod == 0) Mod = 1; break;
-	case 20: case 30: Basla(); break;
+	case 20: if (bKervan && KvSekme == 1 && !KvOynanir(KvSiradaki())) break; Basla(); break;
+	case 30: Basla(); break;
+	case 70: KvSekme = 0; Kaydet(); break;
+	case 71: KvSekme = 1; Kaydet(); break;
 	case 60: BolumAc(true); break;
 	case 61: BolumAc(false); break;
 	case 21: Saat = (Saat + 1) % 3; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A && A->FarL) A->FarL->SetVisibility(Saat != 0); break;
@@ -2669,7 +2692,12 @@ int32 ATurOyun::Sira() const
 
 void ATurOyun::Kaydet()
 {
-	if (bKervan) FFileHelper::SaveStringToFile(FString::Printf(TEXT("%.2f %.2f %.2f"), KvEnIyi[0], KvEnIyi[1], KvEnIyi[2]), *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("kervan.sav")));
+	if (bKervan)
+	{
+		FString K = FString::Printf(TEXT("%.2f %.2f %.2f kv2 %d %lld %.2f"), KvEnIyi[0], KvEnIyi[1], KvEnIyi[2], KvSekme, KvPara, KvKm);
+		for (int32 n : KvBitti) K += FString::Printf(TEXT(" %d"), n);
+		FFileHelper::SaveStringToFile(K, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("kervan.sav")));
+	}
 	FString S = FString::Printf(TEXT("v2 %d %d"), bTr ? 1 : 0, bKervan ? IstArac : Arac);
 	for (int32 i = 0; i < 4; ++i) S += FString::Printf(TEXT(" %.2f %.2f"), EnIyi[i], EnIyiZ[i]);
 	for (int32 g : GorulenSimge) S += FString::Printf(TEXT(" %d"), g);
@@ -2791,7 +2819,19 @@ void ATurOyun::Tick(float Dt)
 			Ben.P = H->Dug[k].P + Sag(D) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); Ben.V = D * 16.f; Ben.Ri = k + 1; DorseTh = FMath::Atan2(D.Y, D.X); EskortS = -1.f;
 		};
 		const int32 Nd = H->Dug.Num();
-		if (bKervan && OtoAdim < 29 && OtoT >= Kz[OtoAdim])
+		static const float KzOn[] = { 0.8f, 1.2f, 1.7f, 2.1f };
+		if (bKervan && KvOtoOn < 4 && OtoT >= KzOn[KvOtoOn])
+		{
+			switch (KvOtoOn)
+			{
+			case 0: Foto(TEXT("k00_dil")); break;
+			case 1: Bas(1); Bas(71); break;
+			case 2: Foto(TEXT("k00_kariyer")); UE_LOG(LogTemp, Warning, TEXT("KERVAN kariyer: siradaki sefer %d, %d kart"), KvSiradaki(), GKsSeferSay); break;
+			case 3: Bas(70); break;
+			}
+			++KvOtoOn;
+		}
+		else if (bKervan && KvOtoOn >= 4 && OtoAdim < 29 && OtoT >= Kz[OtoAdim])
 		{
 			switch (OtoAdim)
 			{
@@ -3065,6 +3105,47 @@ void ATurHUD::Harita(ATurOyun* O, float X, float Yy, float R)
 	DrawLine(X - 7 * S, Yy + 8 * S, X + 7 * S, Yy + 8 * S, FLinearColor(1.f, 0.15f, 0.1f), 3.f * S);
 }
 
+FString ATurHUD::KsMetin(int32 I)
+{
+	FString M = (I >= 0 && I < (int32)UE_ARRAY_COUNT(GKsStr)) ? FString(GKsStr[I]) : FString();
+	M.ReplaceInline(TEXT("₺"), TEXT("TL"));   // motor yazı tipinde ₺ yok
+	M.ReplaceInline(TEXT("\u2605\uFE0E"), TEXT("*")); M.ReplaceInline(TEXT("\u2605"), TEXT("*"));
+	return M;
+}
+
+void ATurHUD::KariyerKarti(ATurOyun* O, float X, float Yy, float Gen)
+{
+	// Klasik'in kariyer kartı, satır satır aynı metinlerle (KervanSefer.h ← web renderMenu)
+	const int32 N = O->KvSiradaki(), Dl = O->bTr ? 0 : 1;
+	const FLinearColor Beyaz(1, 1, 1), Sari(1.f, 0.82f, 0.2f), Neg(1.f, 0.45f, 0.4f), Pos(0.5f, 0.95f, 0.55f), Sol(0.75f, 0.8f, 0.86f);
+	int32 Sat = 0; for (const FKsSatir& R : GKsSatir) if (R.N == N - 1 && R.Dil == Dl) ++Sat;
+	const float Sh = 34.f * S, Hk = 80.f * S + Sat * Sh + 70.f * S;
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.5f), X, Yy, Gen, Hk);
+	DrawRect(FLinearColor(0.85f, 0.12f, 0.1f), X, Yy, 6.f * S, Hk);
+	for (const FKsBas& B : GKsBas) if (B.N == N - 1 && B.Dil == Dl) { Y(KsMetin(B.Baslik), X + 24.f * S, Yy + 18.f * S, 0.95f, Beyaz); break; }
+	float Ry = Yy + 80.f * S;
+	for (const FKsSatir& R : GKsSatir)
+	{
+		if (R.N != N - 1 || R.Dil != Dl) continue;
+		Y(KsMetin(R.Etiket), X + 24.f * S, Ry, 0.55f, Sol, false, false);
+		FString V = KsMetin(R.Deger); if (V.Len() > 52) V = V.Left(50) + TEXT("…");
+		Y(V, X + Gen * 0.42f, Ry, 0.55f, R.Renk == 1 ? Neg : (R.Renk == 2 ? Pos : Beyaz), false, false);
+		Ry += Sh;
+	}
+	for (const FKsBas& B : GKsBas) if (B.N == N - 1 && B.Dil == Dl) { Y(KsMetin(B.Alt), X + 24.f * S, Ry + 14.f * S, 0.55f, Sari, false, false); break; }
+	// tamamlanan / toplam (Klasik ana ekran sayaçları)
+	const float Sy = Yy + Hk + 18.f * S;
+	Y(FString::Printf(TEXT("%s: %lld TL   ·   %s: %.1f km   ·   %s: %d / 1923"), *KsMetin(GKsUi[5][Dl]), O->KvPara, *KsMetin(GKsUi[6][Dl]), O->KvKm, *KsMetin(GKsUi[7][Dl]), O->KvBitti.Num()), X, Sy, 0.55f, Sari, false, false);
+	const float By = Sy + 50.f * S;
+	if (O->KvOynanir(N)) D(O, 20, X, By, Gen * 0.5f, 80.f * S, KsMetin(GKsUi[2][Dl]), true, 1.f);
+	else
+	{
+		// bu sefer Modern'de henüz kurulmadı: düğme yerine dürüst not
+		DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.18f), X, By, Gen, 80.f * S);
+		Y(O->T(TEXT("Bu sefer Modern'de hazırlanıyor · Klasik'te oynanabilir"), TEXT("This job is being built in Modern · playable in Classic")), X + Gen * 0.5f, By + 22.f * S, 0.62f, Beyaz, true, false);
+	}
+}
+
 void ATurHUD::DrawHUD()
 {
 	Super::DrawHUD();
@@ -3089,7 +3170,7 @@ void ATurHUD::DrawHUD()
 	if (O->Faz == ETurFaz::Dil)
 	{
 		DrawRect(FLinearColor(0.f, 0.05f, 0.12f, 0.35f), 0, 0, W, Hh);
-		Y(TEXT("İSTANBUL TURU"), W * 0.5f, Hh * 0.2f, 3.6f, Beyaz, true);
+		Y(O->bKervan ? TEXT("KERVAN YOLU") : TEXT("İSTANBUL TURU"), W * 0.5f, Hh * 0.2f, 3.6f, Beyaz, true);
 		Y(TEXT("Dil seçin  /  Choose your language"), W * 0.5f, Hh * 0.47f, 1.0f, Beyaz, true);
 		const float BW = 300.f * S, BH = 74.f * S;
 		D(O, 1, W * 0.5f - BW - 20.f * S, Hh * 0.55f, BW, BH, TEXT("Türkçe"), false, 1.1f);
@@ -3103,7 +3184,14 @@ void ATurHUD::DrawHUD()
 		Baslik();
 		const float X = 80.f * S, TW = 300.f * S, TH = 66.f * S;
 		const float SW = (TW * 2.f - 16.f * S) / 3.f;
-		if (O->bKervan) D(O, 61, X, 230.f * S, TW * 2.f + 16.f * S, TH, O->T(TEXT("< İstanbul Turu'na dön"), TEXT("< Back to the Istanbul Tour")), false, 0.8f);
+		if (O->bKervan)
+		{
+			// Klasik'teki gibi iki sekme: Serbest (ilk) · Kariyer; konum kayıtta tutulur
+			const int32 Dl = O->bTr ? 0 : 1;
+			D(O, 70, X, 230.f * S, TW, TH, KsMetin(GKsUi[0][Dl]), O->KvSekme == 0, 0.8f);
+			D(O, 71, X + TW + 16.f * S, 230.f * S, TW, TH, KsMetin(GKsUi[1][Dl]), O->KvSekme == 1, 0.8f);
+			if (O->KvSekme == 1) { KariyerKarti(O, X, 320.f * S, TW * 2.f + 16.f * S); Y(Imza, X, Hh - 70.f * S, 0.9f, Beyaz, false, false); return; }
+		}
 		else
 		{
 			D(O, 10, X, 230.f * S, SW, TH, O->T(TEXT("Serbest"), TEXT("Cruise")), O->Mod == 0, 0.8f);

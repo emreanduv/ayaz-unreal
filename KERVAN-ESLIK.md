@@ -10,10 +10,10 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 İşaretler: [x] Modern'de var · [~] kısmen var · [ ] yok.
 
 ## 1. Yapı ve menü
-- [ ] Açılışta dil sorusu (TR/EN). Ana ekran: "Bir Mr. Anduv! yapımıdır.", toplam kazanç, km, "x / 1923".
-- [ ] Sekmeler: Serbest (ilk) · Kariyer · Firma. Sekme konumu korunur.
+- [x] Açılışta dil sorusu (TR/EN), uygulama doğrudan Kervan Yolu açılır. [x] Ana ekran: "Bir Mr. Anduv! yapımıdır.", toplam kazanç, km, "x / 1923".
+- [~] Sekmeler: [x] Serbest (ilk) · [x] Kariyer · [ ] Firma. [x] Sekme konumu korunur.
 - [ ] Serbest: bölge seçimi (9 bölge) ve günün saati (sabah, öğle, akşam, gece).
-- [ ] Kariyer: sıradaki sefer kartı (yük, bölge, OEM, yatırımcı, ücret, saat), geçmiş ve yıldızlar. Sefer tablosu `seferler.json`'dan gelir.
+- [x] Kariyer: sıradaki sefer kartı (`KervanSefer.h`, Klasik'in kendi kart metinleri TR+EN; başlatma yalnız Modern'de kurulmuş seferlerde) (yük, bölge, OEM, yatırımcı, ücret, saat), geçmiş ve yıldızlar. Sefer tablosu `seferler.json`'dan gelir.
 - [ ] Tam Sürüm kilidi (1,99 $), Klasik'teki `needFull` sınırıyla aynı yerde.
 - [ ] Mola menüsü: devam, yeniden başla, kurtar, fotoğraf, yardım, ayarlar; Ana Menü iki dokunuşla onaylanır.
 - [ ] Ayarlar, Yardım, "Lisanslar ve kaynaklar", Diğer oyunlarımız, puan ver.
