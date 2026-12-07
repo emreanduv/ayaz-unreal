@@ -2933,8 +2933,9 @@ void ATurOyun::Tick(float Dt)
 		const float Sp = FMath::Abs(Ben.Hiz);
 		static const float Uz[3] = { 820.f, 1350.f, 480.f }, Yk[3] = { 220.f, 420.f, 150.f };
 		Ben.A->Kol->SocketOffset = FVector(0, 0, Yk[KameraK]) + FVector(0, FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f)) * Sarsinti * 20.f;
-		Ben.A->Kol->TargetArmLength = (Uz[KameraK] + Sp * 3.f) * (bKervan && Arac == 2 ? 2.1f : 1.f);
-		if (bKervan && Arac == 2) Ben.A->Kol->SocketOffset.Z *= 2.2f;
+		Ben.A->Kol->TargetArmLength = Uz[KameraK] + Sp * 3.f;
+		// kanat tırı: kamera kabinin arkasında, kanat kökünün üstünden yola bakar (kanat görüşü kapatmaz)
+		if (bKervan && Arac == 2) { Ben.A->Kol->TargetArmLength = (KameraK == 1 ? 2600.f : 1500.f) + Sp * 2.f; Ben.A->Kol->SocketOffset.Z = KameraK == 1 ? 2200.f : 1050.f; }
 		if (Faz == ETurFaz::Oyun)
 		{
 			// kamera binanın içine girmesin: arabanın arkasında ilk duvara kadar kısalt
