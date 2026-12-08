@@ -42,8 +42,10 @@ float ATurHarita::Z(const FVector2D& P) const
 		const FVector2D Q = P - SekiC;
 		if (FMath::Abs(FVector2D::DotProduct(Q, SekiF)) < 30.f && FMath::Abs(FVector2D::DotProduct(Q, Sag(SekiF))) < 22.5f) Za = FMath::Max(Za, SekiZ);
 	}
-	if (En > HW + 8.f) return Za;
-	const float A = FMath::Clamp((En - (HW + 2.f)) / 6.f, 0.f, 1.f);
+	// Görünen yüzeyle birebir: yol şeridi + banket (HW+1.8) üstünde yol profili, dışında doğrudan çizilen arazi örgüsü.
+	// Eskiden HW+2..HW+8 arası yol yüksekliğine çekiliyordu: yol kenarına park eden araç çimenin üstünde havada duruyordu (Emre 8 Ara).
+	if (En > HW + 2.6f) return Za;
+	const float A = FMath::Clamp((En - (HW + 1.8f)) / 0.8f, 0.f, 1.f);
 	return FMath::Lerp(Zy, Za, A);
 }
 
