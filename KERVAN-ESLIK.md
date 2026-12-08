@@ -26,7 +26,7 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 - [ ] Uygulamanın adı hâlâ "İstanbul Turu" (iOS durum çubuğu). Mağaza ve uygulama kimliği birleştirme adımında Kervan Yolu'na geçecek; o zamana kadar not.
 
 8 Ara, TestFlight 1.0.29:
-- [~] Menüde yol kenarına park eden araç çimenin üstünde havada duruyor: Z() yol dışında 6 m boyunca yol yüksekliğine çekiliyordu, görünen arazi örgüsüne oturmuyordu. Düzeltildi (banketten sonra doğrudan Arazi()), Mac'te doğrulanacak.
+- [x] Menüde yol kenarına park eden araç çimenin üstünde havada duruyor: Z() yol dışında 6 m boyunca yol yüksekliğine çekiliyordu, görünen arazi örgüsüne oturmuyordu. Düzeltildi (banketten sonra doğrudan Arazi()), Mac'te doğrulanacak.
 
 ## 1. Yapı ve menü
 - [x] Açılışta dil sorusu (TR/EN), uygulama doğrudan Kervan Yolu açılır. [x] Ana ekran: "Bir Mr. Anduv! yapımıdır.", toplam kazanç, km, "x / 1923".
