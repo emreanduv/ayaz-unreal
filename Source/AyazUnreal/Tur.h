@@ -93,8 +93,8 @@ private:
 	void Basit(FVector2D C, float Yaw, float En, float Derin, float H, int32 Stil);
 	// beşik çatının üçgen alınları (çatı arası açık görünmesin): bütün binalar için tek örgü, cephe rengine göre bölüm
 	TArray<FVector> CatiV[8];
-	void CatiKapat();
 public:
+	void CatiKapat();   // TurOyun kurulumdan sonra çağırır
 	// selatin camisi: gerçek ölçülerle ana kubbe, kasnak, yarım kubbeler, ağırlık kuleleri, avlu, şadırvan, çok şerefeli minareler
 	void Kulliye(FVector2D C, float Cap, float Tepe, int32 Yarim, int32 Minare, float MinH, float Yaw, FLinearColor Tas, bool bAvlu, int32 Tur);
 	// saat: 0 öğle, 1 gün batımı, 2 gece
