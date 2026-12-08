@@ -15,13 +15,14 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 - [ ] Arabalar içimizden geçiyor.
   - Menüde araç İstanbul'un park noktasında, yolun ortasındaydı; banket düzeltmesi yapıldı.
   - Sürüşte de içimizden geçiyorlar: `KERVAN carpisma` günlük satırına bak (en yakın mesafe < en ise ölçü ya da Carpis hatası).
-  - Sonuç ekranında da trafik araçtan geçiyor: Faz Son'da çarpışma yok.
+  - [~] Sonuç ekranında da trafik araçtan geçiyor: trafik artık her aşamada (menü, sürüş, sonuç) oyuncu aracının gövdesine bakıp arkasında duruyor (8 Ara), Mac'te doğrulanacak.
 - [ ] Gökyüzü gündüz vakti üstte simsiyah: ufukta beyaz bant, üstü kara. Gök/atmosfer ayarı bozuk, iPhone'da belirgin.
 - [ ] Arazi çöl gibi sarı-kum rengi, Marmara'ya benzemiyor. Pafta sınırlarında merdiven gibi zikzak kenarlar ve renk lekeleri var: ince/kaba pafta dikişleri ile gölge/renk bloklarının kenarları.
-- [ ] Türbinlerin bir kısmı yol kenarında, banketin dibinde duruyor, kule tabanı yola çok yakın. Gerçek RES konumu mu, yoksa yerleşim hatası mı? Kontrol et.
+- [x] Türbinlerin bir kısmı yol kenarında, banketin dibinde duruyor, kule tabanı yola çok yakın. Gerçek RES konumu mu, yoksa yerleşim hatası mı? Kontrol et.
+  - 8 Ara: gerçek konum. `res-marmara.js` (OSM, Klasik'le aynı dosya) 31 türbin; rota ekseninden en yakın dördü 75, 91, 97, 105 m, sonrakiler 195 m+. Modern'de yerleşim kayması yok; 110 m rotorla en yakınların kanat ucu yol kenarına ≈15 m'ye geliyor, bu yüzden dipte duruyor gibi görünüyor. Klasik de aynı veriyi kullanır, değiştirilmez.
 - [ ] Ekip aracıyla köy yolunda 120+ km/sa gidilebiliyor. Klasik'te ekip "sarsmadan götür, yolcu konforu ölçülür", servis "otomobil hız sınırları" (js/acil.js): hız sınırı ve konfor ölçümü Klasik'teki gibi gelecek.
-- [ ] Sonuçtan Menü'ye dönünce ilk kare denizi gösteriyor; kamera aracı bulana kadar boşluğa bakıyor.
-- [ ] Mini harita türbin kanatlarının altında kalıyor; HUD önde olmalı, harita opak.
+- [~] Sonuçtan Menü'ye dönünce ilk kare denizi gösteriyor; kamera aracı bulana kadar boşluğa bakıyor. Sebep: gizli araçlar yerin altında bekliyor, yay kolu gecikmesi oradan süzülüyordu. Işınlanmada (menü, başla, araç değiştir) gecikme 3 kare kapatılıyor (`KameraOtur`, 8 Ara), Mac'te doğrulanacak.
+- [~] Mini harita türbin kanatlarının altında kalıyor; HUD önde olmalı, harita opak. Harita zemini yarı saydamdı (%75), kanatlar içinden görünüyordu: opak zemin + açık çerçeve (8 Ara), Mac'te doğrulanacak.
 - [ ] Uygulamanın adı hâlâ "İstanbul Turu" (iOS durum çubuğu). Mağaza ve uygulama kimliği birleştirme adımında Kervan Yolu'na geçecek; o zamana kadar not.
 
 ## 1. Yapı ve menü

@@ -170,6 +170,8 @@ public:
 	void Bas(int32 Id);
 	void Basla();
 	void Menuye();
+	void KameraOtur();
+	int32 KolBekle = 0;
 	void AracDegis(int32 Yeni);
 	void Sur(FTurSurucu& S, float Dt, float Gaz, float Dir, bool bEl, const FTurOzellik& O);
 	void Pilot(const FTurSurucu& S, const FVector2D& Hedef, float& Gaz, float& Dir, float Hiz) const;

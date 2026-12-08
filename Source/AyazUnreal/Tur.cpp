@@ -1918,6 +1918,7 @@ void ATurOyun::AracDegis(int32 Yeni)
 	Ben.A = Garaj[Arac];
 	Ben.A->SetActorLocationAndRotation(H->W(Ben.P), FRotator(0, Ben.Yaw, 0));
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTarget(Ben.A);
+	KameraOtur();   // gizli araçlar yerin altında bekler: kamera oradan süzülmesin
 }
 
 FVector2D ATurOyun::KontrolNoktasi(int32 I) const
@@ -1961,6 +1962,15 @@ void ATurOyun::Menuye()
 	for (FTurSurucu& Rk : Rakip) Rk.A->SetActorHiddenInGame(true);
 	Aranma = 0.f;
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->bShowMouseCursor = true; PC->SetViewTarget(Ben.A); }
+	KameraOtur();
+}
+
+void ATurOyun::KameraOtur()
+{
+	// araç ışınlandı: yay kolunun gecikmesi eski konumdan (denizden) süzülmesin, ilk kare aracı göstersin (Emre 7 Ara)
+	if (!Ben.A || !Ben.A->Kol) return;
+	Ben.A->Kol->bEnableCameraLag = false; Ben.A->Kol->bEnableCameraRotationLag = false;
+	KolBekle = 3;
 }
 
 void ATurOyun::Basla()
@@ -2013,6 +2023,7 @@ void ATurOyun::Basla()
 	Ben.V = FVector2D::ZeroVector; Ben.Hiz = 0.f;
 	Faz = ETurFaz::Oyun;
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->bShowMouseCursor = false; PC->SetViewTarget(Ben.A); }
+	KameraOtur();
 }
 
 void ATurOyun::Bas(int32 Id)
@@ -2603,10 +2614,21 @@ void ATurOyun::Trafik(float Dt)
 				const float On = FVector2D::DotProduct(R, D), Yn = FMath::Abs(FVector2D::DotProduct(R, Sag(D)));
 				if (On > 0.f && On < 14.f && Yn < 2.2f) Hedef = FMath::Min(Hedef, (On - 6.f) * 1.2f);
 			}
+			if (Ben.A && !Ben.A->IsHidden())
 			{
-				const FVector2D R = Ben.P - S.P;
-				const float On = FVector2D::DotProduct(R, D), Yn = FMath::Abs(FVector2D::DotProduct(R, Sag(D)));
-				if (On > 0.f && On < 13.f && Yn < 2.4f) Hedef = FMath::Min(Hedef, (On - 6.f) * 1.0f);
+				// oyuncunun aracı (park hâlinde, sonuç ekranında ya da yamuk duruşta da): gövdenin boyu boyunca
+				// noktalara bak, şeride taşan bir kısım varsa arkasında dur; trafik araçtan geçmez (Emre 7 Ara)
+				const float YR = FMath::DegreesToRadians(Ben.Yaw);
+				const FVector2D F(FMath::Cos(YR), FMath::Sin(YR));
+				const float Uz = FMath::Max(0.f, Ben.A->Boy * 0.5f - Ben.A->Genis * 0.5f);
+				const float Pay = (Ben.A->Genis + S.A->Genis) * 0.5f + 0.4f;
+				const int32 Nn = FMath::Max(1, FMath::RoundToInt(Uz / 1.4f) + 1);
+				for (int32 q = 0; q < Nn; ++q)
+				{
+					const FVector2D R = Ben.P + F * (Nn == 1 ? 0.f : -Uz + 2.f * Uz * q / (Nn - 1)) - S.P;
+					const float On = FVector2D::DotProduct(R, D), Yn = FMath::Abs(FVector2D::DotProduct(R, Sag(D)));
+					if (On > 0.f && On < 13.f + S.A->Boy * 0.5f && Yn < Pay) Hedef = FMath::Min(Hedef, (On - S.A->Boy * 0.5f - 3.5f) * 1.0f);
+				}
 			}
 			// trafik ışığı: kırmızı/sarıda kavşağın önündeki çizgide dur
 			{
@@ -3081,6 +3103,8 @@ void ATurOyun::Tick(float Dt)
 				if (H->IcindeMi(Ben.P + Geri * d, 0.6f)) { Ben.A->Kol->TargetArmLength = FMath::Max(250.f, (d - 1.2f) * 100.f); break; }
 		}
 		Ben.A->Kol->SetRelativeRotation(FRotator(KameraK == 1 ? -16.f : -10.f, Faz == ETurFaz::Oyun ? 0.f : 150.f + Yorunge, 0));
+		if (KolBekle > 0 && --KolBekle == 0)
+			for (ATurArac* Ga : Garaj) if (Ga && Ga->Kol) { Ga->Kol->bEnableCameraLag = true; Ga->Kol->bEnableCameraRotationLag = true; }
 		Ben.A->Kamera->SetFieldOfView(76.f + 18.f * FMath::Clamp(Sp / 55.f, 0.f, 1.f));
 	}
 	// ses
@@ -3130,7 +3154,9 @@ void ATurHUD::D(ATurOyun* O, int32 Id, float X, float Yy, float W, float Hh, con
 void ATurHUD::Harita(ATurOyun* O, float X, float Yy, float R)
 {
 	// yönü yukarı gösteren dönen mini harita (Midtown Madness gibi)
-	DrawRect(FLinearColor(0.05f, 0.18f, 0.26f, 0.75f), X - R, Yy - R, R * 2.f, R * 2.f);
+	// opak zemin + ince çerçeve: arkadaki türbin kanatları haritanın içinden görünmesin (Emre 7 Ara)
+	DrawRect(FLinearColor(0.92f, 0.94f, 0.96f, 1.f), X - R - 3.f * S, Yy - R - 3.f * S, R * 2.f + 6.f * S, R * 2.f + 6.f * S);
+	DrawRect(FLinearColor(0.07f, 0.2f, 0.28f, 1.f), X - R, Yy - R, R * 2.f, R * 2.f);
 	const float Olc = R / 300.f;   // 300 m yarıçap
 	const float YR = FMath::DegreesToRadians(O->Ben.Yaw);
 	const FVector2D F(FMath::Cos(YR), FMath::Sin(YR)), Rt(-F.Y, F.X);
