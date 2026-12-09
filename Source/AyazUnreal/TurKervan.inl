@@ -159,12 +159,12 @@ void ATurHarita::KurKervan(ACity* InG)
 	auto YolaUz = [&](const FVector2D& P) { float D = 1e9f; for (const FVector2D& Q : YolOrn) D = FMath::Min(D, FVector2D::DistSquared(P, Q)); return FMath::Sqrt(D); };
 	UMaterialInterface* Mt[5] = {
 		// renkler Klasik'in Marmara paletinden (www/index.html cols: g1 #6f8f3e, g2 #47692c, dry #a59b5c, rock #857a6c, kum #d6c597; doygunluk x1,22),
-		// T_grass dokusunun doğrusal ortalamasına (0,158 / 0,119 / 0,049) bölünerek: doku x renk = Klasik'in zemin rengi. Eski anız/kıyı otu kum sarısı veriyordu (Emre, 1.0.28 notu).
-		G->Mat(FLinearColor(0.77f, 2.13f, 0.59f), 12, 0.95f),   // çayır (g1→g2 %35)
-		G->Mat(FLinearColor(0.52f, 1.63f, 0.46f), 12, 0.95f),   // yeşeren ekin (g1→g2 %75)
-		G->Mat(FLinearColor(1.69f, 2.56f, 1.21f), 12, 0.95f),   // kuru çayır (Klasik dry lekeleri)
-		G->Mat(FLinearColor(1.02f, 1.82f, 1.34f), 12, 0.95f),   // maki / yamaç (rock karışık)
-		G->Mat(FLinearColor(2.2f, 3.33f, 2.4f), 12, 0.95f),     // kıyı (kum karışık, deniz seviyesinde)
+		// T_grass dokusunun doğrusal ortalamasına (0,158 / 0,119 / 0,049) bölünüp güneş/pozlama için Mac ekran görüntüsünden ölçülen (0,64 / 0,56 / 0,60) ile çarpılarak. Eski anız/kıyı otu kum sarısı veriyordu (Emre, 1.0.28 notu).
+		G->Mat(FLinearColor(0.49f, 1.19f, 0.35f), 12, 0.95f),   // çayır (g1→g2 %35)
+		G->Mat(FLinearColor(0.33f, 0.91f, 0.28f), 12, 0.95f),   // yeşeren ekin (g1→g2 %75)
+		G->Mat(FLinearColor(1.08f, 1.43f, 0.73f), 12, 0.95f),   // kuru çayır (Klasik dry lekeleri)
+		G->Mat(FLinearColor(0.65f, 1.02f, 0.8f), 12, 0.95f),   // maki / yamaç (rock karışık)
+		G->Mat(FLinearColor(1.41f, 1.86f, 1.44f), 12, 0.95f),     // kıyı (kum karışık, deniz seviyesinde)
 	};
 	int32 Pafta = 0, Kose = 0;
 	const int32 T = 40;
