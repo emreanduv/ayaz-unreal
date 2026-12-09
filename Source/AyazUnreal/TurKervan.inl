@@ -158,11 +158,13 @@ void ATurHarita::KurKervan(ACity* InG)
 	for (int32 i = 0; i < NY; i += 3) YolOrn.Add(Dug[i].P);
 	auto YolaUz = [&](const FVector2D& P) { float D = 1e9f; for (const FVector2D& Q : YolOrn) D = FMath::Min(D, FVector2D::DistSquared(P, Q)); return FMath::Sqrt(D); };
 	UMaterialInterface* Mt[5] = {
-		G->Mat(FLinearColor(0.6f, 0.78f, 0.46f), 12, 0.95f),    // çayır (Aralık: yeşermiş)
-		G->Mat(FLinearColor(1.02f, 0.92f, 0.66f), 12, 0.95f),   // anız
-		G->Mat(FLinearColor(0.58f, 0.46f, 0.37f), 4, 0.95f),    // sürülmüş toprak
-		G->Mat(FLinearColor(0.44f, 0.56f, 0.36f), 12, 0.95f),   // maki / yamaç
-		G->Mat(FLinearColor(0.82f, 0.84f, 0.62f), 12, 0.95f),   // kıyı otu
+		// renkler Klasik'in Marmara paletinden (www/index.html cols: g1 #6f8f3e, g2 #47692c, dry #a59b5c, rock #857a6c, kum #d6c597; doygunluk x1,22),
+		// T_grass dokusunun doğrusal ortalamasına (0,158 / 0,119 / 0,049) bölünerek: doku x renk = Klasik'in zemin rengi. Eski anız/kıyı otu kum sarısı veriyordu (Emre, 1.0.28 notu).
+		G->Mat(FLinearColor(0.77f, 2.13f, 0.59f), 12, 0.95f),   // çayır (g1→g2 %35)
+		G->Mat(FLinearColor(0.52f, 1.63f, 0.46f), 12, 0.95f),   // yeşeren ekin (g1→g2 %75)
+		G->Mat(FLinearColor(1.69f, 2.56f, 1.21f), 12, 0.95f),   // kuru çayır (Klasik dry lekeleri)
+		G->Mat(FLinearColor(1.02f, 1.82f, 1.34f), 12, 0.95f),   // maki / yamaç (rock karışık)
+		G->Mat(FLinearColor(2.2f, 3.33f, 2.4f), 12, 0.95f),     // kıyı (kum karışık, deniz seviyesinde)
 	};
 	int32 Pafta = 0, Kose = 0;
 	const int32 T = 40;
@@ -189,9 +191,28 @@ void ATurHarita::KurKervan(ACity* InG)
 			for (int32 j = tj; j < J1; j += Ad) Js.Add(j); Js.Add(J1);
 			bool bKara = false;
 			TArray<FVector> V; TArray<FVector> N; TArray<FVector2D> UV; TArray<FLinearColor> Cl; TArray<FProcMeshTangent> Tg;
+			// ince/kaba pafta dikişi: ince paftanın kaba komşuya değen kenarındaki ara noktalar kaba kenarın doğrusuna oturtulur (T birleşiminde yarık ve merdiven yok)
+			auto KomAd = [&](int32 pi, int32 pj) { return (pi < 0 || pj < 0 || pi >= PaftaNI || pj >= PaftaNJ) ? 1 : PaftaAd[pi * PaftaNJ + pj]; };
+			const int32 Pi = ti / T, Pj = tj / T;
+			const bool bKI0 = bInce && KomAd(Pi - 1, Pj) > 1, bKI1 = bInce && KomAd(Pi + 1, Pj) > 1, bKJ0 = bInce && KomAd(Pi, Pj - 1) > 1, bKJ1 = bInce && KomAd(Pi, Pj + 1) > 1;
+			auto Kenar = [&](int32 i, int32 j) -> float
+			{
+				const float Z0 = ArzZ[i * ArzNJ + j];
+				if ((i == ti && bKI0) || (i == I1 && bKI1))
+				{
+					const int32 a = tj + ((j - tj) / 4) * 4, b = FMath::Min(a + 4, J1);
+					if (b > a && j != a) return FMath::Lerp(ArzZ[i * ArzNJ + a], ArzZ[i * ArzNJ + b], (float)(j - a) / (b - a));
+				}
+				if ((j == tj && bKJ0) || (j == J1 && bKJ1))
+				{
+					const int32 a = ti + ((i - ti) / 4) * 4, b = FMath::Min(a + 4, I1);
+					if (b > a && i != a) return FMath::Lerp(ArzZ[a * ArzNJ + j], ArzZ[b * ArzNJ + j], (float)(i - a) / (b - a));
+				}
+				return Z0;
+			};
 			for (int32 i : Is) for (int32 j : Js)
 			{
-				const float Zz = ArzZ[i * ArzNJ + j];
+				const float Zz = Kenar(i, j);
 				bKara |= Zz > -1.f;
 				V.Add(FVector((ArzX0 + i * ArzH) * 100.f, (ArzY0 + j * ArzH) * 100.f, Zz * 100.f));
 				const int32 ia = FMath::Max(i - 1, 0), ib = FMath::Min(i + 1, ArzNI - 1), ja = FMath::Max(j - 1, 0), jb = FMath::Min(j + 1, ArzNJ - 1);
@@ -208,18 +229,20 @@ void ATurHarita::KurKervan(ACity* InG)
 			M->SetCastShadow(false);
 			if (bInce)
 			{
-				// tarla paftaları: 140 m'lik gerçekçi tarla hücreleri; yamaç ve yol kenarı çayır/maki
+				// tarla paftaları: 150 x 175 m'lik tarla hücreleri ızgaraya hizalı, dörtgen başına tek renk (kenarlar düz; üçgen başına seçim
+				// hücre sınırında merdiven gibi zikzak yapıyordu); yamaç maki, deniz kıyısı kum karışık
 				TArray<int32> Tri[5];
-				for (int32 q = 0; q + 2 < Tum.Num(); q += 3)
+				for (int32 q = 0; q + 5 < Tum.Num(); q += 6)
 				{
-					const FVector C3 = (V[Tum[q]] + V[Tum[q + 1]] + V[Tum[q + 2]]) / 300.f;
-					const float Nz = (N[Tum[q]].Z + N[Tum[q + 1]].Z + N[Tum[q + 2]].Z) / 3.f;
-					const int32 Ci = FMath::FloorToInt(C3.X / 140.f), Cj = FMath::FloorToInt(C3.Y / 170.f);
-					const uint32 Hs = (uint32)(Ci * 73856093) ^ (uint32)(Cj * 19349663);
-					int32 Tur = Hs % 7 < 2 ? 0 : (Hs % 7 < 4 ? 1 : (Hs % 7 < 5 ? 2 : (Hs % 7 < 6 ? 4 : 0)));
+					FVector C3 = FVector::ZeroVector; float Nz = 0.f;
+					for (int32 k = 0; k < 6; ++k) { C3 += V[Tum[q + k]]; Nz += N[Tum[q + k]].Z; }
+					C3 /= 600.f; Nz /= 6.f;
+					const int32 Ci = FMath::FloorToInt((C3.X - ArzX0) / ArzH / 6.f), Cj = FMath::FloorToInt((C3.Y - ArzY0) / ArzH / 7.f);
+					const uint32 Hs = ((uint32)(Ci * 73856093) ^ (uint32)(Cj * 19349663)) % 7;
+					int32 Tur = Hs < 3 ? 0 : (Hs < 5 ? 1 : (Hs < 6 ? 2 : 0));
 					if (Nz < 0.94f) Tur = 3;
 					if (C3.Z < 1.5f) Tur = 4;
-					Tri[Tur].Add(Tum[q]); Tri[Tur].Add(Tum[q + 1]); Tri[Tur].Add(Tum[q + 2]);
+					for (int32 k = 0; k < 6; ++k) Tri[Tur].Add(Tum[q + k]);
 				}
 				int32 Sn = 0;
 				for (int32 k = 0; k < 5; ++k)

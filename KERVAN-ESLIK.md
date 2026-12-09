@@ -17,7 +17,8 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
   - Sürüşte de içimizden geçiyorlar: `KERVAN carpisma` günlük satırına bak (en yakın mesafe < en ise ölçü ya da Carpis hatası).
   - [x] Sonuç ekranında da trafik araçtan geçiyor: trafik artık her aşamada (menü, sürüş, sonuç) oyuncu aracının gövdesine bakıp arkasında duruyor (8 Ara), Mac'te doğrulandı (1.0.29).
 - [ ] Gökyüzü gündüz vakti üstte simsiyah: ufukta beyaz bant, üstü kara. Gök/atmosfer ayarı bozuk, iPhone'da belirgin.
-- [ ] Arazi çöl gibi sarı-kum rengi, Marmara'ya benzemiyor. Pafta sınırlarında merdiven gibi zikzak kenarlar ve renk lekeleri var: ince/kaba pafta dikişleri ile gölge/renk bloklarının kenarları.
+- [~] Arazi çöl gibi sarı-kum rengi, Marmara'ya benzemiyor. Pafta sınırlarında merdiven gibi zikzak kenarlar ve renk lekeleri var: ince/kaba pafta dikişleri ile gölge/renk bloklarının kenarları.
+  - 9 Ara: zemin renkleri Klasik'in Marmara paletinden (g1/g2/dry/rock/kum, doygunluk x1,22), T_grass dokusunun ortalamasına bölünerek; anız ve kıyı otu sarısı kalktı. Tarla hücreleri ızgaraya hizalı, dörtgen başına tek renk (zikzak yok); ince paftanın kaba komşuya değen kenarı kaba kenarın doğrusuna oturtuldu (dikiş yarığı yok). Mac görüntüsünde doğrulanacak; iPhone'da Emre bakacak.
 - [x] Türbinlerin bir kısmı yol kenarında, banketin dibinde duruyor, kule tabanı yola çok yakın. Gerçek RES konumu mu, yoksa yerleşim hatası mı? Kontrol et.
   - 8 Ara: gerçek konum. `res-marmara.js` (OSM, Klasik'le aynı dosya) 31 türbin; rota ekseninden en yakın dördü 75, 91, 97, 105 m, sonrakiler 195 m+. Modern'de yerleşim kayması yok; 110 m rotorla en yakınların kanat ucu yol kenarına ≈15 m'ye geliyor, bu yüzden dipte duruyor gibi görünüyor. Klasik de aynı veriyi kullanır, değiştirilmez.
 - [ ] Ekip aracıyla köy yolunda 120+ km/sa gidilebiliyor. Klasik'te ekip "sarsmadan götür, yolcu konforu ölçülür", servis "otomobil hız sınırları" (js/acil.js): hız sınırı ve konfor ölçümü Klasik'teki gibi gelecek.
@@ -26,7 +27,7 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 - [ ] Uygulamanın adı hâlâ "İstanbul Turu" (iOS durum çubuğu). Mağaza ve uygulama kimliği birleştirme adımında Kervan Yolu'na geçecek; o zamana kadar not.
 
 8 Ara, TestFlight 1.0.29:
-- [x] Menüde yol kenarına park eden araç çimenin üstünde havada duruyor: Z() yol dışında 6 m boyunca yol yüksekliğine çekiliyordu, görünen arazi örgüsüne oturmuyordu. Düzeltildi (banketten sonra doğrudan Arazi()), Mac'te doğrulanacak.
+- [x] Menüde yol kenarına park eden araç çimenin üstünde havada duruyor: Z() yol dışında 6 m boyunca yol yüksekliğine çekiliyordu, görünen arazi örgüsüne oturmuyordu. Düzeltildi (banketten sonra doğrudan Arazi()), Mac'te doğrulandı (1.0.30, k01_menu_ekip: araç çimene oturuyor).
 
 ## 1. Yapı ve menü
 - [x] Açılışta dil sorusu (TR/EN), uygulama doğrudan Kervan Yolu açılır. [x] Ana ekran: "Bir Mr. Anduv! yapımıdır.", toplam kazanç, km, "x / 1923".
