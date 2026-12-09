@@ -1,0 +1,87 @@
+2026-12-09 21:35:35.698 xcodebuild[92471:79497694] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/l4/0hrf6_bs1qnc87xp4yjy9_t80000gn/T/AyazUnreal_2026-12-09_21-35-35.697.xcdistributionlogs".
+2026-12-09 21:35:59.440 xcodebuild[92471:79497694] Starting upload
+2026-12-09 21:36:02.292 xcodebuild[92471:79497696] Progress %0: Making copy of ‘AyazUnreal-IOS-Shipping.ipa’…
+2026-12-09 21:36:02.293 xcodebuild[92471:79497696] Progress %0: Making copy of ‘AyazUnreal-IOS-Shipping.ipa’…
+2026-12-09 21:36:02.296 xcodebuild[92471:79497696] Progress %0: Preparing to upload ‘AyazUnreal-IOS-Shipping.ipa’…
+2026-12-09 21:36:03.117 xcodebuild[92471:79497696] Progress %0: Analyzing package…
+2026-12-09 21:36:13.553 xcodebuild[92471:79499481] Progress %0: Sending analysis to App Store Connect…
+2026-12-09 21:36:15.742 xcodebuild[92471:79499481] Progress %0: Waiting for App Store Connect analysis response…
+2026-12-09 21:36:19.817 xcodebuild[92471:79499481] Progress %0: Requesting upload instructions from App Store Connect…
+2026-12-09 21:36:20.306 xcodebuild[92471:79499481] Progress %0: Preparing file for upload to App Store Connect…
+2026-12-09 21:36:20.330 xcodebuild[92471:79499481] Progress %0: Preparing file for upload to App Store Connect…
+2026-12-09 21:36:20.330 xcodebuild[92471:79499481] Progress %0: Uploading to App Store Connect…
+2026-12-09 21:36:20.453 xcodebuild[92471:79499481] Progress %1: Uploading to App Store Connect…
+2026-12-09 21:36:20.453 xcodebuild[92471:79499481] Progress %1: Uploading to App Store Connect…
+2026-12-09 21:36:21.376 xcodebuild[92471:79499593] Progress %8: Uploading to App Store Connect…
+2026-12-09 21:36:21.376 xcodebuild[92471:79499593] Progress %8: Uploading to App Store Connect…
+2026-12-09 21:36:21.913 xcodebuild[92471:79499593] Progress %9: Uploading to App Store Connect…
+2026-12-09 21:36:21.914 xcodebuild[92471:79499593] Progress %9: Uploading to App Store Connect…
+2026-12-09 21:36:22.444 xcodebuild[92471:79499593] Progress %15: Uploading to App Store Connect…
+2026-12-09 21:36:22.445 xcodebuild[92471:79499593] Progress %15: Uploading to App Store Connect…
+2026-12-09 21:36:23.149 xcodebuild[92471:79499593] Progress %16: Uploading to App Store Connect…
+2026-12-09 21:36:23.150 xcodebuild[92471:79499593] Progress %16: Uploading to App Store Connect…
+2026-12-09 21:36:24.070 xcodebuild[92471:79499593] Progress %16: Uploading to App Store Connect…
+2026-12-09 21:36:24.073 xcodebuild[92471:79499593] Progress %16: Uploading to App Store Connect… (About 29 seconds remaining. 7.51MB/s)
+2026-12-09 21:36:24.907 xcodebuild[92471:79499481] Progress %25: Uploading to App Store Connect… (About 29 seconds remaining. 7.51MB/s)
+2026-12-09 21:36:24.907 xcodebuild[92471:79499481] Progress %25: Uploading to App Store Connect… (About 29 seconds remaining. 7.51MB/s)
+2026-12-09 21:36:25.983 xcodebuild[92471:79499593] Progress %27: Uploading to App Store Connect… (About 29 seconds remaining. 7.51MB/s)
+2026-12-09 21:36:25.983 xcodebuild[92471:79499593] Progress %27: Uploading to App Store Connect… (About 29 seconds remaining. 15.82MB/s)
+2026-12-09 21:36:26.815 xcodebuild[92471:79499593] Progress %32: Uploading to App Store Connect… (About 29 seconds remaining. 15.82MB/s)
+2026-12-09 21:36:26.815 xcodebuild[92471:79499593] Progress %32: Uploading to App Store Connect… (About 29 seconds remaining. 13.69MB/s)
+2026-12-09 21:36:27.430 xcodebuild[92471:79499593] Progress %34: Uploading to App Store Connect… (About 29 seconds remaining. 13.69MB/s)
+2026-12-09 21:36:27.430 xcodebuild[92471:79499593] Progress %34: Uploading to App Store Connect… (About 14 seconds remaining. 12.28MB/s)
+2026-12-09 21:36:27.977 xcodebuild[92471:79499593] Progress %39: Uploading to App Store Connect… (About 14 seconds remaining. 12.28MB/s)
+2026-12-09 21:36:27.977 xcodebuild[92471:79499593] Progress %39: Uploading to App Store Connect… (About 14 seconds remaining. 12.28MB/s)
+2026-12-09 21:36:28.511 xcodebuild[92471:79499593] Progress %41: Uploading to App Store Connect… (About 14 seconds remaining. 12.28MB/s)
+2026-12-09 21:36:28.512 xcodebuild[92471:79499593] Progress %41: Uploading to App Store Connect… (About 14 seconds remaining. 12.93MB/s)
+2026-12-09 21:36:29.111 xcodebuild[92471:79499593] Progress %44: Uploading to App Store Connect… (About 14 seconds remaining. 12.93MB/s)
+2026-12-09 21:36:29.111 xcodebuild[92471:79499593] Progress %44: Uploading to App Store Connect… (About 14 seconds remaining. 12.93MB/s)
+2026-12-09 21:36:29.715 xcodebuild[92471:79499593] Progress %46: Uploading to App Store Connect… (About 14 seconds remaining. 12.93MB/s)
+2026-12-09 21:36:29.716 xcodebuild[92471:79499593] Progress %46: Uploading to App Store Connect… (About 14 seconds remaining. 13.07MB/s)
+2026-12-09 21:36:30.238 xcodebuild[92471:79499593] Progress %49: Uploading to App Store Connect… (About 14 seconds remaining. 13.07MB/s)
+2026-12-09 21:36:30.239 xcodebuild[92471:79499593] Progress %49: Uploading to App Store Connect… (About 14 seconds remaining. 13.07MB/s)
+2026-12-09 21:36:31.525 xcodebuild[92471:79499593] Progress %53: Uploading to App Store Connect… (About 14 seconds remaining. 13.07MB/s)
+2026-12-09 21:36:31.525 xcodebuild[92471:79499593] Progress %53: Uploading to App Store Connect… (About 10 seconds remaining. 12.47MB/s)
+2026-12-09 21:36:32.104 xcodebuild[92471:79499593] Progress %56: Uploading to App Store Connect… (About 10 seconds remaining. 12.47MB/s)
+2026-12-09 21:36:32.104 xcodebuild[92471:79499593] Progress %56: Uploading to App Store Connect… (About 10 seconds remaining. 12.47MB/s)
+2026-12-09 21:36:32.698 xcodebuild[92471:79499593] Progress %57: Uploading to App Store Connect… (About 10 seconds remaining. 12.47MB/s)
+2026-12-09 21:36:32.699 xcodebuild[92471:79499593] Progress %57: Uploading to App Store Connect… (About 10 seconds remaining. 11.94MB/s)
+2026-12-09 21:36:33.391 xcodebuild[92471:79499593] Progress %60: Uploading to App Store Connect… (About 10 seconds remaining. 11.94MB/s)
+2026-12-09 21:36:33.391 xcodebuild[92471:79499593] Progress %60: Uploading to App Store Connect… (About 10 seconds remaining. 11.94MB/s)
+2026-12-09 21:36:33.928 xcodebuild[92471:79499593] Progress %65: Uploading to App Store Connect… (About 10 seconds remaining. 11.94MB/s)
+2026-12-09 21:36:33.928 xcodebuild[92471:79499593] Progress %65: Uploading to App Store Connect… (About 10 seconds remaining. 13.13MB/s)
+2026-12-09 21:36:34.442 xcodebuild[92471:79499593] Progress %67: Uploading to App Store Connect… (About 10 seconds remaining. 13.13MB/s)
+2026-12-09 21:36:34.444 xcodebuild[92471:79499593] Progress %67: Uploading to App Store Connect… (About 10 seconds remaining. 13.13MB/s)
+2026-12-09 21:36:35.352 xcodebuild[92471:79499593] Progress %69: Uploading to App Store Connect… (About 10 seconds remaining. 13.13MB/s)
+2026-12-09 21:36:35.353 xcodebuild[92471:79499593] Progress %69: Uploading to App Store Connect… (About 6 seconds remaining. 12.23MB/s)
+2026-12-09 21:36:35.958 xcodebuild[92471:79499593] Progress %72: Uploading to App Store Connect… (About 6 seconds remaining. 12.23MB/s)
+2026-12-09 21:36:35.958 xcodebuild[92471:79499593] Progress %72: Uploading to App Store Connect… (About 6 seconds remaining. 12.23MB/s)
+2026-12-09 21:36:36.560 xcodebuild[92471:79499593] Progress %76: Uploading to App Store Connect… (About 6 seconds remaining. 12.23MB/s)
+2026-12-09 21:36:36.561 xcodebuild[92471:79499593] Progress %76: Uploading to App Store Connect… (About 6 seconds remaining. 12.65MB/s)
+2026-12-09 21:36:37.141 xcodebuild[92471:79499593] Progress %78: Uploading to App Store Connect… (About 6 seconds remaining. 12.65MB/s)
+2026-12-09 21:36:37.141 xcodebuild[92471:79499593] Progress %78: Uploading to App Store Connect… (About 6 seconds remaining. 12.65MB/s)
+2026-12-09 21:36:37.808 xcodebuild[92471:79499593] Progress %80: Uploading to App Store Connect… (About 6 seconds remaining. 12.65MB/s)
+2026-12-09 21:36:37.808 xcodebuild[92471:79499593] Progress %80: Uploading to App Store Connect… (About 6 seconds remaining. 12.21MB/s)
+2026-12-09 21:36:38.539 xcodebuild[92471:79499593] Progress %83: Uploading to App Store Connect… (About 6 seconds remaining. 12.21MB/s)
+2026-12-09 21:36:38.539 xcodebuild[92471:79499593] Progress %83: Uploading to App Store Connect… (About 6 seconds remaining. 12.21MB/s)
+2026-12-09 21:36:39.173 xcodebuild[92471:79499593] Progress %86: Uploading to App Store Connect… (About 6 seconds remaining. 12.21MB/s)
+2026-12-09 21:36:39.174 xcodebuild[92471:79499593] Progress %86: Uploading to App Store Connect… (About 3 seconds remaining. 11.98MB/s)
+2026-12-09 21:36:39.736 xcodebuild[92471:79499593] Progress %91: Uploading to App Store Connect… (About 3 seconds remaining. 11.98MB/s)
+2026-12-09 21:36:39.736 xcodebuild[92471:79499593] Progress %91: Uploading to App Store Connect… (About 3 seconds remaining. 12.94MB/s)
+2026-12-09 21:36:40.303 xcodebuild[92471:79499593] Progress %93: Uploading to App Store Connect… (About 3 seconds remaining. 12.94MB/s)
+2026-12-09 21:36:40.303 xcodebuild[92471:79499593] Progress %93: Uploading to App Store Connect… (About 3 seconds remaining. 12.94MB/s)
+2026-12-09 21:36:40.864 xcodebuild[92471:79499593] Progress %94: Uploading to App Store Connect… (About 3 seconds remaining. 12.94MB/s)
+2026-12-09 21:36:40.865 xcodebuild[92471:79499593] Progress %94: Uploading to App Store Connect… (About 3 seconds remaining. 12.18MB/s)
+2026-12-09 21:36:41.598 xcodebuild[92471:79499593] Progress %98: Uploading to App Store Connect… (About 3 seconds remaining. 12.18MB/s)
+2026-12-09 21:36:41.599 xcodebuild[92471:79499593] Progress %98: Uploading to App Store Connect… (About 3 seconds remaining. 12.18MB/s)
+2026-12-09 21:36:43.102 xcodebuild[92471:79499593] Progress %98: Completing upload…
+2026-12-09 21:36:45.137 xcodebuild[92471:79499593] Progress %98: Waiting for package to begin processing…
+2026-12-09 21:36:45.437 xcodebuild[92471:79499593] Progress %98: Uploaded package is processing.
+2026-12-09 21:36:45.880 xcodebuild[92471:79499593] Progress %98: Upload succeeded.
+warning: exportArchive App Store Connect Warning. SDK version issue. This app was built with the iOS 26.1 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+
+warning: exportArchive Upload Symbols Failed. The archive did not include a dSYM for the MarketplaceKitWrapper.framework with the UUIDs [E158FE0E-9845-3297-9857-31AE0956A1BC]. Ensure that the archive's dSYM folder includes a DWARF file for MarketplaceKitWrapper.framework with the expected UUIDs.
+
+Uploaded AyazUnreal
+** EXPORT SUCCEEDED **
+

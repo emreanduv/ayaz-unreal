@@ -1,0 +1,22 @@
+Setting up bundled DotNet SDK
+/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/DotNet/10.0/mac-arm64
+Running dotnet Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll AyazUnrealEditor Mac Development -Project=/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject -WaitMutex
+Log file: /Users/karakalpakli/Library/Application Support/Epic/UnrealBuildTool/Log.txt
+Determining max actions to execute in parallel (12 physical cores, 12 logical cores)
+  Executing up to 12 processes, one per physical core
+  Requested 1.5 GB memory per action, 16 GB available: limiting max parallel actions to 10
+Using 'git status' to determine working set for adaptive non-unity build (/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal).
+UbaServer - Listening on 0.0.0.0:1345
+Invalidating makefile for AyazUnrealEditor (DefaultEngine.ini modified)
+Compiling with non-standard Xcode: /Applications/Xcode_26.1.1.app/Contents/Developer
+Compiling with Mac SDK 26.1, minimum Target OS version 14.00
+Target is up to date
+Using Unreal Build Accelerator local executor to run 0 action(s)
+Total time in Unreal Build Accelerator local executor: 0.09 seconds
+Output binary: /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor
+Deploying AyazUnrealEditor Mac Development...
+Deploying now!
+
+Result: Succeeded
+Total execution time: 2.59 seconds
+Trace written to file /Users/karakalpakli/Library/Application Support/Epic/UnrealBuildTool/Trace.uba with size 2.9kb
