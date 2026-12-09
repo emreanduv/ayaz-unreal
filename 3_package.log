@@ -1,0 +1,1366 @@
+
+Running AutomationTool...
+
+Setting up bundled DotNet SDK
+/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/DotNet/10.0/mac-arm64
+Start UAT Interactively: dotnet AutomationTool.dll BuildCookRun -project=/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject -platform=Mac -clientconfig=Development -build -cook -stage -package -pak -iostore -archive -archivedirectory=/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/out -unattended -nop4 -utf8output -nocompileeditor
+/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/DotNet/10.0/mac-arm64/dotnet
+Starting AutomationTool...
+Parsing command line: BuildCookRun -project=/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject -platform=Mac -clientconfig=Development -build -cook -stage -package -pak -iostore -archive -archivedirectory=/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/out -unattended -nop4 -utf8output -nocompileeditor
+Initializing script modules...
+Total script module initialization time: 0.29 s.
+Using /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/DotNet/10.0/mac-arm64/dotnet
+Executing commands...
+Setting up ProjectParams for /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject
+********** BUILD COMMAND STARTED **********
+Running: /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/DotNet/10.0/mac-arm64/dotnet "/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll" AyazUnreal Mac Development -Project=/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject  -remoteini="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal"  -skipdeploy  -log="/Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/UBA-AyazUnreal-Mac-Development.txt"
+Log file: /Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/UBA-AyazUnreal-Mac-Development.txt
+Determining max actions to execute in parallel (12 physical cores, 12 logical cores)
+  Executing up to 12 processes, one per physical core
+  Requested 1.5 GB memory per action, 16 GB available: limiting max parallel actions to 10
+Using 'git status' to determine working set for adaptive non-unity build (/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal).
+UbaServer - Listening on 0.0.0.0:1345
+Invalidating makefile for AyazUnreal (DefaultEngine.ini modified)
+/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/MetalShaderConverter.build.cs: warning: Referenced directory '/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/include/metal_irconverter_ext' does not exist.
+Compiling with non-standard Xcode: /Applications/Xcode_26.1.1.app/Contents/Developer
+Compiling with Mac SDK 26.1, minimum Target OS version 14.00
+Building AyazUnreal...
+===== Toolchain Information =====
+Using Clang compiler 19.1.5 (/Applications/Xcode_26.1.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++)
+  Apple clang version 17.0.0 (clang-1700.4.4.1) Target: arm64-apple-darwin25.5.0 Thread model: posix InstalledDir: /Applications/Xcode_26.1.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Using Clang archiver (/Applications/Xcode_26.1.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/libtool)
+  Apple clang version 17.0.0 (clang-1700.4.4.1) Target: arm64-apple-darwin25.5.0 Thread model: posix InstalledDir: /Applications/Xcode_26.1.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+===== End Toolchain Information =====
+Using Unreal Build Accelerator local executor to run 12 action(s)
+  CPU 12 physical cores, 12 logical cores
+  Memory 16 GB physical, 13.01 GB/16 GB committed
+  UBA Storage capacity 40 GB
+[1/12] Compile [Apple] SharedPCH.Engine.Project.ValApi.ValExpApi.Cpp20.h
+[2/12] Compile [Apple] AyazUnreal.cpp
+[3/12] Compile [Apple] Hud.cpp
+[4/12] Compile [Apple] Module.AyazUnreal.gen.cpp
+[5/12] Compile [Apple] Game.cpp
+[6/12] Compile [Apple] City.cpp
+[7/12] Compile [Apple] Shooter.cpp
+[8/12] Compile [Apple] Tur.cpp
+[9/12] Link [Apple] AyazUnreal
+[10/12] Updating version file: /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/Build/Versions.xcconfig [NoUba]
+[11/12] ApplePostBuildSync Executing PostBuildSync [/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal] [NoUba]
+Discovering modules, targets and source code for project...
+Adding projects for all targets...
+Adding projects for all targets took 0.20s
+Adding projects for all game projects took 0.00s
+Adding projects for all modules took 0.42s
+/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/MetalShaderConverter.build.cs: warning: Referenced directory '/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/include/metal_irconverter_ext' does not exist.
+Compiling with non-standard Xcode: /Applications/Xcode_26.1.1.app/Contents/Developer
+Compiling with Mac SDK 26.1, minimum Target OS version 14.00
+/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/MetalShaderConverter.build.cs: warning: Referenced directory '/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/include/metal_irconverter_ext' does not exist.
+Compiling with IOS SDK 26.1, minimum Target OS version 15.0
+Adding additional Xcode project info took 0.80s
+Writing project files...
+Writing xcode workspace /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFiles/AyazUnreal_Mac_AyazUnreal.xcworkspace
+Writing project files... 100%
+Writing project files took 0.14s
+params: UBT_NO_POST_DEPLOY=true /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/xcodebuild build -workspace "/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFiles/AyazUnreal_Mac_AyazUnreal.xcworkspace" -scheme "AyazUnreal" -configuration "Development" -destination generic/platform="macOS" CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION=YES  -allowProvisioningUpdates UE_XCODE_BUILD_MODE=PostBuildSync -hideShellScriptEnvironment
+No certs of truth reported, skipping certificate verification...
+Known Apple certificate for this team is installed!
+Command line invocation:
+    /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/xcodebuild build -workspace /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFiles/AyazUnreal_Mac_AyazUnreal.xcworkspace -scheme AyazUnreal -configuration Development -destination generic/platform=macOS CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION=YES -allowProvisioningUpdates UE_XCODE_BUILD_MODE=PostBuildSync -hideShellScriptEnvironment
+
+Build settings from command line:
+    CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION = YES
+    UE_XCODE_BUILD_MODE = PostBuildSync
+
+Run pre-actions
+
+SchemeAction Touch\ UBT\ generated\ tiles /var/folders/l4/0hrf6_bs1qnc87xp4yjy9_t80000gn/T/SchemeScriptAction-JE9yjb.sh
+    cd /var/folders/l4/0hrf6_bs1qnc87xp4yjy9_t80000gn/T/
+    /bin/sh -c /var/folders/l4/0hrf6_bs1qnc87xp4yjy9_t80000gn/T/SchemeScriptAction-JE9yjb.sh
+
+ComputePackagePrebuildTargetDependencyGraph
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'AyazUnreal' in project 'AyazUnreal (Mac)' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.1.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.1.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.1.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/ibtool --version --output-format xml1
+
+Build description signature: dc87ed0bae310f64d1280d648397cd00
+Build description path: /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac/build/XCBuildData/dc87ed0bae310f64d1280d648397cd00.xcbuilddata
+ProcessProductPackaging /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+
+    Entitlements:
+
+    {
+}
+
+    builtin-productPackagingUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements -entitlements -format xml -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent
+
+ProcessProductPackagingDER /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent.der (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /usr/bin/derq query -f xml -i /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent.der --raw
+
+ProcessProductPackaging /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+
+    Entitlements:
+
+    {
+    "com.apple.security.app-sandbox" = 1;
+    "com.apple.security.get-task-allow" = 1;
+    "com.apple.security.network.client" = 1;
+    "com.apple.security.network.server" = 1;
+}
+
+    builtin-productPackagingUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements -entitlements -format xml -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent
+
+ProcessProductPackagingDER /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent.der (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /usr/bin/derq query -f xml -i /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent.der --raw
+
+CompileAssetCatalogVariant thinned /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/Assets.xcassets (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/actool /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/Assets.xcassets --compile /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --enable-on-demand-resources NO --development-region English --target-device mac --minimum-deployment-target 14.00 --platform macosx
+/* com.apple.actool.compilation-results */
+/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal (Mac).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist_thinned
+/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal (Mac).build/Mac/AyazUnreal.build/assetcatalog_output/thinned/AppIcon.icns
+/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal (Mac).build/Mac/AyazUnreal.build/assetcatalog_output/thinned/Assets.car
+
+
+CpResource /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources/UEMetadata /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/UEMetadata (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.1.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/UEMetadata /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources
+
+LinkAssetCatalog /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/Assets.xcassets (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-linkAssetCatalog --thinned /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_output/thinned --thinned-dependencies /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist_unthinned --output /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources --plist-output /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources/AppIcon.icns (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+note: Emplaced /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources/Assets.car (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+
+PhaseScriptExecution Copy\ Executable\ and\ Staged\ Data\ into\ .app /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/Script-2DE5E1BDF92AB80C1BDC1BF5.sh (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /bin/sh -c /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\\\ \\\(Mac\\\).build/Mac/AyazUnreal.build/Script-2DE5E1BDF92AB80C1BDC1BF5.sh
+Copying executable and any standalone dylibs into /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/MacOS but do not overwrite unless src is newer
+
+ProcessInfoPlistFile /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Info.plist /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Info.Template.plist (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-infoPlistUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Info.Template.plist -producttype com.apple.product-type.application -genpkginfo /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/PkgInfo -expandbuildsettings -format xml -platform macosx -additionalcontentfile /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Info.plist
+
+CodeSign /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+
+    Signing Identity:     "Sign to Run Locally"
+
+    /usr/bin/codesign --force --sign - --entitlements /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent --timestamp\=none --generate-entitlement-der /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app
+/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app: replacing existing signature
+
+RegisterExecutionPolicyException /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-RegisterExecutionPolicyException /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app
+
+Validate /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-validationUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app -no-validate-extension -infoplist-subpath Contents/Info.plist
+
+RegisterWithLaunchServices /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister -f -R -trusted /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app
+
+Touch /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /usr/bin/touch -c /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app
+
+** BUILD SUCCEEDED **
+
+[12/12] WriteMetadata AyazUnreal.target [NoUba]
+
+Total time in Unreal Build Accelerator local executor: 30.60 seconds
+Output binary: /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal
+Deploying AyazUnreal Mac Development...
+Deploying now!
+
+Result: Succeeded
+Total execution time: 32.58 seconds
+Trace written to file /Users/karakalpakli/Library/Application Support/Epic/UnrealBuildTool/Trace.uba with size 7.7kb
+Took 32,93s to run dotnet, ExitCode=0
+No build products were made
+Build command time: 32.93 s
+********** BUILD COMMAND COMPLETED **********
+********** COOK COMMAND STARTED **********
+Running UnrealEditor Cook for project /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject
+Commandlet log file is /Users/Shared/Epic Games/UE_5.8/Engine/Programs/AutomationTool/Saved/Cook-2026.12.09-21.27.59.txt
+Running: /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor-Cmd "/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject" -run=Cook  -TargetPlatform=Mac  -unversioned -fileopenlog -abslog="/Users/Shared/Epic Games/UE_5.8/Engine/Programs/AutomationTool/Saved/Cook-2026.12.09-21.27.59.txt" -stdout -CrashForUAT -unattended -NoLogTimes
+Opening shared memory
+Shared memory doesn't exist, checking legacy lock file
+Checking for a '/tmp/UnrealTraceServer.pid' lock file
+Forking process
+Wait until we know the daemon has started.
+Parent received signal 30
+Daemon signalled successful start
+Forked complete (ret=0)
+LogInit: Display: Running engine for game: AyazUnreal
+LogCore: Display: Requested channels: 'cpu,gpu,frame,log,bookmark,screenshot,region'
+LogTrace: Display: Control listening on port 1985
+LogCsvProfiler: Display: Metadata set : platform="Mac"
+LogCsvProfiler: Display: Metadata set : config="Development"
+LogCsvProfiler: Display: Metadata set : buildversion="++UE5+Release-5.8-CL-58902052"
+LogCsvProfiler: Display: Metadata set : engineversion="5.8.4-58902052+++UE5+Release-5.8"
+LogCsvProfiler: Display: Metadata set : enginereleaseversion="5.8.4"
+LogCsvProfiler: Display: Metadata set : os="macOS 26.5.2 25F84"
+LogCsvProfiler: Display: Metadata set : cpu="Apple|Apple M2 Pro"
+LogCsvProfiler: Display: Metadata set : pgoenabled="0"
+LogCsvProfiler: Display: Metadata set : pgoprofilingenabled="0"
+LogCsvProfiler: Display: Metadata set : ltoenabled="0"
+LogCsvProfiler: Display: Metadata set : asan="0"
+LogCsvProfiler: Display: Metadata set : mergedmodules="0"
+LogCsvProfiler: Display: Metadata set : compacttset="0"
+LogCsvProfiler: Display: Metadata set : commandline="" /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject -run=Cook -TargetPlatform=Mac -unversioned -fileopenlog -abslog="/Users/Shared/Epic Games/UE_5.8/Engine/Programs/AutomationTool/Saved/Cook-2026.12.09-21.27.59.txt" -stdout -CrashForUAT -unattended -NoLogTimes""
+LogCsvProfiler: Display: Metadata set : loginid="045ea66bd0bb4d4898a9100cc13cd398"
+LogCsvProfiler: Display: Metadata set : llm="0"
+LogCsvProfiler: Display: Metadata set : zenstreaming="0"
+Running dotnet Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll -Mode=ValidatePlatforms -OutputSDKs -AllPlatforms -project=/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject -log=/Users/karakalpakli/Library/Logs/Unreal Engine/AyazUnrealEditor/AutoSDKInfo.txt -verbose -timestamps
+LogCsvProfiler: Display: Metadata set : systemresolution.resx="1280"
+LogCsvProfiler: Display: Metadata set : systemresolution.resy="720"
+Log file: /Users/karakalpakli/Library/Logs/Unreal Engine/AyazUnrealEditor/AutoSDKInfo.txt
+LogAudio: Display: Audio Device Manager not initializing due to all audio being disabled. If this is not intentional, please check command line arguments for "-nosound".
+LogAssetRegistry: Display: FindShardedCacheFiles: 1 via .ref, 0 via migration fallback, 1 total
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PreLoad): 1 .ref files found, 1 referenced binaries
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 1 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 0 orphans deleted, 0 orphans locked (kept)
+LogAssetRegistry: Display: LoadCacheFiles: loading 1 cache files, memory-mapping=enabled
+LogConfig: Display: Loading Mac ini files took 0.06 seconds
+LogConfig: Display: Loading VulkanPC ini files took 0.06 seconds
+LogConfig: Display: Loading IOS ini files took 0.06 seconds
+LogConfig: Display: Loading Android ini files took 0.06 seconds
+LogConfig: Display: Loading Unix ini files took 0.06 seconds
+LogConfig: Display: Loading LinuxArm64 ini files took 0.06 seconds
+LogConfig: Display: Loading Windows ini files took 0.06 seconds
+LogConfig: Display: Loading TVOS ini files took 0.06 seconds
+LogConfig: Display: Loading Linux ini files took 0.06 seconds
+LogConfig: Display: Loading VisionOS ini files took 0.02 seconds
+LogAssetRegistry: Display: Asset registry cache read as 118.8 MiB from ../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/CachedAssetRegistry/CachedAssetRegistry_0_64BA50630A45D7621EF009A6A6C6D695.bin (memory-mapped=no, platform unsupported)
+##PlatformValidate: Win64 INVALID <UNKNOWN>
+##PlatformValidate: Mac VALID 26.1.1
+##PlatformValidate: IOS VALID 26.1.1
+##PlatformValidate: Android INVALID r27c
+##PlatformValidate: Linux INVALID <UNKNOWN>
+##PlatformValidate: LinuxArm64 INVALID <UNKNOWN>
+##PlatformValidate: TVOS VALID 26.1.1
+##PlatformValidate: VisionOS VALID 26.1.1
+Unable to find required SDK version 'MainVersion' for platform Win64. Check your SDK.json files
+Unable to find required SDK version 'MainVersion' for platform Linux. Check your SDK.json files
+Unable to find required SDK version 'MainVersion' for platform LinuxArm64. Check your SDK.json files
+Trace written to file /Users/karakalpakli/Library/Application Support/Epic/UnrealBuildTool/Trace.uba with size 334b
+LogAsyncCompilation: Display: MemorySharingInfo: UsedMemory=428930MiB, MaxMemoryAvailable=27648MiB
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Log is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.CSV is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Horde is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Log is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.CSV is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Horde is disabled for this application
+2026-12-09 21:28:02.238 UnrealEditor-Cmd[90033:79482527] [UE4] Shutdown handler: initialize.
+LogStreaming: Display: AsyncLoading2 - Created: Async Loading Thread: false, Async Post Load: false, Multithreaded: false
+LogConsoleManager: Warning: Setting the console variable 'r.VolumetricFog' with 'SetByScalability' was ignored as it is lower priority than the previous 'SetByProjectSetting'. Value remains '1'
+LogHAL: Display: Platform has ~ 16 GB [17179869184 / 17179869184 / 16], which maps to Larger [LargestMinGB=32, LargerMinGB=12, DefaultMinGB=8, SmallerMinGB=6, SmallestMinGB=0)
+LogCsvProfiler: Display: Metadata set : extradevelopmentmemorymb="0"
+LogObj: Display: Attempting to load config data for Default__DownlinkBandwidthManagerConfig before the Class has been constructed/registered/linked (likely during module loading or early startup). This will result in the load silently failing and should be fixed.
+LogTextureFormatASTC: Display: ASTCEnc version 5.0.1 library loaded
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatASTC
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatDXT
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatETC2
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatIntelISPCTexComp
+LogTextureFormatOodle: Display: Oodle Texture TFO init; latest sdk version = 2.9.16
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texmac64.2.9.16.dylib
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatOodle
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatUncompressed
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'IOS'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'IOSClient'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'Mac'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'MacEditor'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'MacServer'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'MacClient'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'TVOS'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'TVOSClient'
+LogTargetPlatformManager: Display: Failed to SetupSDK for platform 'Android'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'VisionOS'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'VisionOSClient'
+LogTargetPlatformManager: Display: Building Assets For Mac
+LogObj: Display: Attempting to load config data for Default__SlateThemeManager before the Class has been constructed/registered/linked (likely during module loading or early startup). This will result in the load silently failing and should be fixed.
+LogTemp: Display: /Applications/Xcode_26.1.1.app/Contents/Developer
+
+LogCsvProfiler: Display: Metadata set : verbatimrhiname="Null"
+LogCsvProfiler: Display: Metadata set : rhiname="Null"
+LogCsvProfiler: Display: Metadata set : rhifeaturelevel="SM6"
+LogCsvProfiler: Display: Metadata set : shaderplatform="METAL_SM6"
+LogCsvProfiler: Display: Metadata set : gpu=""
+LogCsvProfiler: Display: Metadata set : gpudriver=""
+LogDerivedDataCache: Display: ../../../Engine/DerivedDataCache/Compressed.ddp: Opened pak cache for reading. (2911 MiB)
+LogZenServiceInstance: Display: Launching zen utility '/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/zen service status'.
+LogZenServiceInstance: Display: Writing plugin version info to '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen_plugin_versions.json'
+LogZenServiceInstance: Display: Read zen version cache file from '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/5.8/Saved/Zen/zen.version', version: '5.8.13-202605190511-macosx-arm64-release-094f62c'
+LogZenServiceInstance: Display: Read zen version cache file from '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen.version', version: '5.8.13-202605190511-macosx-arm64-release-094f62c'
+LogZenServiceInstance: Display: Installed service at '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zenserver' is up to date
+LogZenServiceInstance: Display: Launching executable '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zenserver', working dir '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install', data dir '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Data', args '--port 8558 --data-dir "/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Data" --http asio --gc-cache-duration-seconds 1209600 --gc-interval-seconds 21600 --gc-low-diskspace-threshold 2147483648 --cache-bucket-limit-overwrites --quiet --restrict-content-types --allow-external-oidctoken-exe=false --plugins-config "/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen_plugins_v1.json" --security-config-path "/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/security-config.json" --owner-pid 90033  --child-id Zen_90033_Startup --detach'
+LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+LogDerivedDataCache: Display: ZenLocal: Using ZenServer HTTP service at [::1] with namespace ue.ddc. Status: OK!.
+LogDerivedDataCache: Display: /Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/DerivedDataCache: Performance: Latency=0.00ms. RandomReadSpeed=359.65MBs, RandomWriteSpeed=483.69MBs. Assigned SpeedClass 'Local'
+LogUbaHorde: Display: UBA/Horde Configuration [Uba.Provider.Horde]: Not Enabled
+LogShaderCompilers: Display: No distributed shader compiler controller found
+LogShaderCompilers: Display: Using 9 local workers for shader compilation
+LogShaderCompilers: Display: Compiling shader autogen file: ../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ShaderAutogen/METAL_SM6/AutogenShaderHeaders.ush
+LogShaderCompilers: Display: Autogen file is unchanged, skipping write.
+LogAssetRegistry: Display: AssetDataGatherer spent 0.000s loading caches from ../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/CachedAssetRegistry.
+LogEditorDomain: Display: EditorDomain is Disabled
+LogDeviceProfileManager: Display: Deviceprofile LinuxArm64Editor not found.
+LogDeviceProfileManager: Display: Deviceprofile LinuxArm64 not found.
+LogCsvProfiler: Display: Metadata set : deviceprofile="MacEditor"
+LogStreaming: Display: FlushAsyncLoading(1): 1 QueuedPackages, 0 AsyncPackages
+LogTextureEncodingSettings: Display: Texture Encode Speed: Final (cook).
+LogTextureEncodingSettings: Display: Oodle Texture Encode Speed settings: Fast: RDO Off Lambda=0, Effort=Normal Final: RDO Off Lambda=0, Effort=Normal
+LogTextureEncodingSettings: Display: Shared linear texture encoding: Disabled
+LogMeshReduction: Display: HLOD mesh reduction module (r.ProxyLODMeshReductionModule) set to "ProxyLODMeshReduction" which doesn't exist.
+LogMeshReduction: Display: Using QuadricMeshReduction for automatic static mesh reduction
+LogMeshReduction: Display: Using SkeletalMeshReduction for automatic skeletal mesh reduction
+LogMeshReduction: Display: No automatic mesh merging module available
+LogMeshReduction: Display: No distributed automatic mesh merging module available
+LogShaderCompilers: Display: Compiling shader autogen file: ../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ShaderAutogen/METAL_SM5/AutogenShaderHeaders.ush
+LogShaderCompilers: Display: Autogen file is unchanged, skipping write.
+LogVirtualization: Display: VirtualizationSystem name found in ini file: None
+LogVirtualization: Display: FNullVirtualizationSystem mounted, virtualization will be disabled
+LogWorldPartition: Display: FWorldPartitionClassDescRegistry::Initialize started...
+LogWorldPartition: Display: FWorldPartitionClassDescRegistry::Initialize took 4.393 ms
+LogMetaSound: Display: MetaSound Page Target Initialized to 'Default'
+LogAudio: Display: Registering Engine Module Parameter Interfaces...
+LogAudioCaptureCore: Display: No Audio Capture implementations found. Audio input will be silent.
+LogAudioCaptureCore: Display: No Audio Capture implementations found. Audio input will be silent.
+LogCsvProfiler: Display: Metadata set : largeworldcoordinates="1"
+LogCsvProfiler: Display: Metadata set : raytracing="0"
+LogCook: Display: CookProcessCount=1. CookMultiprocess is disabled and the cooker is running as a single process.
+LogCook: Display: CookSettings for Memory:
+	MemoryMaxUsedVirtual 0MiB
+	MemoryMaxUsedPhysical 0MiB
+	MemoryMinFreeVirtual 2048MiB
+	MemoryMinFreePhysical 2048MiB
+	MemoryTriggerGCAtPressureLevel None
+	SoftGCMemoryUseTrigger disabled
+	SoftGCTimeBudgetTrigger enabled (0.05 budget, 30s min period)
+LogCook: Display: SkipOnlyEditorOnly is enabled, unsolicited packages will not be cooked unless they are referenced from the cooked version of the instigator package.
+LogCook: Display: ---- Pre Content Initialisation: End ----
+LogCook: Display: ---- Post Content Initialisation: Start ----
+LogEditorDomain: Display: Cycle detected in parents of class /Script/RigVMDeveloper.RigVMUnitNode. Allow flags for editordomain and incremental cooking will be invalid.
+LogZenStore: Display: Establishing oplog 'AyazUnreal.3ee82b0a/EditorDomain'
+LogZenStore: Display: Zen project 'AyazUnreal.3ee82b0a' already exists
+LogZenStore: Display: Zen oplog 'AyazUnreal.3ee82b0a/EditorDomain' already exists
+LogCook: Display: Waiting for Asset Registry
+LogAssetRegistry: Display: Starting OnFilesLoaded.Broadcast
+LogAssetRegistry: Display: Completed OnFilesLoaded.Broadcast: 0.010s
+LogAssetRegistry: Display: Asset registry cache written as 118.8 MiB to ../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/CachedAssetRegistry/CachedAssetRegistry_*.ref
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PostWrite): 1 .ref files found, 1 referenced binaries
+LogAssetRegistry: Display:   CachedAssetRegistry_0_64BA50630A45D7621EF009A6A6C6D695.bin: deleted (orphaned, unreferenced by any .ref)
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 2 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 1 orphans deleted, 0 orphans locked (kept)
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PostWrite): 1 .ref files found, 1 referenced binaries
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 1 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 0 orphans deleted, 0 orphans locked (kept)
+LogCook: Display: INCREMENTAL COOK DEPENDENCIES: Enabled. Incremental Cook Dependencies are enabled in Editor.ini:[CookSettings]:LegacyIterative=false.
+LogZenStore: Display: Establishing oplog 'AyazUnreal.3ee82b0a/Mac'
+LogZenStore: Display: Zen project 'AyazUnreal.3ee82b0a' already exists
+LogStorageServerPlatformFile: Display: Found '/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/ue.projectstore'
+LogStorageServerPlatformFile: Display: Using connection settings from ue.projectstore: HostAddrs='[::1]+192.168.18.72' and HostPort='8558'
+LogStorageServerPlatformFile: Display: Found '/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/ue.projectstore'
+LogStorageServerPlatformFile: Display: Using password authentication from ue.projectstore
+LogStorageServerPlatformFile: Display: Using settings from ue.projectstore: ServerProject='AyazUnreal.3ee82b0a' and ServerPlatform='Mac'
+LogStorageServerConnection: Display: Creating zen store connection to [::1]:8558 ("::1").
+LogStorageServerConnection: Display: Zen store connection established to [::1]:8558.
+LogCook: Display: CalculateGlobalDependenciesHash(Mac):
+LogCook: Display: 	FGuid CookIncrementalVersion = ffa12fdc-c822-1fe2-7757-627a12f1d3a7
+LogCook: Display: 	[Editor]:CookSettings.ProjectCookIncrementalVersion = 00000000-0000-0000-0000-000000000000
+LogCook: Display: 	[Engine]:Core.System.CanStripEditorOnlyExportsAndImports = True
+LogCook: Display: 	[Engine]:Core.System.CanSkipEditorReferencedPackagesWhenCooking = False
+LogCook: Display: 	CanUseUnversionedPropertySerialization = True
+LogCook: Display: 	[Editor]:CookSettings.AutomaticOptionalInclusionAssetType = /Script/Niagara.NiagaraScript, /Script/Niagara.NiagaraEmitter, /Script/Niagara.NiagaraSystem, /Script/NiagaraEditor.NiagaraParameterDefinitions, /Script/Niagara.NiagaraEffectType, /Script/Niagara.NiagaraValidationRuleSet, /Script/OptimusCore.OptimusDeformer
+LogCook: Display: 	IsCookFlagSet(ECookInitializationFlags::Unversioned) = True
+LogCook: Display: 	FCoreRedirects::AppendHashOfGlobalRedirects = 0a50de0cc06a56146e668e2e977d6f33e900a1ab6f18d5f3f5ed42967d76f4ef
+LogCook: Display: 	GlobalDependenciesHash(Mac) = 496fd44b1f0a56d5b998a6523cf2691377e64462b79aeda688ea75b7332ec042
+LogCook: Display: FULL COOK: Incremental Cooks are disabled by default in Editor.ini:[CookSettings]:CookIncrementalDefaultIncremental=false, and commandline did not specify -forcerecook=false. Deleting previously cooked packages for platform Mac and recooking all packages discovered in the current cook.
+LogZenStore: Display: Deleting oplog 'AyazUnreal.3ee82b0a/Mac' if it exists
+LogZenStoreWriter: Display: Deleting /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/...
+LogZenStore: Display: Zen oplog 'AyazUnreal.3ee82b0a/Mac' created
+LogCook: Display: Sandbox cleanup took 0.017 seconds for platforms Mac
+LogCook: Display: Compiling global changed shaders for platform 'Mac'
+LogShaderLibrary: Display:
+LogShaderLibrary: Display: Shader Library 'Global' (SF_METAL_SM5-METAL_SM5) Stats:
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display: Assets: 1, Unique Shadermaps: 368 (36800.00%)
+LogShaderLibrary: Display: Total Shaders: 5919, Unique Shaders: 5916 (99.95%)
+LogShaderLibrary: Display: Total Shader Size: 66.00mb, Unique Shaders Size: 65.99mb (99.99%)
+LogShaderLibrary: Display: === Extended info:
+LogShaderLibrary: Display: Minimum number of shaders in shadermap: 1
+LogShaderLibrary: Display: Median number of shaders in shadermap: 3
+LogShaderLibrary: Display: Maximum number of shaders in shadermap: 528
+LogShaderLibrary: Display: Number of shadermaps referencing top 10 most shared shaders:
+LogShaderLibrary: Display:     2, 2, 2, 1, 1, 1, 1, 1, 1, 1
+LogShaderLibrary: Display: Unique shaders itemization (sorted by compressed size):
+LogShaderLibrary: Display: SF_Compute: 4045 shaders (68.37%), compressed size: 46.19 MB (11.69 KB avg per shader), uncompressed size: 61.97 MB (15.69 KB avg per shader)
+LogShaderLibrary: Display: SF_Pixel: 1741 shaders (29.43%), compressed size: 19.30 MB (11.35 KB avg per shader), uncompressed size: 25.78 MB (15.16 KB avg per shader)
+LogShaderLibrary: Display: SF_Vertex: 130 shaders (2.20%), compressed size: 0.51 MB (3.99 KB avg per shader), uncompressed size: 0.61 MB (4.80 KB avg per shader)
+LogShaderLibrary: Display: Textual dump saved to '../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Shaders/SF_METAL_SM5-METAL_SM5/ShaderDebug-Global-SF_METAL_SM5-METAL_SM5/Dump.txt'
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display:
+LogShaderLibrary: Display: Shader Library 'Global' (SF_METAL_SM6-METAL_SM6) Stats:
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display: Assets: 1, Unique Shadermaps: 483 (48300.00%)
+LogShaderLibrary: Display: Total Shaders: 10167, Unique Shaders: 10167 (100.00%)
+LogShaderLibrary: Display: Total Shader Size: 161.16mb, Unique Shaders Size: 161.16mb (100.00%)
+LogShaderLibrary: Display: === Extended info:
+LogShaderLibrary: Display: Minimum number of shaders in shadermap: 1
+LogShaderLibrary: Display: Median number of shaders in shadermap: 3
+LogShaderLibrary: Display: Maximum number of shaders in shadermap: 544
+LogShaderLibrary: Display: Number of shadermaps referencing top 10 most shared shaders:
+LogShaderLibrary: Display:     1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+LogShaderLibrary: Display: Unique shaders itemization (sorted by compressed size):
+LogShaderLibrary: Display: SF_Compute: 7977 shaders (78.46%), compressed size: 130.41 MB (16.74 KB avg per shader), uncompressed size: 183.56 MB (23.56 KB avg per shader)
+LogShaderLibrary: Display: SF_Pixel: 2045 shaders (20.11%), compressed size: 29.89 MB (14.96 KB avg per shader), uncompressed size: 42.16 MB (21.11 KB avg per shader)
+LogShaderLibrary: Display: SF_Vertex: 145 shaders (1.43%), compressed size: 0.87 MB (6.15 KB avg per shader), uncompressed size: 1.26 MB (8.88 KB avg per shader)
+LogShaderLibrary: Display: Textual dump saved to '../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Shaders/SF_METAL_SM6-METAL_SM6/ShaderDebug-Global-SF_METAL_SM6-METAL_SM6/Dump.txt'
+LogShaderLibrary: Display: =================
+LogCook: Display: Discovering localized assets for cultures: en
+LogCook: Display: Found 0 localized assets
+LogCook: Display: ---- Post Content Initialisation: End ----
+LogCook: Display: Cooked packages 0 Packages Remain 796 Total 796
+LogCook: Display: Cook Diagnostics: OpenFileHandles=190, VirtualMemory=431516MiB, VirtualMemoryAvailable=6443MiB
+LogCook: Display: Garbage collection triggered (Soft). Triggered by conditions:
+  CookSettings.SoftGCTimeTrigger: Periodic triggering of SoftGC: No duration data.
+LogCookCommandlet: Display: GarbageCollection... (Periodic GC)
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/Doga/M_DogaYaprak.M_DogaYaprak in METAL_SM5, Default, SM5, Game (DDC key hash: 0773df40d4afd9b8340d57912b94b874873fb42f), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/Doga/M_Doga.M_Doga in METAL_SM5, Default, SM5, Game (DDC key hash: 1f3e517bce01e4d114667e59e45d1767288d6891), compiling.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/M_WTex.M_WTex in METAL_SM5, Default, SM5, Game (DDC key hash: 380447c230bf9918d63cc3330fdd73bb15b16c0b), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/M_Atlas.M_Atlas in METAL_SM5, Default, SM5, Game (DDC key hash: 2395afe592ecfa0bd6660060e87e0cca4ffa4edc), compiling.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/Doga/M_DogaYaprak.M_DogaYaprak in METAL_SM6, Default, SM6, Game (DDC key hash: 5ba5149582f4e3f8e339edfe70a459432c05174f), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/Doga/M_Doga.M_Doga in METAL_SM6, Default, SM6, Game (DDC key hash: 43176cd4824eb249f7ed990d28539cd656c810c2), compiling.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogAsyncCompilation: Display: DİKKAT: AssetCompile bellek tahmini kullanılabilir bellek miktarının üzerinde ancak yine de [SkinnedAsset] görevini çalıştırıyoruz! RequiredMemory = 0.000 MiB + 4608.000 MiB, MemoryLimit = 4513.015625 MiB.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/M_WTex.M_WTex in METAL_SM6, Default, SM6, Game (DDC key hash: 63abb8b6ad702b5621cbf35d087a1dc10b6fc712), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/M_Atlas.M_Atlas in METAL_SM6, Default, SM6, Game (DDC key hash: 2f560a630c93fb0c7b767896a1e9694c341ad5bf), compiling.
+LogCook: Display: Cooked packages 325 Packages Remain 527 Total 852
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/M_Water.M_Water in METAL_SM5, Default, SM5, Game (DDC key hash: 66d545f820a4402acc4da3bd40fd0e2674ea8a1c), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/M_Glow.M_Glow in METAL_SM5, Default, SM5, Game (DDC key hash: 079e2ba50b9ae728cae84fc2cca769a4f2cb45af), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/M_Surface.M_Surface in METAL_SM5, Default, SM5, Game (DDC key hash: a8020dc2703db9f04adcf8f74ae15d97505664c9), compiling.
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texmac64.2.9.8.dylib
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/M_Water.M_Water in METAL_SM6, Default, SM6, Game (DDC key hash: 3cc47778781db01cb689e92903bc50c8faa48ed7), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/M_Glow.M_Glow in METAL_SM6, Default, SM6, Game (DDC key hash: a36ee254c8f8def945aa313359ed2b0a6adb77cc), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Gen/M_Surface.M_Surface in METAL_SM6, Default, SM6, Game (DDC key hash: 5e1a6743e19ed8a6bc0137e28a2045ba82549333), compiling.
+2026-12-09 21:28:20.621 UnrealEditor-Cmd[90033:79482527] 2026-12-09 21:28:20.621110 [W:onnxruntime:, cpuid_info.cc:95 LogEarlyWarning] Unknown CPU vendor. cpuinfo_vendor value: 0
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texmac64.2.9.11.dylib
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texmac64.2.9.12.dylib
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texmac64.2.9.15.dylib
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texmac64.2.9.13.dylib
+LogCook: Display: Cooked packages 852 Packages Remain 0 Total 852
+LogCook: Display: Cook Diagnostics: OpenFileHandles=193, VirtualMemory=432664MiB, VirtualMemoryAvailable=5735MiB
+LogCook: Display: ---- Finalisation: Start ----
+LogCook: Display: CookArtifact '/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Metadata/ValidationCookArtifact.json' saved.
+LogAssetRegistryGenerator: Display: Saving asset registry v24.
+LogAssetRegistryGenerator: Display: Generated development asset registry /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Metadata/DevelopmentAssetRegistry.bin num assets 854, size is 675.34kb, XxHash64[LE] = 0xC1E7C6C5C083FBE7, waited on hash 0.00 seconds
+LogAssetRegistryGenerator: Display: Generated asset registry num assets 847, size is 242.98kb
+LogShaderLibrary: Display:
+LogShaderLibrary: Display: Shader Library 'AyazUnreal' (SF_METAL_SM5-METAL_SM5) Stats:
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display: Assets: 146, Unique Shadermaps: 114 (78.08%)
+LogShaderLibrary: Display: Total Shaders: 2188, Unique Shaders: 1439 (65.77%)
+LogShaderLibrary: Display: Total Shader Size: 21.74mb, Unique Shaders Size: 15.96mb (73.43%)
+LogShaderLibrary: Display: === Extended info:
+LogShaderLibrary: Display: Minimum number of shaders in shadermap: 1
+LogShaderLibrary: Display: Median number of shaders in shadermap: 13
+LogShaderLibrary: Display: Maximum number of shaders in shadermap: 411
+LogShaderLibrary: Display: Number of shadermaps referencing top 10 most shared shaders:
+LogShaderLibrary: Display:     37, 30, 27, 21, 20, 20, 19, 19, 18, 17
+LogShaderLibrary: Display: Unique shaders itemization (sorted by compressed size):
+LogShaderLibrary: Display: SF_Pixel: 789 shaders (54.83%), compressed size: 8.80 MB (11.42 KB avg per shader), uncompressed size: 11.97 MB (15.53 KB avg per shader)
+LogShaderLibrary: Display: SF_Vertex: 492 shaders (34.19%), compressed size: 4.32 MB (8.99 KB avg per shader), uncompressed size: 5.55 MB (11.56 KB avg per shader)
+LogShaderLibrary: Display: SF_Compute: 158 shaders (10.98%), compressed size: 2.84 MB (18.43 KB avg per shader), uncompressed size: 4.03 MB (26.15 KB avg per shader)
+LogShaderLibrary: Display: Textual dump saved to '../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Shaders/SF_METAL_SM5-METAL_SM5/ShaderDebug-AyazUnreal-SF_METAL_SM5-METAL_SM5/Dump.txt'
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display:
+LogShaderLibrary: Display: Shader Library 'AyazUnreal' (SF_METAL_SM6-METAL_SM6) Stats:
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display: Assets: 146, Unique Shadermaps: 114 (78.08%)
+LogShaderLibrary: Display: Total Shaders: 3019, Unique Shaders: 2115 (70.06%)
+LogShaderLibrary: Display: Total Shader Size: 36.94mb, Unique Shaders Size: 28.42mb (76.94%)
+LogShaderLibrary: Display: === Extended info:
+LogShaderLibrary: Display: Minimum number of shaders in shadermap: 1
+LogShaderLibrary: Display: Median number of shaders in shadermap: 14
+LogShaderLibrary: Display: Maximum number of shaders in shadermap: 839
+LogShaderLibrary: Display: Number of shadermaps referencing top 10 most shared shaders:
+LogShaderLibrary: Display:     102, 30, 30, 21, 20, 20, 19, 19, 19, 17
+LogShaderLibrary: Display: Unique shaders itemization (sorted by compressed size):
+LogShaderLibrary: Display: SF_Pixel: 1029 shaders (48.65%), compressed size: 12.27 MB (12.21 KB avg per shader), uncompressed size: 17.21 MB (17.13 KB avg per shader)
+LogShaderLibrary: Display: SF_Compute: 503 shaders (23.78%), compressed size: 9.86 MB (20.06 KB avg per shader), uncompressed size: 14.04 MB (28.58 KB avg per shader)
+LogShaderLibrary: Display: SF_Vertex: 583 shaders (27.57%), compressed size: 6.30 MB (11.06 KB avg per shader), uncompressed size: 9.32 MB (16.36 KB avg per shader)
+LogShaderLibrary: Display: Textual dump saved to '../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Shaders/SF_METAL_SM6-METAL_SM6/ShaderDebug-AyazUnreal-SF_METAL_SM6-METAL_SM6/Dump.txt'
+LogShaderLibrary: Display: =================
+LogCook: Display: Dependent plugin "SteamShared" referenced by "EOS Shared" wasn't found in enabled plugins list when creating cook metadata file... skipping
+LogCook: Display: Dependent plugin "UAF" referenced by "IK Rig" wasn't found in enabled plugins list when creating cook metadata file... skipping
+LogCook: Display: Dependent plugin "UAFAnimGraph" referenced by "IK Rig" wasn't found in enabled plugins list when creating cook metadata file... skipping
+LogCook: Display: Finalize package store(s)...
+LogZenStoreWriter: Display: Flushing...
+LogZenStoreWriter: Display: Saving Zen filesystem manifest '/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Metadata/zenfs.manifest'
+LogZenStoreWriter: Display: Output:	48790 Public runtime script objects
+LogCook: Display: Cook by the book total time in tick 3.586972s total time 8.551831
+LogCook: Display: Peak Used virtual 432751 MiB Peak Used physical 2765 MiB
+LogCook: Display: Packages Cooked: 845, Packages Incrementally Skipped: 0, Packages Skipped by Platform: 7, Total Packages: 852
+LogCookStats: Display: Hierarchy Timer Information:
+LogCookStats: Display:   Root: 0.000s (0)
+LogCookStats: Display:     CleanSandbox: 0.017s (1)
+LogCookStats: Display:     CollectFilesToCook: 0.010s (1)
+LogCookStats: Display:       CookModificationDelegate: 0.000s (1)
+LogCookStats: Display:     GenerateLongPackageName: 0.001s (1)
+LogCookStats: Display:     TickMainCookLoop: 3.587s (2)
+LogCookStats: Display:       PumpPollables: 0.002s (2)
+LogCookStats: Display:       PumpRequests: 0.020s (27)
+LogCookStats: Display:       LoadPackageForCooking: 1.215s (852)
+LogCookStats: Display:       ValidateSourcePackage: 0.000s (852)
+LogCookStats: Display:       SavingPackages: 2.249s (102)
+LogCookStats: Display:         PollPendingCookedPlatformDatas: 0.250s (6150)
+LogCookStats: Display:         PrepareSave: 0.627s (5382)
+LogCookStats: Display:         PrecachePlatformDataForNextPackage: 0.325s (850)
+LogCookStats: Display:           PrepareSave: 0.325s (1048)
+LogCookStats: Display:         SaveCookedPackage: 1.036s (852)
+LogCookStats: Display:           GEditorSavePackage: 0.943s (852)
+LogCookStats: Display:             VerifyCanCookPackage: 0.001s (845)
+LogCookStats: Display:           TargetDomainDependencies: 0.063s (852)
+LogCookStats: Display:         ClearAllCachedCookedPlatformData: 0.006s (852)
+LogCookStats: Display:       PostLoadPackageFixup: 0.000s (1)
+LogCookStats: Display:       WaitForAsync: 0.059s (5)
+LogCookStats: Display:     CookByTheBookFinished: 0.226s (1)
+LogCookStats: Display:       SavingCurrentIniSettings: 0.024s (1)
+LogCookStats: Display:         ProcessingAccessedStrings: 0.003s (1)
+LogCookStats: Display:       ChunkGeneration: 0.006s (1)
+LogCookStats: Display:       FinishPopulateShaderLibrary: 0.001s (1)
+LogCookStats: Display:       CalculateReferencedSet: 0.000s (1)
+LogCookStats: Display:       CookArtifacts.UpdateOplogPackages: 0.002s (1)
+LogCookStats: Display:       PruneShaderLibrary: 0.001s (1)
+LogCookStats: Display:       GeneratorPreSave: 0.000s (1)
+LogCookStats: Display:       BuildChunkManifest: 0.007s (1)
+LogCookStats: Display:         FixupPackageDependenciesForChunks: 0.003s (1)
+LogCookStats: Display:       SaveManifests: 0.000s (1)
+LogCookStats: Display:       SaveAssetRegistry: 0.022s (1)
+LogCookStats: Display:       WriteCookerOpenOrder: 0.002s (1)
+LogCookStats: Display:       WriteCookMetadata: 0.000s (1)
+LogCookStats: Display:       WriteReferencedSet: 0.000s (1)
+LogCookStats: Display:       FinalizePackageStore: 0.083s (1)
+LogCookStats: Display: Misc Cook Stats
+LogCookStats: Display: ===============
+LogCookStats: Display: Niagara
+LogCookStats: Display:     NiagaraScriptTranslationCount=0
+LogCookStats: Display:     NiagaraCpuScriptCompileCount=0
+LogCookStats: Display:     NiagaraCpuScriptDdcCacheHitCount=0
+LogCookStats: Display:     NiagaraCpuScriptDdcCacheMissCount=0
+LogCookStats: Display:     NiagaraGpuScriptCompileCount=0
+LogCookStats: Display:     NiagaraGpuScriptDdcCacheHitCount=0
+LogCookStats: Display:     NiagaraGpuScriptDdcCacheMissCount=0
+LogCookStats: Display:     NiagaraSystemWaitForCompilationCompleteTime=0.000000
+LogCookStats: Display: Validation
+LogCookStats: Display:     Stats=[]
+LogCookStats: Display: ComputeKernelShader.Misc
+LogCookStats: Display:     ShadersCompiled=0
+LogCookStats: Display: NiagaraShader.Misc
+LogCookStats: Display:     ShadersCompiled=0
+LogCookStats: Display: ShaderCompiler
+LogCookStats: Display:     BlockingTimeSec=0.000079
+LogCookStats: Display:     AsyncCompileTimeSec=0.000000
+LogCookStats: Display:     GlobalBeginCompileShaderTimeSec=0.014774
+LogCookStats: Display:     GlobalBeginCompileShaderCalls=318
+LogCookStats: Display:     ProcessAsyncResultsTimeSec=0.041114
+LogCookStats: Display: GlobalShader.Misc
+LogCookStats: Display:     ShadersCompiled=0
+LogCookStats: Display: Material
+LogCookStats: Display:     FinishCacheShadersSec=0.202627
+LogCookStats: Display: Cook.Profile.Params
+LogCookStats: Display:     CookProject=AyazUnreal
+LogCookStats: Display:     CookCultures=
+LogCookStats: Display:     CookLabel=
+LogCookStats: Display:     TargetPlatforms=Mac
+LogCookStats: Display:     IsCookAll=false
+LogCookStats: Display:     IsCookOnTheFly=false
+LogCookStats: Display:     IsIncrementalCook=false
+LogCookStats: Display:     IsIterativeCook=false
+LogCookStats: Display:     IsFastCook=false
+LogCookStats: Display:     IsUnversioned=true
+LogCookStats: Display: CookOnTheFlyServer.Package.Load
+LogCookStats: Display:     NumRequestedLoads=388
+LogCookStats: Display:     NumPackagesLoaded=3665
+LogCookStats: Display:     NumInlineLoads=3277
+LogCookStats: Display: CookOnTheFlyServer.Package.Save
+LogCookStats: Display:     NumPackagesIncrementallySkipped=0
+LogCookStats: Display: CookOnTheFlyServer.QueueSize
+LogCookStats: Display:     PeakRequest=851
+LogCookStats: Display:     PeakLoad=40
+LogCookStats: Display:     PeakSave=209
+LogCookStats: Display: Package.Load
+LogCookStats: Display:     LoadPackageTimeSec=1.390585
+LogCookStats: Display: Package.Save
+LogCookStats: Display:     NumPackagesSaved=852
+LogCookStats: Display:     SavePackageTimeSec=0.926709
+LogCookStats: Display:     TagPackageExportsPresaveTimeSec=0.000000
+LogCookStats: Display:     TagPackageExportsTimeSec=0.000000
+LogCookStats: Display:     FullyLoadLoadersTimeSec=0.000000
+LogCookStats: Display:     ResetLoadersTimeSec=0.000000
+LogCookStats: Display:     TagPackageExportsGetObjectsWithOuter=0.000000
+LogCookStats: Display:     TagPackageExportsGetObjectsWithMarks=0.000000
+LogCookStats: Display:     SerializeImportsTimeSec=0.000000
+LogCookStats: Display:     SortExportsSeekfreeInnerTimeSec=0.000000
+LogCookStats: Display:     SerializeExportsTimeSec=0.000000
+LogCookStats: Display:     SerializeBulkDataTimeSec=0.001860
+LogCookStats: Display:     AsyncWriteTimeSec=0.000000
+LogCookStats: Display:     MBWritten=0.000000
+LogCookStats: Display: Package.DifferentPackagesSizeMBPerAsset
+LogCookStats: Display: Package.NumberOfDifferencesInPackagesPerAsset
+LogCookStats: Display: Package.PackageDifferencesSizeMBPerAsset
+LogCookStats: Display: Package.DiffTotal
+LogCookStats: Display:     NumberOfDifferentPackages=0
+LogCookStats: Display:     DifferentPackagesSizeMB=0.000000
+LogCookStats: Display:     NumberOfDifferencesInPackages=0
+LogCookStats: Display:     PackageDifferencesSizeMB=0.000000
+LogCookStats: Display: UnversionedProperties
+LogCookStats: Display:     SavedStructs=0
+LogCookStats: Display:     SavedMB=0
+LogCookStats: Display:     EquivalentTaggedMB=0
+LogCookStats: Display:     CompressionRatio=nan
+LogCookStats: Display:     BitfieldWasteKB=0
+LogCookStats: Display:
+LogCookStats: Display: Cook Profile
+LogCookStats: Display: ============
+LogCookStats: Display:  0.CookWallTimeSec=20.981200
+LogCookStats: Display:  0. 0.StartupWallTimeSec=12.219678
+LogCookStats: Display:  0. 1.CookProcessingTime=8.761522
+LogCookStats: Display:  0. 1. 1.StartCookByTheBookTimeSec=4.921325
+LogCookStats: Display:  0. 1. 1. 0.BlockOnAssetRegistryTimeSec=0.865881
+LogCookStats: Display:  0. 1. 1. 1.GameCookModificationDelegateTimeSec=0.000037
+LogCookStats: Display:  0. 1. 2.TickCookOnTheSideTimeSec=0.297464
+LogCookStats: Display:  0. 1. 2. 0.TickCookOnTheSideLoadPackagesTimeSec=1.215303
+LogCookStats: Display:  0. 1. 2. 1.TickCookOnTheSideSaveCookedPackageTimeSec=1.036275
+LogCookStats: Display:  0. 1. 2. 1. 0.TickCookOnTheSideResolveRedirectorsTimeSec=0.000000
+LogCookStats: Display:  0. 1. 2. 2.TickCookOnTheSidePrepareSaveTimeSec=0.952498
+LogCookStats: Display:  0. 1. 3.TickLoopGCTimeSec=0.021362
+LogCookStats: Display:  0. 1. 4.TickLoopRecompileShaderRequestsTimeSec=0.000000
+LogCookStats: Display:  0. 1. 5.TickLoopShaderProcessAsyncResultsTimeSec=0.000002
+LogCookStats: Display:  0. 1. 6.TickLoopProcessDeferredCommandsTimeSec=0.000009
+LogCookStats: Display:  0. 1. 7.TickLoopTickCommandletStatsTimeSec=0.000000
+LogCookStats: Display:  0. 1. 8.TickLoopFlushRenderingCommandsTimeSec=0.000059
+LogCookStats: Display:  0. 1. 9.ShaderFlushTimeSec=0.000000
+LogCookStats: Display:  0. 1. 10.ValidationTimeSec=0.000058
+LogCookStats: Display:
+LogCookStats: Display: DDC Summary Stats
+LogCookStats: Display: =================
+LogCookStats: Display: BackEnd         = Installed
+LogCookStats: Display: HasLocalCache   =      true
+LogCookStats: Display: HasSharedCache  =     false
+LogCookStats: Display: HasCloudCache   =     false
+LogCookStats: Display: HasZenCache     =      true
+LogCookStats: Display: TotalGetHits    =      6359
+LogCookStats: Display: TotalGetMisses  =       207
+LogCookStats: Display: TotalGets       =      6566
+LogCookStats: Display: TotalGetHitPct  =  0.968474
+LogCookStats: Display: GetMissPct      =  0.031526
+LogCookStats: Display: TotalPutHits    =       207
+LogCookStats: Display: TotalPutMisses  =         0
+LogCookStats: Display: TotalPuts       =       207
+LogCookStats: Display: TotalPutHitPct  =  1.000000
+LogCookStats: Display: PutMissPct      =  0.000000
+LogCookStats: Display: LocalGetHits    =      5564
+LogCookStats: Display: LocalGetMisses  =       207
+LogCookStats: Display: LocalGetTotal   =      5771
+LogCookStats: Display: LocalGetHitPct  =  0.964131
+LogCookStats: Display: SharedGetHits   =         0
+LogCookStats: Display: SharedGetTotal  =         0
+LogCookStats: Display: SharedGetHitPct =  0.000000
+LogCookStats: Display: ZenLocalGetHits =      5564
+LogCookStats: Display: ZenLocalGetTotal=      5771
+LogCookStats: Display: ZenLocalGetHitPct=  0.964131
+LogCookStats: Display: ZenRemoteGetHits=         0
+LogCookStats: Display: ZenRemoteGetTotal=         0
+LogCookStats: Display: ZenRemoteGetHitPct=  0.000000
+LogCookStats: Display: ZenRemoteReadSpeed=  0.000000
+LogCookStats: Display: ZenRemoteWriteSpeed=  0.000000
+LogCookStats: Display: ZenRemoteLatency=  0.000000
+LogCookStats: Display: CloudGetHits    =         0
+LogCookStats: Display: CloudGetTotal   =         0
+LogCookStats: Display: CloudGetHitPct  =  0.000000
+LogCookStats: Display: LocalLatency    =  1.145474
+LogCookStats: Display: LocalReadSpeed  =269.571444
+LogCookStats: Display: LocalWriteSpeed =  6.117540
+LogCookStats: Display: SharedLatency   =  0.000000
+LogCookStats: Display: SharedReadSpeed =  0.000000
+LogCookStats: Display: SharedWriteSpeed=  0.000000
+LogCookStats: Display: CloudLatency    =  0.000000
+LogCookStats: Display: CloudReadSpeed  =  0.000000
+LogCookStats: Display: CloudWriteSpeed =  0.000000
+LogCookStats: Display:
+LogCookStats: Display: DDC Resource Stats
+LogCookStats: Display: =======================================================================================================
+LogCookStats: Display: Asset Type                          Total Time (Sec)  GameThread Time (Sec)  Assets Built  MB Processed
+LogCookStats: Display: ----------------------------------  ----------------  ---------------------  ------------  ------------
+LogCookStats: Display: GlobalShader                                    2.62                   1.76             0        225.16
+LogCookStats: Display: MaterialShader                                  0.69                   0.29            14         63.49
+LogCookStats: Display: STREAMEDAUDIO                                   0.60                   0.00             0        105.95
+LogCookStats: Display: BulkDataList                                    0.49                   0.00           169          0.57
+LogCookStats: Display: Texture                                         0.36                   0.00             0         60.43
+LogCookStats: Display: Audio                                           0.20                   0.02             0        105.86
+LogCookStats: Display: Shader                                          0.14                   0.00             0          2.49
+LogCookStats: Display: StaticMesh                                      0.05                   0.00             0         40.54
+LogCookStats: Display: DistanceField                                   0.04                   0.00             0          1.95
+LogCookStats: Display: NavCollision                                    0.03                   0.00            22          0.04
+LogCookStats: Display: CardRepresentation                              0.03                   0.00             0          0.02
+LogCookStats: Display: AnimationSequence                               0.02                   0.00             0          0.39
+LogCookStats: Display: SkeletalMesh                                    0.01                   0.00             0          3.88
+LogCookStats: Display: BodySetup                                       0.00                   0.00             0          2.46
+LogCookStats: Display: CKERSM                                          0.00                   0.00             0          0.25
+LogCookStats: Display: MaterialTranslation                             0.00                   0.00             2          0.00
+LogCookStats: Display:
+LogCookStats: Display: Accumulated DDC Resource Stats Per Asset Type
+LogCookStats: Display: =======================================================================================================
+LogCookStats: Display: AnimationSequence                               0.02                   0.00             0          0.39
+LogCookStats: Display: Audio                                           0.20                   0.02             0        105.86
+LogCookStats: Display: CardRepresentation                              0.03                   0.00             0          0.02
+LogCookStats: Display: DistanceField                                   0.04                   0.00             0          1.95
+LogCookStats: Display: MaterialShader                                  0.69                   0.29            14         63.49
+LogCookStats: Display: MaterialTranslation                             0.00                   0.00             2          0.00
+LogCookStats: Display: NiagaraScript                                   0.00                   0.00             0          0.00
+LogCookStats: Display: SkeletalMesh                                    0.01                   0.00             0          3.88
+LogCookStats: Display: StaticMesh                                      0.05                   0.00             0         40.54
+LogCookStats: Display: Texture                                         0.36                   0.00             0         60.43
+LogCookStats: Display: Other                                           3.90                   1.77           191        336.92
+LogPackageBuildDependencyTracker: Display: Package Accesses (399 referencing packages with a total of 3969 unique accesses)
+LogConfigBuildDependencyTracker: Display: Config Accesses (498 referencing packages with a total of 1988 unique accesses). 1757 unique accesses that were not associated with a package.
+LogCook: Display: ---- Finalisation: End ----
+LogCook: Display: Done!
+LogSavePackage: Display: Took 0.000381s to verify the EDL loading graph.
+LogInit: Display:
+LogInit: Display: Warning/Error Summary (Unique only)
+LogInit: Display: -----------------------------------
+LogInit: Display: LogConsoleManager: Warning: Setting the console variable 'r.VolumetricFog' with 'SetByScalability' was ignored as it is lower priority than the previous 'SetByProjectSetting'. Value remains '1'
+LogInit: Display:
+LogInit: Display: Success - 0 error(s), 1 warning(s)
+LogInit: Display:
+Execution of commandlet took:  8.76 seconds, PeakPhysMemoryMB=2765 MB, PeakVirtMemoryMB=432751 MB
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PostWrite): 1 .ref files found, 1 referenced binaries
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 1 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 0 orphans deleted, 0 orphans locked (kept)
+LogStreaming: Display: ============ Loader Stats ============
+LogStreaming: Display: Unique Partial Flushes: 0
+LogStreaming: Display: ============ Loader Stats End ============
+LogShaderCompilers: Display: Exiting ShaderCompilingThread
+2026-12-09 21:28:22.688 UnrealEditor-Cmd[90033:79482426] [UE4] Shutdown handler: cleanup.
+Opening shared memory
+Shared memory doesn't exist, checking legacy lock file
+Checking for a '/tmp/UnrealTraceServer.pid' lock file
+Forking process
+Opening shared memory
+Starting the store
+Reading settings from '/Users/karakalpakli/UnrealEngine/UnrealTrace/Settings.ini'
+
+Unable to open settings file /Users/karakalpakli/UnrealEngine/UnrealTrace/Settings.ini.
+
+Store settings (/Users/karakalpakli/UnrealEngine/UnrealTrace/Settings.ini):
+ - Store port: 1989
+ - Recorder port: 1981
+ - Thread count: 0
+ - Sponsored mode: 1
+ - Directory: '/Users/karakalpakli/UnrealEngine/UnrealTrace/Store/001'
+Watcher enabled on /Users/karakalpakli/UnrealEngine/UnrealTrace/Store/001
+Signalling parent 90039
+Terminating server, no sponsors or connections active.
+Received signal 15
+Daemon is exiting without errors.
+Listening cancelled, closing port...
+Listening cancelled, closing port...
+Took 26,60s to run UnrealEditor-Cmd, ExitCode=0
+Cook command time: 26.65 s
+********** COOK COMMAND COMPLETED **********
+********** STAGE COMMAND STARTED **********
+Creating UECommandLine.txt
+Creating Staging Manifest...
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Localization/Category.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BasePakFileRules.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Localization/PropertyNames.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseEditor.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Localization/PortableObjectExport.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Localization/ToolTips.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Localization/WordCount.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseEditorSettings.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseLightmass.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Localization/Keywords.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Mac/MacEditorPerProjectUserSettings.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Localization/RepairData.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseEditorPerProjectUserSettings.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseUnrealInsightsSettings.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseSourceControlSettings.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Localization/PortableObjectImport.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Localization/Engine.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Localization/Editor.ini
+Excluding config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseEditorKeyBindings.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseInput.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/ConsoleVariables.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/PluginBase.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Mac/MacGame.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Mac/BaseMacEngine.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseCompat.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseInstallBundle.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseMaterialExpressions.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Base.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseScalability.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseRuntimeOptions.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Layouts/UE4ClassicLayout.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Layouts/DefaultLayout.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseGameUserSettings.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseGame.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseDeviceProfiles.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseHardware.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/BaseEngine.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/ConfigRedirects.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Mac/BaseMacInput.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/Mac/DataDrivenPlatformInfo.ini
+Including config file /Users/Shared/Epic Games/UE_5.8/Engine/Config/VulkanPC/DataDrivenPlatformInfo.ini
+Including config file /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Config/DefaultEngine.ini
+Including config file /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Config/DefaultInput.ini
+Including config file /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Config/DefaultGame.ini
+Reading oplog from Zen...
+Running UnrealPak with arguments: "/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject" IoStore -StartZenServerForStage -SponsorProcessID=89630 -ProjectStore="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/ue.projectstore" -unattended
+Running: /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealPak "/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject" IoStore -StartZenServerForStage -SponsorProcessID=89630 -ProjectStore="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/ue.projectstore" -unattended
+LogStreaming: Display: AsyncLoading2 - Created: Async Loading Thread: false, Async Post Load: false, Multithreaded: false
+LogPakFile: Display: ProjectDir: ../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/
+LogIoStore: Display: ==================== IoStore Utils ====================
+LogIoStore: Display: Using command line for crypto configuration
+LogZenServiceInstance: Display: Launching zen utility '/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/zen service status'.
+LogZenServiceInstance: Display: Writing plugin version info to '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen_plugin_versions.json'
+LogZenServiceInstance: Display: Read zen version cache file from '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/5.8/Saved/Zen/zen.version', version: '5.8.13-202605190511-macosx-arm64-release-094f62c'
+LogZenServiceInstance: Display: Read zen version cache file from '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen.version', version: '5.8.13-202605190511-macosx-arm64-release-094f62c'
+LogZenServiceInstance: Display: Installed service at '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zenserver' is up to date
+LogZenServiceInstance: Display: Launching executable '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zenserver', working dir '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install', data dir '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Data', args '--port 8558 --data-dir "/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Data" --http asio --gc-cache-duration-seconds 1209600 --gc-interval-seconds 21600 --gc-low-diskspace-threshold 2147483648 --cache-bucket-limit-overwrites --quiet --restrict-content-types --allow-external-oidctoken-exe=false --plugins-config "/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen_plugins_v1.json" --security-config-path "/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/security-config.json" --owner-pid 90195  --child-id Zen_90195_Startup --detach'
+LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+LogPakFile: Display: UnrealPak executed in 1.610091 seconds
+Took 2,96s to run UnrealPak, ExitCode=0
+Reading oplog from http://[::1]:8558/prj/AyazUnreal.3ee82b0a/oplog/Mac/entries?trim_by_referencedset=true
+Parsed 847 package entries from oplog.
+Cleaning Stage Directory: /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac
+Creating pak using staging manifest.
+DumpManifest: /Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/PrePak_Mac_NonUFSFiles.txt, NumItems: 23
+DumpManifest: /Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/PrePak_Mac_NonUFSFilesDebug.txt, NumItems: 5
+DumpManifest: /Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/PrePak_Mac_UFSFiles.txt, NumItems: 2884
+No matching platform for PakFileRules for Section ExcludeContentForMobile : Mac
+Using 0 pak order files:
+Running UnrealPak with arguments: "/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject"  -cryptokeys="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Metadata/Crypto.json" -unattended -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken  -ProjectStore="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/ue.projectstore" -platform=Mac  -CreateMultiple="/Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/PakCommands.txt"
+Running: /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealPak "/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject"  -cryptokeys="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Metadata/Crypto.json" -unattended -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken  -ProjectStore="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/ue.projectstore" -platform=Mac  -CreateMultiple="/Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/PakCommands.txt"
+LogTrace: Display: Control listening on port 1985
+OodleDataCompression: Display: Oodle v2.9.16 format for pak/iostore with method=Kraken, level=4=Normal
+LogStreaming: Display: AsyncLoading2 - Created: Async Loading Thread: false, Async Post Load: false, Multithreaded: false
+LogPakFile: Display: ProjectDir: ../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/
+LogPakFile: Display: Parsing crypto keys from a crypto key cache file
+LogPakFile: Display: CompressionFormats in priority order: Oodle, Zlib
+LogZenServiceInstance: Display: Launching zen utility '/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/zen service status'.
+LogZenServiceInstance: Display: Writing plugin version info to '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen_plugin_versions.json'
+LogZenServiceInstance: Display: Read zen version cache file from '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/5.8/Saved/Zen/zen.version', version: '5.8.13-202605190511-macosx-arm64-release-094f62c'
+LogZenServiceInstance: Display: Read zen version cache file from '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen.version', version: '5.8.13-202605190511-macosx-arm64-release-094f62c'
+LogZenServiceInstance: Display: Installed service at '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zenserver' is up to date
+LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+LogZenStore: Display: Opening oplog AyazUnreal.3ee82b0a / Mac
+LogIoStore: Display: Fetched 848 oplog items from Zen in 0.34 seconds
+LogIoStore: Display: Parsed 848 oplog items 0.01 seconds, 3940 chunks
+LogIoStore: Display: Loaded 1149 chunk hashes from Zen in 0.03 seconds, 1149 hashes updated in 0.00 seconds
+LogPakFile: Display: Oodle enabled on 'NoPluginCompression' files
+LogPakFile: Display: Loading response file /Users/Shared/Epic Games/UE_5.8/Engine/Programs/AutomationTool/Saved/ResponseFiles/PakList_AyazUnreal-Mac.txt
+LogPakFile: Display: Added 1731 entries to add to pak file.
+LogPakFile: Display: Collecting files to add to pak file...
+LogPakFile: Display: Collected 1731 files in 0.01s.
+LogPakFile: Display: Creating pak /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal/Content/Paks/AyazUnreal-Mac.pak.
+LogPakFile: Display: Created pak file: /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal/Content/Paks/AyazUnreal-Mac.pak
+LogPakFile: Display: CompressionFormat 0 [Oodle] : 388 files, 29196707 -> 9955630 bytes
+LogPakFile: Display: CompressionFormat 2 [None] : 1343 files, 788661 -> 788661 bytes
+LogPakFile: Display: Added 1731 files, 10985291 bytes total
+LogPakFile: Display: PrimaryIndex size: 24130 bytes
+LogPakFile: Display: PathHashIndex size: 53811 bytes
+LogPakFile: Display: FullDirectoryIndex size: 57159 bytes
+LogPakFile: Display: Compression summary: 34.10% of original size. Compressed Size 9955630 bytes, Original Size 29196707 bytes.
+LogPakFile: Display: Encryption - DISABLED
+LogPakFile: Display:
+LogPakFile: Display: Writer and Compression Threads exited.
+LogPakFile: Display: UnrealPak executed in 0.482128 seconds
+Took 0,75s to run UnrealPak, ExitCode=0
+Running UnrealPak with arguments: "/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject" /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject -CreateGlobalContainer="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal/Content/Paks/global.utoc" -ProjectStore="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/ue.projectstore" -CookedDirectory="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac" -Commands="/Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt" -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken   -cryptokeys="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Metadata/Crypto.json" -compressionMinBytesSaved=1024 -compressionMinPercentSaved=5 -WriteBackMetadataToAssetRegistry=Disabled -platform=Mac  -unattended
+Running: /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealPak "/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject" /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/AyazUnreal.uproject -CreateGlobalContainer="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal/Content/Paks/global.utoc" -ProjectStore="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/ue.projectstore" -CookedDirectory="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac" -Commands="/Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt" -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken   -cryptokeys="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Metadata/Crypto.json" -compressionMinBytesSaved=1024 -compressionMinPercentSaved=5 -WriteBackMetadataToAssetRegistry=Disabled -platform=Mac  -unattended
+LogTrace: Display: Control listening on port 1985
+OodleDataCompression: Display: Oodle v2.9.16 format for pak/iostore with method=Kraken, level=4=Normal
+LogStreaming: Display: AsyncLoading2 - Created: Async Loading Thread: false, Async Post Load: false, Multithreaded: false
+LogPakFile: Display: ProjectDir: ../../../../../../karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/
+LogIoStore: Display: ==================== IoStore Utils ====================
+LogIoStore: Display: Parsing crypto keys from a crypto key cache file '/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Metadata/Crypto.json'
+LogIoStore: Display: Container signing - DISABLED
+LogIoStore: Display: Directory index - ENABLED
+LogIoStore: Display: Using compression format 'Oodle'
+LogConfig: Display: Read in platform Mac ini files took 0.01 seconds
+LogIoStore: Display: Using memory mapping alignment '16384'
+LogIoStore: Display: Using compression block size '65536'
+LogIoStore: Display: Using compression block alignment '65536'
+LogIoStore: Display: Using compression min bytes saved '1024'
+LogIoStore: Display: Using compression min percent saved '5'
+LogIoStore: Display: Using max partition size '0'
+LogIoStore: Display: Not using DDC for compression
+LogIoStore: Display: Container metadata disabled
+LogIoStore: Display: Using command list file: '/Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt'
+LogIoStore: Display: Selected Oodle level 4 (Normal) from command line for shaders
+LogZenServiceInstance: Display: Launching zen utility '/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/zen service status'.
+LogZenServiceInstance: Display: Writing plugin version info to '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen_plugin_versions.json'
+LogZenServiceInstance: Display: Read zen version cache file from '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/5.8/Saved/Zen/zen.version', version: '5.8.13-202605190511-macosx-arm64-release-094f62c'
+LogZenServiceInstance: Display: Read zen version cache file from '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen.version', version: '5.8.13-202605190511-macosx-arm64-release-094f62c'
+LogZenServiceInstance: Display: Installed service at '/Users/karakalpakli/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zenserver' is up to date
+LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+LogZenStore: Display: Opening oplog AyazUnreal.3ee82b0a / Mac
+LogIoStore: Display: Fetched 848 oplog items from Zen in 0.51 seconds
+LogIoStore: Display: Parsed 848 oplog items 0.01 seconds, 3940 chunks
+LogIoStore: Display: Loaded 1149 chunk hashes from Zen in 0.00 seconds, 1149 hashes updated in 0.00 seconds
+LogIoStore: Display: Searching for cooked assets in folder '/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac'
+LogIoStore: Display: Found '8' files
+LogIoStore: Display: Creating container targets...
+LogIoStore: Display: Processing shader libraries, compressing with Oodle Mermaid, level 4 (Normal)
+LogIoStore: Display: Shader library chunk override is disabled
+LogShaderLibrary: Display: Created IoStoreShaderArchive header: shaders grouped in 425 groups (158 of them didn't need new indices), average uncompressed size 218000 bytes, min 3235 bytes, max 1052608 bytes (r.ShaderCodeLibrary.MaxShaderGroupSize=1048576)
+LogIoStore: Display: Global-SF_METAL_SM5(METAL_SM5): Recompressed 5916 shaders as 425 groups. Library size changed from 67573 KB (1.34 : 1 ratio) to 31495 KB (2.87 : 1 ratio), 46.61% of previous.
+LogIoStore: Display: Save IoStoreShaderCodeArchive 'Global-SF_METAL_SM5-METAL_SM5' with ChunkId 'e3aad1ffc91986a400000008' for target file '/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Content/ShaderArchive-Global-SF_METAL_SM5-METAL_SM5.ushaderbytecode'
+LogShaderLibrary: Display: Created IoStoreShaderArchive header: shaders grouped in 656 groups (178 of them didn't need new indices), average uncompressed size 362802 bytes, min 3871 bytes, max 1052039 bytes (r.ShaderCodeLibrary.MaxShaderGroupSize=1048576)
+LogIoStore: Display: Global-SF_METAL_SM6(METAL_SM6): Recompressed 10167 shaders as 656 groups. Library size changed from 165029 KB (1.41 : 1 ratio) to 99825 KB (2.33 : 1 ratio), 60.49% of previous.
+LogIoStore: Display: Save IoStoreShaderCodeArchive 'Global-SF_METAL_SM6-METAL_SM6' with ChunkId 'f150c46002ec7d9b00000008' for target file '/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Content/ShaderArchive-Global-SF_METAL_SM6-METAL_SM6.ushaderbytecode'
+LogShaderLibrary: Display: Created IoStoreShaderArchive header: shaders grouped in 207 groups (70 of them didn't need new indices), average uncompressed size 109204 bytes, min 3219 bytes, max 877170 bytes (r.ShaderCodeLibrary.MaxShaderGroupSize=1048576)
+LogIoStore: Display: AyazUnreal-SF_METAL_SM5(METAL_SM5): Recompressed 1439 shaders as 207 groups. Library size changed from 16344 KB (1.35 : 1 ratio) to 9431 KB (2.34 : 1 ratio), 57.70% of previous.
+LogIoStore: Display: Save IoStoreShaderCodeArchive 'AyazUnreal-SF_METAL_SM5-METAL_SM5' with ChunkId '6e14ecc360384c4100000008' for target file '/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Content/ShaderArchive-AyazUnreal-SF_METAL_SM5-METAL_SM5.ushaderbytecode'
+LogShaderLibrary: Display: Created IoStoreShaderArchive header: shaders grouped in 223 groups (65 of them didn't need new indices), average uncompressed size 190750 bytes, min 6083 bytes, max 994959 bytes (r.ShaderCodeLibrary.MaxShaderGroupSize=1048576)
+LogIoStore: Display: AyazUnreal-SF_METAL_SM6(METAL_SM6): Recompressed 2115 shaders as 223 groups. Library size changed from 29105 KB (1.43 : 1 ratio) to 18178 KB (2.29 : 1 ratio), 62.46% of previous.
+LogIoStore: Display: Save IoStoreShaderCodeArchive 'AyazUnreal-SF_METAL_SM6-METAL_SM6' with ChunkId 'b72bae563dfb4f3a00000008' for target file '/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/Cooked/Mac/AyazUnreal/Content/ShaderArchive-AyazUnreal-SF_METAL_SM6-METAL_SM6.ushaderbytecode'
+LogIoStore: Display: Shaders processed in 0.77 seconds
+LogIoStore: Display: Initialized WriteRequestManager with MaxConcurrentSourceReads=6 (12 cores), MaxSourceBufferMemory=3072MiB
+LogIoStore: Display: Processing redirects...
+LogIoStore: Display: Creating disk layout...
+LogIoStore: Display: Ordered 845 packages using fallback bundle order
+LogIoStore: Display: Disabled WriteRequestManager memory throttling, MaxConcurrentSourceReads=6 (12 cores)
+LogIoStore: Display: Writing container(s)...
+LogIoStore: Display: Writing and compressing took 1.25 seconds, writes to disk took 0.12 seconds for 496,434,768 bytes @ 4,176,864,308 bytes per second.
+LogIoStore: Display: AyazUnreal-Mac: Found perfect hashmap for 2665 items.
+LogIoStore: Display: global: Found perfect hashmap for 1 items.
+LogIoStore: Display: Finalize took 0.0 seconds for 2 writers to write 329,865 bytes, 17,107,850 bytes per second
+LogIoStore: Display: Writing tocs... [Physical: 1271 MiB, Virtual: 429490 MiB]
+LogIoStore: Display: 1,149 / 2,666 hashes were loaded from the hash database, by type:
+LogIoStore: Display:     ExportBundleData           845
+LogIoStore: Display:     BulkData                   303
+LogIoStore: Display:     OptionalBulkData           1
+LogIoStore: Display: 1,149 / 2,666 chunks attempted to compress, by type:
+LogIoStore: Display:     ExportBundleData           845 / 845
+LogIoStore: Display:     BulkData                   303 / 303
+LogIoStore: Display:     OptionalBulkData           1 / 1
+LogIoStore: Display:     ScriptObjects              0 / 1
+LogIoStore: Display:     ContainerHeader            0 / 1
+LogIoStore: Display:     ShaderCodeLibrary          0 / 4
+LogIoStore: Display:     ShaderCode                 0 / 1,511
+LogIoStore: Display: Source bytes read:
+LogIoStore: Display:     Zen:                        513,303,813
+LogIoStore: Display:         ExportBundleData        194,330,817 bytes over 845 reads
+LogIoStore: Display:         BulkData                317,662,276 bytes over 303 reads
+LogIoStore: Display:         OptionalBulkData          1,310,720 bytes over 1 reads
+LogIoStore: Display:     Loose File:                           0
+LogIoStore: Display:     Memory:                     326,560,040
+LogIoStore: Display:         ShaderCodeLibrary         1,070,496 bytes over 8 reads
+LogIoStore: Display:         ShaderCode              325,489,544 bytes over 3,022 reads
+LogIoStore: Display: Calculating stats...
+LogIoStore: Display:
+LogIoStore: Display: Container Summary
+LogIoStore: Display: ==================
+LogIoStore: Display:
+LogIoStore: Display:            Container      Flags      Chunk(s) #       TOC (KiB)       Raw Size (MiB)           Size (MiB)
+LogIoStore: Display: ---------------------------------------------------------------------------------------------------------
+LogIoStore: Display:               global  -/-/-/-/-               1            0.78                 3.06                 3.06 -
+LogIoStore: Display:       AyazUnreal-Mac  C/-/-/I/-            2665          321.36               669.69               470.37 (29.76% Oodle)
+LogIoStore: Display: ---------------------------------------------------------------------------------------------------------
+LogIoStore: Display:                Total                       2666          322.13               672.75               473.44
+LogIoStore: Display:
+LogIoStore: Display: ** Flags: (C)ompressed / (E)ncrypted / (S)igned) / (I)ndexed) / (O)nDemand **
+LogIoStore: Display:
+LogIoStore: Display: Compression block padding:    24.42 MiB
+LogIoStore: Display:
+LogIoStore: Display: Container Directory Index
+LogIoStore: Display: ==========================
+LogIoStore: Display:
+LogIoStore: Display:            Container      Size (KiB)
+LogIoStore: Display: ------------------------------------
+LogIoStore: Display:               global            0.00
+LogIoStore: Display:       AyazUnreal-Mac           52.67
+LogIoStore: Display:
+LogIoStore: Display: Container Patch Report
+LogIoStore: Display: ========================
+LogIoStore: Display:
+LogIoStore: Display:            Container          Total #       Modified #          Added #   Modified (MiB)      Added (MiB)
+LogIoStore: Display: ---------------------------------------------------------------------------------------------------------
+LogIoStore: Display:               global                1                0                0             0.00             0.00
+LogIoStore: Display:       AyazUnreal-Mac             2665                0             2665             0.00           445.95
+LogIoStore: Display: ---------------------------------------------------------------------------------------------------------
+LogIoStore: Display:
+LogIoStore: Display: PackageStore
+LogIoStore: Display: =============
+LogIoStore: Display:
+LogIoStore: Display:            Container      Size (KiB)      Packages #     Localized #
+LogIoStore: Display: --------------------------------------------------------------------
+LogIoStore: Display:       AyazUnreal-Mac              24             845               0
+LogIoStore: Display: --------------------------------------------------------------------
+LogIoStore: Display:                Total              24             845               0
+LogIoStore: Display:
+LogIoStore: Display:
+LogIoStore: Display: Input:       845 Packages
+LogIoStore: Display: Input:         0   B UExp
+LogIoStore: Display: Input:    185.33 MiB UAsset
+LogIoStore: Display: Input:    304.20 MiB UBulk
+LogIoStore: Display: Input:    128.24 MiB for 1081 Global shaders
+LogIoStore: Display: Input:      3.54 MiB for 190 Shared shaders
+LogIoStore: Display: Input:         0   B for 0 Unique shaders
+LogIoStore: Display: Input:     23.43 MiB for 240 Inline shaders
+LogIoStore: Display:
+LogIoStore: Display: Output:     1039 Imported package entries
+LogIoStore: Display: Output:      492 Packages without imports
+LogIoStore: Display: Output:        0 Public runtime script objects
+LogIoStore: Display: Output:     3.06 MiB InitialLoadData
+LogIoStore: Display:
+LogIoStore: Display: Success
+LogPakFile: Display: UnrealPak executed in 2.676037 seconds
+Took 2,94s to run UnrealPak, ExitCode=0
+DumpManifest: /Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/FinalCopyMac_UFSFiles.txt, NumItems: 2885
+DumpManifest: /Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/FinalCopyMac_NonUFSFiles.txt, NumItems: 23
+DumpManifest: /Users/karakalpakli/Library/Logs/Unreal Engine/LocalBuildLogs/FinalCopyMac_NonUFSFilesDebug.txt, NumItems: 5
+Copying NonUFSFiles to staging directory: /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac
+Copying DebugFiles to staging directory: /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac
+Discovering modules, targets and source code for project...
+Adding projects for all targets...
+Adding projects for all targets took 0.00s
+Adding projects for all game projects took 0.00s
+Adding projects for all modules took 0.00s
+/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/MetalShaderConverter.build.cs: warning: Referenced directory '/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/include/metal_irconverter_ext' does not exist.
+Compiling with non-standard Xcode: /Applications/Xcode_26.1.1.app/Contents/Developer
+Compiling with Mac SDK 26.1, minimum Target OS version 14.00
+Library '/Users/Shared/Epic Games/UE_5.8/Engine/Source/Runtime/BinkAudioDecoder/Module/../SDK/BinkAudio/Lib/libbinka_ue_decode_ıos_static.a' was not resolvable to a file when used in Module 'BinkAudioDecoder', assuming it is a filename and will search library paths for it. This is slow and dependency checking will not work for it. Please update reference to be fully qualified alternatively use PublicSystemLibraryPaths if you do intended to use this slow path to suppress this warning. 
+/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/MetalShaderConverter.build.cs: warning: Referenced directory '/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/include/metal_irconverter_ext' does not exist.
+Compiling with IOS SDK 26.1, minimum Target OS version 15.0
+Adding additional Xcode project info took 0.00s
+Writing project files...
+Writing xcode workspace /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFiles/AyazUnreal_Mac_AyazUnreal.xcworkspace
+Writing project files... 100%
+Writing project files took 0.00s
+No certs of truth reported, skipping certificate verification...
+Known Apple certificate for this team is installed!
+params: UBT_NO_POST_DEPLOY=true /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/xcodebuild build -workspace "/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFiles/AyazUnreal_Mac_AyazUnreal.xcworkspace" -scheme "AyazUnreal" -configuration "Development" -destination generic/platform="macOS" CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION=YES SYMROOT="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds" EFFECTIVE_PLATFORM_NAME=Mac UE_OVERRIDE_STAGE_DIR="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac" -allowProvisioningUpdates UE_XCODE_BUILD_MODE=Stage -hideShellScriptEnvironment
+Command line invocation:
+    /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/xcodebuild build -workspace /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFiles/AyazUnreal_Mac_AyazUnreal.xcworkspace -scheme AyazUnreal -configuration Development -destination generic/platform=macOS CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION=YES SYMROOT=/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds EFFECTIVE_PLATFORM_NAME=Mac UE_OVERRIDE_STAGE_DIR=/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac -allowProvisioningUpdates UE_XCODE_BUILD_MODE=Stage -hideShellScriptEnvironment
+
+Build settings from command line:
+    CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION = YES
+    EFFECTIVE_PLATFORM_NAME = Mac
+    SYMROOT = /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds
+    UE_OVERRIDE_STAGE_DIR = /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac
+    UE_XCODE_BUILD_MODE = Stage
+
+Run pre-actions
+
+SchemeAction Touch\ UBT\ generated\ tiles /var/folders/l4/0hrf6_bs1qnc87xp4yjy9_t80000gn/T/SchemeScriptAction-q90H0o.sh
+    cd /var/folders/l4/0hrf6_bs1qnc87xp4yjy9_t80000gn/T/
+    /bin/sh -c /var/folders/l4/0hrf6_bs1qnc87xp4yjy9_t80000gn/T/SchemeScriptAction-q90H0o.sh
+
+ComputePackagePrebuildTargetDependencyGraph
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'AyazUnreal' in project 'AyazUnreal (Mac)' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.1.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.1.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.1.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/ibtool --version --output-format xml1
+
+Build description signature: 39e099cd57d0a414bb3c70255d6b31fc
+Build description path: /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/XCBuildData/39e099cd57d0a414bb3c70255d6b31fc.xcbuilddata
+MkDir /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /bin/mkdir -p /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents
+
+MkDir /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/Resources (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /bin/mkdir -p /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/Resources
+
+ProcessProductPackaging /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+
+    Entitlements:
+
+    {
+}
+
+    builtin-productPackagingUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements -entitlements -format xml -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent
+
+ProcessProductPackagingDER /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent.der (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /usr/bin/derq query -f xml -i /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent.der --raw
+
+ProcessProductPackaging /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+
+    Entitlements:
+
+    {
+    "com.apple.security.app-sandbox" = 1;
+    "com.apple.security.get-task-allow" = 1;
+    "com.apple.security.network.client" = 1;
+    "com.apple.security.network.server" = 1;
+}
+
+    builtin-productPackagingUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements -entitlements -format xml -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent
+
+ProcessProductPackagingDER /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent.der (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /usr/bin/derq query -f xml -i /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent.der --raw
+
+CpResource /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/Resources/UEMetadata /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/UEMetadata (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.1.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/UEMetadata /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/Resources
+
+LinkStoryboards (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/ibtool --errors --warnings --notices --module AyazUnreal --target-device mac --minimum-deployment-target 14.00 --output-format human-readable-text --link /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/Resources /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/IOS/Resources/Interface/LaunchScreen.storyboardc
+
+LinkAssetCatalog /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/Assets.xcassets (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-linkAssetCatalog --thinned /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_output/thinned --thinned-dependencies /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist_unthinned --output /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/Resources --plist-output /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/Resources/Assets.car (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+note: Emplaced /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/Resources/AppIcon.icns (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+
+PhaseScriptExecution Copy\ Executable\ and\ Staged\ Data\ into\ .app /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/Script-2DE5E1BDF92AB80C1BDC1BF5.sh (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /bin/sh -c /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\\\ \\\(Mac\\\).build/Mac/AyazUnreal.build/Script-2DE5E1BDF92AB80C1BDC1BF5.sh
+Copying executable and any standalone dylibs into /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/MacOS but do not overwrite unless src is newer
+Syncing /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac to /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/UE
+
+ProcessInfoPlistFile /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/Info.plist /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Info.Template.plist (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-infoPlistUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Info.Template.plist -producttype com.apple.product-type.application -genpkginfo /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/PkgInfo -expandbuildsettings -format xml -platform macosx -additionalcontentfile /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app/Contents/Info.plist
+
+CodeSign /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+
+    Signing Identity:     "Sign to Run Locally"
+
+    /usr/bin/codesign --force --sign - --entitlements /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent --timestamp\=none --generate-entitlement-der /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app
+/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app: replacing existing signature
+
+Validate /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-validationUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app -no-validate-extension -infoplist-subpath Contents/Info.plist
+
+RegisterWithLaunchServices /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister -f -R -trusted /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac/AyazUnreal.app
+
+** BUILD SUCCEEDED **
+
+Stage command time: 42.51 s
+********** STAGE COMMAND COMPLETED **********
+********** PACKAGE COMMAND STARTED **********
+Discovering modules, targets and source code for project...
+Adding projects for all targets...
+Adding projects for all targets took 0.00s
+Adding projects for all game projects took 0.00s
+Adding projects for all modules took 0.00s
+/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/MetalShaderConverter.build.cs: warning: Referenced directory '/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/include/metal_irconverter_ext' does not exist.
+Library '/Users/Shared/Epic Games/UE_5.8/Engine/Source/Runtime/BinkAudioDecoder/Module/../SDK/BinkAudio/Lib/libbinka_ue_decode_ıos_static.a' was not resolvable to a file when used in Module 'BinkAudioDecoder', assuming it is a filename and will search library paths for it. This is slow and dependency checking will not work for it. Please update reference to be fully qualified alternatively use PublicSystemLibraryPaths if you do intended to use this slow path to suppress this warning. 
+/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/MetalShaderConverter.build.cs: warning: Referenced directory '/Users/Shared/Epic Games/UE_5.8/Engine/Source/ThirdParty/Apple/MetalShaderConverter/include/metal_irconverter_ext' does not exist.
+Adding additional Xcode project info took 0.00s
+Writing project files...
+Writing xcode workspace /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFiles/AyazUnreal_Mac_AyazUnreal.xcworkspace
+Writing project files... 100%
+Writing project files took 0.00s
+params: UBT_NO_POST_DEPLOY=true /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/xcodebuild build -workspace "/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFiles/AyazUnreal_Mac_AyazUnreal.xcworkspace" -scheme "AyazUnreal" -configuration "Development" -destination generic/platform="macOS" CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION=YES UE_OVERRIDE_STAGE_DIR="/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac" -allowProvisioningUpdates UE_XCODE_BUILD_MODE=Package -hideShellScriptEnvironment
+Command line invocation:
+    /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/xcodebuild build -workspace /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFiles/AyazUnreal_Mac_AyazUnreal.xcworkspace -scheme AyazUnreal -configuration Development -destination generic/platform=macOS CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION=YES UE_OVERRIDE_STAGE_DIR=/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac -allowProvisioningUpdates UE_XCODE_BUILD_MODE=Package -hideShellScriptEnvironment
+
+Build settings from command line:
+    CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION = YES
+    UE_OVERRIDE_STAGE_DIR = /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac
+    UE_XCODE_BUILD_MODE = Package
+
+Run pre-actions
+
+SchemeAction Touch\ UBT\ generated\ tiles /var/folders/l4/0hrf6_bs1qnc87xp4yjy9_t80000gn/T/SchemeScriptAction-JgjjbG.sh
+    cd /var/folders/l4/0hrf6_bs1qnc87xp4yjy9_t80000gn/T/
+    /bin/sh -c /var/folders/l4/0hrf6_bs1qnc87xp4yjy9_t80000gn/T/SchemeScriptAction-JgjjbG.sh
+
+ComputePackagePrebuildTargetDependencyGraph
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'AyazUnreal' in project 'AyazUnreal (Mac)' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.1.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.1.1.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.1.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/ibtool --version --output-format xml1
+
+Build description signature: 62ebe027c47c16f7533a7cac125811b5
+Build description path: /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac/build/XCBuildData/62ebe027c47c16f7533a7cac125811b5.xcbuilddata
+ProcessProductPackaging /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+
+    Entitlements:
+
+    {
+}
+
+    builtin-productPackagingUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements -entitlements -format xml -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent
+
+ProcessProductPackagingDER /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent.der (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /usr/bin/derq query -f xml -i /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app-Simulated.xcent.der --raw
+
+ProcessProductPackaging /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+
+    Entitlements:
+
+    {
+    "com.apple.security.app-sandbox" = 1;
+    "com.apple.security.get-task-allow" = 1;
+    "com.apple.security.network.client" = 1;
+    "com.apple.security.network.server" = 1;
+}
+
+    builtin-productPackagingUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Sandbox.Server.entitlements -entitlements -format xml -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent
+
+ProcessProductPackagingDER /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent.der (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /usr/bin/derq query -f xml -i /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent.der --raw
+
+CompileAssetCatalogVariant thinned /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/Assets.xcassets (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /Applications/Xcode_26.1.1.app/Contents/Developer/usr/bin/actool /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/Assets.xcassets --compile /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --enable-on-demand-resources NO --development-region English --target-device mac --minimum-deployment-target 14.00 --platform macosx
+/* com.apple.actool.compilation-results */
+/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal (Mac).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist_thinned
+/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal (Mac).build/Mac/AyazUnreal.build/assetcatalog_output/thinned/AppIcon.icns
+/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal (Mac).build/Mac/AyazUnreal.build/assetcatalog_output/thinned/Assets.car
+
+
+CpResource /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources/UEMetadata /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/UEMetadata (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.1.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/UEMetadata /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources
+
+LinkAssetCatalog /Users/Shared/Epic\ Games/UE_5.8/Engine/Build/Mac/Resources/Assets.xcassets (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-linkAssetCatalog --thinned /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_output/thinned --thinned-dependencies /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist_unthinned --output /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources --plist-output /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources/AppIcon.icns (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+note: Emplaced /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Resources/Assets.car (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+
+PhaseScriptExecution Copy\ Executable\ and\ Staged\ Data\ into\ .app /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ (Mac).build/Mac/AyazUnreal.build/Script-F32B608DD2C6C34AA65585A0.sh (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /bin/sh -c /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\\\ \\\(Mac\\\).build/Mac/AyazUnreal.build/Script-F32B608DD2C6C34AA65585A0.sh
+Copying executable and any standalone dylibs into /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/MacOS but do not overwrite unless src is newer
+Syncing /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Saved/StagedBuilds/Mac to /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/UE
+
+ProcessInfoPlistFile /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Info.plist /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Info.Template.plist (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-infoPlistUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Build/Mac/Resources/Info.Template.plist -producttype com.apple.product-type.application -genpkginfo /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/PkgInfo -expandbuildsettings -format xml -platform macosx -additionalcontentfile /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/assetcatalog_generated_info.plist -o /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app/Contents/Info.plist
+
+CodeSign /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+
+    Signing Identity:     "Sign to Run Locally"
+
+    /usr/bin/codesign --force --sign - --entitlements /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/AyazUnreal\ \(Mac\).build/Mac/AyazUnreal.build/AyazUnreal.app.xcent --timestamp\=none --generate-entitlement-der /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app
+/Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app: replacing existing signature
+
+RegisterExecutionPolicyException /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-RegisterExecutionPolicyException /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app
+
+Validate /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    builtin-validationUtility /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app -no-validate-extension -infoplist-subpath Contents/Info.plist
+
+Touch /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /usr/bin/touch -c /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app
+
+RegisterWithLaunchServices /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app (in target 'AyazUnreal' from project 'AyazUnreal (Mac)')
+    cd /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Intermediate/ProjectFilesMac
+    /System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister -f -R -trusted /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app
+
+** BUILD SUCCEEDED **
+
+==================================================================================================================================================
+Finalized /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app for running fully self-contained
+==================================================================================================================================================
+Package command time: 6.22 s
+********** PACKAGE COMMAND COMPLETED **********
+********** ARCHIVE COMMAND STARTED **********
+Archiving to /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/out
+staging targets: 'AyazUnreal', 'Development'
+==================================================================================================================================================
+Copying Development package /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/Binaries/Mac/AyazUnreal.app to archive directory /Users/karakalpakli/Downloads/actions-runner/_work/ayaz-unreal/ayaz-unreal/out/Mac/AyazUnreal.app
+==================================================================================================================================================
+Archive command time: 0.71 s
+********** ARCHIVE COMMAND COMPLETED **********
+BuildCookRun time: 109.79 s
+BUILD SUCCESSFUL
+AutomationTool executed for 0h 1m 50s
+AutomationTool exiting with ExitCode=0 (Success)
