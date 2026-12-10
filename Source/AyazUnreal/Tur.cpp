@@ -745,7 +745,17 @@ void ATurHarita::SaatAyarla(int32 Saat)
 	const float Pencere = Saat == 2 ? 0.7f : (Saat == 1 ? 0.25f : 0.f);
 	for (TPair<FString, UMaterialInstanceDynamic*>& KV : G->Mids)
 		if (KV.Value && (KV.Key.StartsWith(TEXT("14|")) || KV.Key.StartsWith(TEXT("15|")))) KV.Value->SetScalarParameterValue(TEXT("Glow"), Pencere);
+	GokTavanRenk(Saat);
 	GokI->RecaptureSky();
+}
+
+void ATurHarita::GokTavanRenk(int32 Saat)
+{
+	if (!GokTavanM) return;
+	// tepe rengi: öğle derin mavi, gün batımı soluk mor-gri, gece lacivert; ufku yükseklik sisi açar
+	const FLinearColor C = Saat == 2 ? FLinearColor(0.012f, 0.018f, 0.04f) : (Saat == 1 ? FLinearColor(0.36f, 0.36f, 0.5f) : FLinearColor(0.32f, 0.5f, 0.85f));
+	GokTavanM->SetVectorParameterValue(TEXT("Color"), C);
+	GokTavanM->SetScalarParameterValue(TEXT("Power"), Saat == 2 ? 1.f : 1.2f);
 }
 
 void ATurHarita::Simge()

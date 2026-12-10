@@ -61,6 +61,7 @@ Bir sorun evrenin başka bir ürününde çözüldüyse sıfırdan çözülmez, 
 Emre'nin isteği: ana gövde eksiksiz; otomasyon yalnız rötuş ve yeni özellik yapar, ana gövdeyi bozmaz. Her turda Mac FPS kaydı (`ci/4_run.log` içinde "TUR performans") 1.0.18'deki 38 FPS'in altına düşmemeli; düşerse önce performans düzeltilir.
 
 ## Günlük
+- 2026-12-10 — 1.0.32 adayı (derlenmedi, TestFlight yok: çalışmada mranduv-studio erişimi yoktu): Kervan test notu (gökyüzü): iPhone'da üstü kara gök için telefona özel ışıklı gök örtüsü (öğle/gün batımı/gece renkleri, gölgesiz), Mac'te `-GokTavan` ile denenir.
 - 2026-12-09 — 1.0.31 TestFlight: Kervan test notu (arazi): zemin renkleri Klasik'in Marmara paletinden (kum sarısı/anız kalktı, zeytin yeşili tarlalar), tarla hücreleri ızgaraya hizalı (zikzak kenar yok), ince/kaba pafta dikişi kapatıldı; 1.0.30'daki park düzeltmesi Mac'te doğrulandı. Mac Kervan 42.4 FPS.
 - 2026-12-08 — 1.0.29 TestFlight: Kervan test notları: trafik oyuncu aracının gövdesine bakıp durur (menü ve sonuç dahil), ışınlanmada kamera gecikmesi sıfırlanır (menüde deniz karesi yok), mini harita opak + çerçeve, beşik çatı alınları derlendi (CatiKapat hatası düzeltildi); türbin konumları gerçek OSM verisi (en yakın 75 m). Mac Kervan 42.3 FPS.
 - 2026-12-07 — 1.0.27 TestFlight (son sınav ara sürümü): Kervan bölümünde trafik, ekip/servis araçları ve eskort gerçek modellerle (Sketchfab CC-BY markasız, comrade1280), gür çim/ısırgan/eğrelti; Emre'nin notuyla yol kenarındaki rastgele yayalar kaldırıldı (KERVAN KURALI). Mac: İstanbul 38.9, Kervan 42.4 FPS.

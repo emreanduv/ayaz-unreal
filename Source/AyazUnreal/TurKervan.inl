@@ -147,6 +147,28 @@ void ATurHarita::KurKervan(ACity* InG)
 		Bc->SetShadowReflectionViewSampleCountScale(0.25f);
 	}
 #endif
+	// Emre'nin notu (1.0.28, iPhone): gündüz gökyüzünün üstü simsiyah, ufukta beyaz bant. Telefonda gök atmosferi
+	// çizilmiyor, ufku yalnız yükseklik sisi boyuyor. Telefonda (ya da -GokTavan ile Mac'te) 4 km yükseğe, 250 km'lik,
+	// ince, ışıklı bir gök örtüsü: tepede mavi, ufka doğru sis onu soluk maviye açar. Gölge düşürmez, çarpışmaz.
+	if (PLATFORM_IOS || PLATFORM_ANDROID || FParse::Param(FCommandLine::Get(), TEXT("GokTavan")))
+		if (UStaticMesh* Duz = G->Cube)
+			if (G->BaseGlow)
+			{
+				UStaticMeshComponent* Tv = NewObject<UStaticMeshComponent>(this);
+				Tv->SetMobility(EComponentMobility::Movable);
+				Tv->SetStaticMesh(Duz);
+				Tv->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Tv->SetCastShadow(false);
+				Tv->bAffectDistanceFieldLighting = false;
+				Tv->SetupAttachment(RootComponent);
+				Tv->RegisterComponent();
+				const FVector2D Orta(ArzX0 + ArzNI * ArzH * 0.5f, ArzY0 + ArzNJ * ArzH * 0.5f);
+				Tv->SetWorldLocation(FVector(Orta.X, Orta.Y, 4000.f) * 100.f);   // ince levha: alt yüzü aşağı bakar
+				Tv->SetWorldScale3D(FVector(250000.f, 250000.f, 1.f));   // küp 1 m → 250 km × 250 km × 1 m
+				GokTavanM = UMaterialInstanceDynamic::Create(G->BaseGlow, this);
+				Tv->SetMaterial(0, GokTavanM);
+				GokTavanRenk(0);
+			}
 	// Marmara ışığı: biraz daha açık gök, kırsalda daha az pus
 	if (SisI) { SisI->SetFogDensity(0.0022f); SisI->SetFogInscatteringColor(FLinearColor(0.6f, 0.68f, 0.78f)); }
 

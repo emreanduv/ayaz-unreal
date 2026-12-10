@@ -104,6 +104,8 @@ public:
 	UPROPERTY() class UExponentialHeightFogComponent* SisI;
 	UPROPERTY() class UPostProcessComponent* PPI;
 	UPROPERTY() class UMaterialInstanceDynamic* LambaMat;
+	UPROPERTY() class UMaterialInstanceDynamic* GokTavanM = nullptr;   // telefonda gök örtüsü (Kervan)
+	void GokTavanRenk(int32 Saat);
 private:
 	void Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float Yaw, FLinearColor Tas);
 	void Simge();

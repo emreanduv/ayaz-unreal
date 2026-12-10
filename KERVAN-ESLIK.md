@@ -16,7 +16,8 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
   - Menüde araç İstanbul'un park noktasında, yolun ortasındaydı; banket düzeltmesi yapıldı.
   - Sürüşte de içimizden geçiyorlar: `KERVAN carpisma` günlük satırına bak (en yakın mesafe < en ise ölçü ya da Carpis hatası).
   - [x] Sonuç ekranında da trafik araçtan geçiyor: trafik artık her aşamada (menü, sürüş, sonuç) oyuncu aracının gövdesine bakıp arkasında duruyor (8 Ara), Mac'te doğrulandı (1.0.29).
-- [ ] Gökyüzü gündüz vakti üstte simsiyah: ufukta beyaz bant, üstü kara. Gök/atmosfer ayarı bozuk, iPhone'da belirgin.
+- [~] Gökyüzü gündüz vakti üstte simsiyah: ufukta beyaz bant, üstü kara. Gök/atmosfer ayarı bozuk, iPhone'da belirgin.
+  - 10 Ara: telefonda gök atmosferi çizilmiyor, ufku yalnız yükseklik sisi boyuyor. Kervan'da telefonda 4 km yükseğe 250 km'lik ışıklı gök örtüsü (`GokTavanRenk`: öğle mavi, gün batımı soluk, gece lacivert; gölge düşürmez); ufuk geçişini sis yapar. Mac'te `-GokTavan` ile denenebilir. Derlenmedi: bu çalışmada mranduv-studio erişimi yoktu; Mac + iPhone'da bakılacak.
 - [~] Arazi çöl gibi sarı-kum rengi, Marmara'ya benzemiyor. Pafta sınırlarında merdiven gibi zikzak kenarlar ve renk lekeleri var: ince/kaba pafta dikişleri ile gölge/renk bloklarının kenarları.
   - 9 Ara: zemin renkleri Klasik'in Marmara paletinden (g1/g2/dry/rock/kum, doygunluk x1,22), T_grass dokusunun ortalamasına bölünerek; anız ve kıyı otu sarısı kalktı. Tarla hücreleri ızgaraya hizalı, dörtgen başına tek renk (zikzak yok); ince paftanın kaba komşuya değen kenarı kaba kenarın doğrusuna oturtuldu (dikiş yarığı yok). Mac görüntüsünde doğrulandı (yeşil tarlalar, düz tarla kenarları, 42,4 FPS); iPhone'da Emre bakacak.
 - [x] Türbinlerin bir kısmı yol kenarında, banketin dibinde duruyor, kule tabanı yola çok yakın. Gerçek RES konumu mu, yoksa yerleşim hatası mı? Kontrol et.
