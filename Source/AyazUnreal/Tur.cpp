@@ -1233,8 +1233,9 @@ static const FTurOzellik GOz[7] = {
 	{ 50.f, 10.f, 4.8f, 92.f, TEXT("Anadol"), TEXT("Anadol"), TEXT("1966 · elyaf gövde") },
 	{ 48.f, 9.5f, 5.3f, 96.f, TEXT("Ceylan"), TEXT("Ceylan"), TEXT("1984 · Bursa") },
 	{ 58.f, 14.f, 6.2f, 90.f, TEXT("Tuğ"), TEXT("Tuğ"), TEXT("2023 · elektrikli") },
-	{ 46.f, 9.f, 5.6f, 88.f, TEXT("Ekip aracı"), TEXT("Crew 4x4"), TEXT("4x4 · saha ekibi, 5 kişi") },
-	{ 41.f, 8.f, 4.8f, 84.f, TEXT("Servis aracı"), TEXT("Service van"), TEXT("panelvan · yedek parça") },
+	// ekip ve servis: Klasik acil.js TIP fiziği (ekip vmax 36 m/s, servis 31 m/s, ivme 3,0, fren 9 m/s²)
+	{ 36.f, 3.f, 5.6f, 88.f, TEXT("Ekip aracı"), TEXT("Crew 4x4"), TEXT("4x4 · saha ekibi, 4 kişi"), 9.f },
+	{ 31.f, 3.f, 4.8f, 84.f, TEXT("Servis aracı"), TEXT("Service van"), TEXT("panelvan · yedek parça"), 9.f },
 	{ 23.f, 2.6f, 3.2f, 46.f, TEXT("Kanat tırı"), TEXT("Blade truck"), TEXT("çekici + 73 m kanat dorsesi · eskortlu") },
 };
 
@@ -1999,6 +2000,8 @@ void ATurOyun::Basla()
 		{
 			// görev: ekip aracı saha girişine, servis aracı arızalı türbine (son kısım arazi)
 			KvHedef = Arac == 1 ? H->KvTurbin : H->KvHedef;
+			KvLimit = 30; KvEdsBit = 0; KvCeza = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
+			for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
 			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = -1.f;
 			if (Arac == 2) { TelGenel = 0.f; TelsizSoyle(TEXT("konvoy"), 99999.f); TelGenel = 12.f; }
 			const FVector2D D0 = (H->Dug[1].P - H->Dug[0].P).GetSafeNormal();
@@ -2068,7 +2071,7 @@ void ATurOyun::Sur(FTurSurucu& S, float Dt, float Gaz, float Dir, bool bEl, cons
 	float FS = FVector2D::DotProduct(S.V, F);
 	FVector2D Yan = S.V - F * FS;
 	if (Gaz > 0.f) FS += Gaz * O.Ivme * FMath::Max(0.08f, 1.f - FS / O.MaxS) * Dt;
-	else if (Gaz < 0.f) { if (FS > 0.5f) FS -= 26.f * -Gaz * Dt; else FS = FMath::Max(FS - 7.f * -Gaz * Dt, -12.f); }
+	else if (Gaz < 0.f) { if (FS > 0.5f) FS -= O.Fren * -Gaz * Dt; else FS = FMath::Max(FS - 7.f * -Gaz * Dt, -12.f); }
 	FS -= FS * 0.05f * Dt;
 	if (H->bKervan)
 	{
@@ -2215,7 +2218,7 @@ void ATurOyun::KervanTir(float Dt)
 	EskortA->SetActorHiddenInGame(!(bTir && Faz == ETurFaz::Oyun));
 	TelGenel -= Dt; AltyaziT -= Dt; HasarBekle -= Dt;
 	for (auto& KV : TelBekle) KV.Value -= Dt;
-	if (!bTir) return;
+	if (!bTir) { KervanOto(Dt); return; }
 	// ---- dorse (Kervan Yolu kinematiği)
 	const float Yr = FMath::DegreesToRadians(Ben.Yaw);
 	const FVector2D F(FMath::Cos(Yr), FMath::Sin(Yr));
@@ -2280,6 +2283,57 @@ void ATurOyun::KervanTir(float Dt)
 	if (!bTelTeslim && Kalan < 350.f) { TelGenel = FMath::Min(TelGenel, 0.f); if (TelsizSoyle(TEXT("teslim"), 999.f)) bTelTeslim = true; }
 	TelsizSoyle(TEXT("m_cikis"), 99999.f);
 	TelsizSoyle(TEXT("acik"), 120.f);
+}
+
+// ekip ve servis aracı: Klasik'te sirensiz acil araçlar trafficRules'a bağlıdır (index.html trafficRules, baseLimit;
+// js/acil.js ekip konforu). Sınır rota başında ve sonunda ≈99 m 30, arada 80 km/sa; sınırın %10 + 2 üstünde 1,5 sn
+// kalınca uyarı; EDS kamerasından sınır + 5 üstünde geçilirse Kariyer'de 2.500 ₺ ceza, Serbest'te yalnız uyarı.
+void ATurOyun::KervanOto(float Dt)
+{
+	KvUyariT -= Dt; KvToastT -= Dt;
+	if (Faz != ETurFaz::Oyun || !H->DugS.Num() || Dt <= 0.f) return;
+	const float Uzun = H->DugS.Last();
+	const float Sp = RotaS(Ben.P);
+	KvLimit = (Sp < 99.f || Sp > Uzun - 99.f) ? 30 : 80;
+	const float Kmh = FMath::Abs(Ben.Hiz) * 3.6f;
+	const FString Lm = FString::FromInt(KvLimit), Vk = FString::FromInt(FMath::RoundToInt(Kmh));
+	if (Kmh > KvLimit * 1.1f + 2.f)
+	{
+		KvAsimT += Dt;
+		if (KvAsimT > 1.5f && KvUyariT <= 0.f)
+		{
+			KvToastGoster(T(TEXT("Hız sınırı {l} km/sa! Yavaşla"), TEXT("Speed limit {l} km/h! Slow down")).Replace(TEXT("{l}"), *Lm), FLinearColor::FromSRGBColor(FColor(255, 179, 107)), 2.f);
+			KvUyariT = 2.5f; KvAsimT = 0.f;
+		}
+	}
+	else KvAsimT = 0.f;
+	for (int32 k = 0; k < H->KvEdsS.Num() && k < 8; ++k)
+	{
+		const float Ck = H->KvEdsS[k];
+		if (KvEdsBit & (1 << k)) continue;
+		const bool bGecti = FMath::Abs(Sp - Ck) <= 4.4f || (KvSonS >= 0.f && KvSonS < Ck && Sp >= Ck && Sp - KvSonS < 60.f);
+		if (!bGecti) continue;
+		KvEdsBit |= (1 << k);
+		if (Kmh > KvLimit + 5)
+		{
+			const bool bKariyer = KvSekme == 1;
+			if (bKariyer) KvCeza += 2500;
+			const FString Ms = bKariyer ? T(TEXT("EDS: {v} km/sa, sınır {l}. Ceza 2.500 ₺"), TEXT("Speed camera: {v} km/h, limit {l}. Fine 2,500 ₺"))
+				: T(TEXT("EDS: {v} km/sa, sınır {l} (Serbest Sürüş'te ceza yok)"), TEXT("Speed camera: {v} km/h, limit {l} (no fines in Free Drive)"));
+			KvToastGoster(Ms.Replace(TEXT("{v}"), *Vk).Replace(TEXT("{l}"), *Lm), FLinearColor::FromSRGBColor(FColor(255, 138, 127)), 3.f);
+			KvUyariT = 3.f;
+		}
+		else KvToastGoster(T(TEXT("EDS: hız uygun"), TEXT("Speed camera: OK")), FLinearColor::FromSRGBColor(FColor(143, 240, 164)), 1.4f);
+	}
+	KvSonS = Sp;
+	// ekip: yolcu konforu (sert fren, sert kalkış, virajda yanal ivme; Klasik acil.js 189)
+	if (Arac == 0)
+	{
+		const float Ac = (Ben.Hiz - KvKonfV) / Dt; KvKonfV = Ben.Hiz;
+		const float Lat = FMath::Abs(FMath::DegreesToRadians(Ben.Egim));
+		KvLatS += (Lat - KvLatS) * FMath::Min(1.f, Dt * 2.2f);
+		KvKonf += (FMath::Max(0.f, FMath::Abs(Ac) - 2.6f) * 0.6f + FMath::Max(0.f, KvLatS - 2.4f) * 0.8f) * Dt;
+	}
 }
 
 // ================================================================ yayalar
@@ -3359,6 +3413,14 @@ void ATurHUD::DrawHUD()
 				: (O->KanatHasar == 0 ? O->T(TEXT("Kanat sahada, tek çizik yok!"), TEXT("Blade on site, not a scratch!")) : O->T(TEXT("Kanat sahada"), TEXT("Blade on site")));
 			B = FString::Printf(TEXT("%s %d:%02d · %s %d:%02d"), *O->T(TEXT("Süre"), TEXT("Time")), (int32)O->Sure / 60, (int32)O->Sure % 60, *O->T(TEXT("En iyi"), TEXT("Best")), (int32)Rek / 60, (int32)Rek % 60);
 			if (O->Arac == 2) B += FString::Printf(TEXT(" · %s %d"), *O->T(TEXT("kanat ucu teması"), TEXT("blade tip hits")), O->KanatHasar);
+			if (O->Arac == 0)
+			{
+				// Klasik acil.js rapor satırları: taşınan ekip 4 kişi, yolcu konforu (%85+ iyi, %60 altı kötü)
+				const int32 Kp = O->KvKonforYuzde();
+				const FString Ks = FString::Printf(TEXT("%s: %s · %s: %%%d"), *O->T(TEXT("Taşınan ekip"), TEXT("Team carried")), *O->T(TEXT("4 kişi"), TEXT("4 people")), *O->T(TEXT("Yolcu konforu"), TEXT("Passenger comfort")), Kp);
+				Y(Ks, W * 0.5f, Hh * 0.3f + 175.f * S, 0.9f, Kp >= 85 ? FLinearColor(0.56f, 0.94f, 0.64f) : (Kp < 60 ? FLinearColor(1.f, 0.54f, 0.5f) : Beyaz), true);
+			}
+			if (O->KvCeza > 0) Y(FString::Printf(TEXT("%s: %d ₺"), *O->T(TEXT("EDS cezası"), TEXT("Speed camera fines")), O->KvCeza), W * 0.5f, Hh * 0.3f + 220.f * S, 0.8f, Kirmizi, true);
 		}
 		else if (O->Sonuc == 4) { A = O->T(TEXT("Süre doldu!"), TEXT("Time's up!")); B = O->T(TEXT("Kestirmeleri dene, trafiğe takılma."), TEXT("Try shortcuts and dodge the traffic.")); }
 		else { A = O->T(TEXT("Polis seni yakaladı!"), TEXT("Busted!")); B = O->T(TEXT("Bir dahaki sefere trafik kurallarına uy."), TEXT("Mind the traffic rules next time.")); }
@@ -3387,6 +3449,21 @@ void ATurHUD::DrawHUD()
 			DrawRect(FLinearColor(0.8f, 0.05f, 0.05f), Lx, Ly, 64.f * S, 64.f * S); DrawRect(FLinearColor::White, Lx + 7.f * S, Ly + 7.f * S, 50.f * S, 50.f * S);
 			Y(TEXT("50"), Lx + 32.f * S, Ly + 32.f * S, 0.9f, FLinearColor::Black, true);
 			Y(FString::Printf(TEXT("%s: %d"), *O->T(TEXT("Kanat ucu teması"), TEXT("Blade tip hits")), O->KanatHasar), Lx + 80.f * S, Ly + 18.f * S, 0.7f, O->KanatHasar ? Kirmizi : Beyaz, false, false);
+		}
+		else
+		{
+			// ekip / servis: o anki hız sınırı levhası (Klasik limB) ve kısa uyarı kartı (hız, EDS)
+			const float Lx = 40.f * S, Ly = 200.f * S;
+			DrawRect(FLinearColor(0.8f, 0.05f, 0.05f), Lx, Ly, 64.f * S, 64.f * S); DrawRect(FLinearColor::White, Lx + 7.f * S, Ly + 7.f * S, 50.f * S, 50.f * S);
+			Y(FString::FromInt(O->KvLimit), Lx + 32.f * S, Ly + 32.f * S, 0.9f, FLinearColor::Black, true);
+			if (O->KvToastT > 0.f && !O->KvToast.IsEmpty())
+			{
+				const float Ta = FMath::Clamp(O->KvToastT * 3.f, 0.f, 1.f);
+				const float Bw = FMath::Min(W * 0.62f, 900.f * S), Bx = (W - Bw) * 0.5f, By = 280.f * S;
+				DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.6f * Ta), Bx, By, Bw, 60.f * S);
+				FLinearColor Tc = O->KvToastRenk; Tc.A = Ta;
+				Y(O->KvToast, W * 0.5f, By + 12.f * S, 0.62f, Tc, true, false);
+			}
 		}
 		if (O->AltyaziT > 0.f && !O->Altyazi.IsEmpty())
 		{

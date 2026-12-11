@@ -58,6 +58,8 @@ public:
 	TArray<uint8> PaftaAd; int32 PaftaNI = 0, PaftaNJ = 0;   // 1 km paftaların örgü adımı (1: 25 m, 4: 100 m)
 	float MkX0 = 0.f, MkY0 = 0.f, MkH = 10.f; int32 MkNI = 0, MkNJ = 0;   // kara maskesi ızgarası
 	FVector2D KvHedef = FVector2D::ZeroVector, KvTurbin = FVector2D::ZeroVector;
+	TArray<float> KvEdsS;                                   // EDS kameralarının rota üstündeki yeri (m)
+	UPROPERTY() TArray<class UTextRenderComponent*> KvEdsYazi;   // "EDS · Hız kontrolü" tabela yazıları (dil seçilince)
 	UPROPERTY() TArray<USceneComponent*> Rotorlar;
 	void GokKur();
 	// doğa: Poly Haven taranmış modeller (Mac'te Nanite), örnekli
@@ -153,7 +155,7 @@ struct FTurSurucu
 	int32 Durum = 0;   // polis: 0 devriye, 1 kovalama
 };
 
-struct FTurOzellik { float MaxS = 50.f, Ivme = 10.f, Tutus = 5.f, Donus = 90.f; const TCHAR* Tr = TEXT(""); const TCHAR* En = TEXT(""); const TCHAR* Yil = TEXT(""); };
+struct FTurOzellik { float MaxS = 50.f, Ivme = 10.f, Tutus = 5.f, Donus = 90.f; const TCHAR* Tr = TEXT(""); const TCHAR* En = TEXT(""); const TCHAR* Yil = TEXT(""); float Fren = 26.f; };
 
 UENUM()
 enum class ETurFaz : uint8 { Dil, Menu, Oyun, Son };
@@ -246,6 +248,13 @@ public:
 	TMap<FString, float> TelBekle;
 	FString Altyazi;
 	void KervanTir(float Dt);
+	// ekip ve servis aracı (Klasik acil.js): otomobil hız sınırları (trafficRules), EDS, ekipte yolcu konforu
+	void KervanOto(float Dt);
+	int32 KvLimit = 80; uint8 KvEdsBit = 0; int32 KvCeza = 0;
+	float KvAsimT = 0.f, KvUyariT = 0.f, KvLatS = 0.f, KvKonf = 0.f, KvKonfV = 0.f, KvSonS = 0.f, KvToastT = 0.f;
+	FString KvToast; FLinearColor KvToastRenk = FLinearColor::White;
+	void KvToastGoster(const FString& InYazi, FLinearColor InRenk, float InSure) { KvToast = InYazi; KvToastRenk = InRenk; KvToastT = InSure; }
+	int32 KvKonforYuzde() const { return FMath::Max(0, FMath::RoundToInt(100.f - KvKonf * 6.f)); }
 	bool TelsizSoyle(const TCHAR* Ad, float Bekleme = 60.f);
 	float RotaS(const FVector2D& P, int32* OutI = nullptr) const;
 	FVector2D RotaNokta(float Sx, FVector2D* OutDir = nullptr) const;

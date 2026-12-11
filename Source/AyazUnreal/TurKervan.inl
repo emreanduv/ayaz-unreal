@@ -382,6 +382,79 @@ void ATurHarita::KurKervan(ACity* InG)
 		}
 	}
 
+	// ---- hız sınırı levhaları ve EDS (Klasik buildTrafficSigns ile aynı yer): rota başında ve sonunda ≈99 m 30 km/sa,
+	// arada 80; EDS kameraları rotanın %33 ve %68'inde, "EDS · Hız kontrolü" tabelası 88 m önce. Hepsi sağda, gelen araca bakar.
+	{
+		TArray<float> Sd; float Sx = 0.f;
+		for (int32 i = 0; i < Dug.Num(); ++i) { if (i) Sx += FVector2D::Distance(Dug[i - 1].P, Dug[i].P); Sd.Add(Sx); }
+		auto EkBul = [&](float Sm) -> int32
+		{
+			Sm = FMath::Clamp(Sm, 0.f, Sx);
+			int32 i = 0; while (i + 2 < Dug.Num() && Sd[i + 1] < Sm) ++i;
+			const FVector2D Q = FMath::Lerp(Dug[i].P, Dug[i + 1].P, FMath::Clamp((Sm - Sd[i]) / FMath::Max(0.01f, Sd[i + 1] - Sd[i]), 0.f, 1.f));
+			int32 Jb = 0; float Db = 1e18f;
+			for (int32 j = 0; j < Ek.Num(); ++j) { const float D = FVector2D::DistSquared(Ek[j], Q); if (D < Db) { Db = D; Jb = j; } }
+			return Jb;
+		};
+		auto Yazi = [&](const FVector& Pm, float YawD, const FString& Str, float Boy, FColor Renk) -> UTextRenderComponent*
+		{
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G);
+			Tx->SetupAttachment(G->Root); Tx->RegisterComponent();
+			Tx->SetWorldLocation(Pm * 100.f); Tx->SetWorldRotation(FRotator(0, YawD, 0));
+			Tx->SetText(FText::FromString(Str)); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
+			Tx->SetWorldSize(Boy); Tx->SetTextRenderColor(Renk);
+			return Tx;
+		};
+		const FLinearColor Celik(0.55f, 0.57f, 0.6f);
+		auto Levha = [&](float Sm, int32 Lim)
+		{
+			const int32 j = EkBul(Sm);
+			const FVector2D F = Sag(Sg[j]) * -1.f, P = Ek[j] + Sg[j] * (HW + 2.4f);
+			if (Arazi(P) <= 0.f) return;
+			const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
+			const float Zp = Z(P); G->ZOfs = Zp;
+			G->Shape(G->Cyl, FVector(P.X, P.Y, 1.2f), FVector(0.08f, 0.08f, 2.4f), FRotator::ZeroRotator, Celik, 0, 0.4f);
+			// yuvarlak levha: kırmızı halka + beyaz zemin + siyah rakam (TS EN 12899)
+			G->Shape(G->Cyl, FVector(P.X - F.X * 0.06f, P.Y - F.Y * 0.06f, 2.8f), FVector(0.9f, 0.9f, 0.04f), FRotator(90.f, Yaw, 0), FLinearColor(0.82f, 0.06f, 0.07f), 0, 0.5f);
+			G->Shape(G->Cyl, FVector(P.X - F.X * 0.085f, P.Y - F.Y * 0.085f, 2.8f), FVector(0.66f, 0.66f, 0.02f), FRotator(90.f, Yaw, 0), FLinearColor(0.95f, 0.95f, 0.93f), 0, 0.5f);
+			G->ZOfs = 0.f;
+			Yazi(FVector(P.X - F.X * 0.1f, P.Y - F.Y * 0.1f, Zp + 2.8f), Yaw + 180.f, FString::FromInt(Lim), 38.f, FColor(15, 15, 15));
+			EngelDaire(P, 0.2f);
+		};
+		Levha(6.6f, 30); Levha(99.f, 80); Levha(Sx - 97.f, 30);
+		KvEdsS.Reset(); KvEdsYazi.Reset();
+		for (float Fr : { 0.33f, 0.68f })
+		{
+			const float Cs = Sx * Fr;
+			KvEdsS.Add(Cs);
+			{   // tabela: mavi zemin, beyaz çerçeve ve yazı (dil seçilince yazı güncellenir)
+				const int32 j = EkBul(Cs - 88.f);
+				const FVector2D F = Sag(Sg[j]) * -1.f, P = Ek[j] + Sg[j] * (HW + 2.4f);
+				const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
+				const float Zp = Z(P); G->ZOfs = Zp;
+				for (int32 s = -1; s <= 1; s += 2) G->Shape(G->Cyl, FVector(P.X + Sg[j].X * s * 1.3f, P.Y + Sg[j].Y * s * 1.3f, 1.3f), FVector(0.09f, 0.09f, 2.6f), FRotator::ZeroRotator, Celik, 0, 0.4f);
+				G->Box(FVector(P.X, P.Y, 2.6f), FVector(0.05f, 3.2f, 1.2f), Yaw, FLinearColor(0.95f, 0.95f, 0.93f), 0, 0.5f);
+				G->Box(FVector(P.X - F.X * 0.02f, P.Y - F.Y * 0.02f, 2.6f), FVector(0.03f, 3.0f, 1.0f), Yaw, FLinearColor(0.12f, 0.36f, 0.61f), 0, 0.5f);
+				G->ZOfs = 0.f;
+				KvEdsYazi.Add(Yazi(FVector(P.X - F.X * 0.05f, P.Y - F.Y * 0.05f, Zp + 2.6f), Yaw + 180.f, TEXT("EDS · Hız kontrolü"), 30.f, FColor::White));
+				EngelDaire(P, 0.3f);
+			}
+			{   // kamera direği: 6 m direk, yola uzanan kol, ucunda kamera kutusu (merceği gelen araca)
+				const int32 j = EkBul(Cs);
+				const FVector2D F = Sag(Sg[j]) * -1.f, P = Ek[j] + Sg[j] * (HW + 2.8f);
+				const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
+				G->ZOfs = Z(P);
+				G->Shape(G->Cyl, FVector(P.X, P.Y, 3.f), FVector(0.24f, 0.24f, 6.f), FRotator::ZeroRotator, Celik, 0, 0.4f);
+				const FVector2D K = P - Sg[j] * 0.7f, Kk = P - Sg[j] * 1.4f;
+				G->Box(FVector(K.X, K.Y, 5.9f), FVector(0.12f, 1.6f, 0.12f), Yaw, Celik, 0, 0.4f);
+				G->Box(FVector(Kk.X, Kk.Y, 5.7f), FVector(0.8f, 0.55f, 0.45f), Yaw, FLinearColor(0.91f, 0.91f, 0.89f), 0, 0.3f);
+				G->Box(FVector(Kk.X - F.X * 0.42f, Kk.Y - F.Y * 0.42f, 5.7f), FVector(0.06f, 0.3f, 0.3f), Yaw, FLinearColor(0.04f, 0.05f, 0.07f), 0, 0.1f);
+				G->ZOfs = 0.f;
+				EngelDaire(P, 0.3f);
+			}
+		}
+	}
+
 	// ---- yerleşim: Bandırma ve köyler (OSM bina dokusu), camiler
 	const int32 NB = (int32)UE_ARRAY_COUNT(GKvBina) / 7;
 	for (int32 b = 0; b < NB; ++b)
