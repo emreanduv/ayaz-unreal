@@ -85,15 +85,17 @@ void ACity::BuildArena()
 	{
 		const FLinearColor Col = C.K == 0 ? TexWood : (C.K == 1 ? FLinearColor(1.f, 0.35f, 0.25f) : FLinearColor(0.35f, 0.55f, 0.9f));
 		bool bGercek = false;
-		if (C.K == 0)
 		{
-			// sandık siperi: Şehir Turu'nun hattından gerçek ahşap sandıklar (Poly Haven, CC0); boy boyunca dizilir
+			// her siper gerçek sandıklardan örülür (Poly Haven, CC0): en x boy x kat ızgarası; konteyner siperleri de sandık yığını olur
 			static const TCHAR* Sandik[] = { TEXT("wooden_crate_01"), TEXT("old_military_crate"), TEXT("wooden_crate_02") };
-			const int32 N = FMath::Max(1, FMath::RoundToInt(C.D / 1.35f));
-			const float Parca = C.D / N;
+			const int32 NX = FMath::Max(1, FMath::RoundToInt(C.W / 1.3f)), NY = FMath::Max(1, FMath::RoundToInt(C.D / 1.3f)), NZ = FMath::Max(1, FMath::RoundToInt(C.H / 1.3f));
+			const float PX = C.W / NX, PY = C.D / NY, PZ = C.H / NZ;
 			bGercek = true;
-			for (int32 k = 0; k < N && bGercek; ++k)
-				bGercek = Gercek(Sandik[(k + (int32)C.X) % 3], P(C.X, C.Y - C.D * 0.5f + Parca * (k + 0.5f), 0.f), FVector(C.W, Parca * 0.98f, C.H), (k % 2) ? 90.f : 0.f, false);
+			for (int32 z = 0; z < NZ && bGercek; ++z)
+				for (int32 x = 0; x < NX && bGercek; ++x)
+					for (int32 y = 0; y < NY && bGercek; ++y)
+						bGercek = Gercek(Sandik[(x + y * 2 + z + (int32)C.X) % 3], P(C.X - C.W * 0.5f + PX * (x + 0.5f), C.Y - C.D * 0.5f + PY * (y + 0.5f), z * PZ),
+							FVector(PX * 0.97f, PY * 0.97f, PZ), ((x + y + z) % 2) ? 90.f : 0.f, false);
 			if (bGercek)
 			{
 				UBoxComponent* K = NewObject<UBoxComponent>(this);
@@ -116,8 +118,9 @@ void ACity::BuildArena()
 	Box(P(20.f, 12.f, 5), FVector(0.6f, 20.f, 10), 0, TexBrick, 3, 0.9f);
 	Box(P(20.f, 0.f, 7.5f), FVector(0.6f, 4.f, 5.f), 0, TexBrick, 3, 0.9f);
 	// office desks (cover for the guards)
-	Box(P(57.5f, -8.f, 0.55f), FVector(1.3f, 2.4f, 1.1f), 0, Wood * 0.5f, 0, 0.6f);
-	Box(P(57.5f, 8.f, 0.55f), FVector(1.3f, 2.4f, 1.1f), 0, Wood * 0.5f, 0, 0.6f);
+	for (int32 s2 = -1; s2 <= 1; s2 += 2)
+		if (!Gercek(TEXT("old_military_crate"), P(57.5f, s2 * 8.f, 0.f), FVector(1.3f, 2.4f, 1.1f), 0.f, true))
+			Box(P(57.5f, s2 * 8.f, 0.55f), FVector(1.3f, 2.4f, 1.1f), 0, Wood * 0.5f, 0, 0.6f);
 	// stacked crates along the walls
 	for (int32 i = 0; i < 12; ++i)
 	{
@@ -156,23 +159,8 @@ void ACity::BuildArena()
 			for (int32 j = -1; j <= 1; j += 2)
 				Gercek(TEXT("hanging_industrial_lamp"), P(8.f + i * 14.f, j * 9.f, 8.2f), FVector(0.9f, 0.9f, 1.8f), 0.f, false);
 	}
-	// pallets, a forklift, oil stains
-	for (int32 i = 0; i < 8; ++i)
-	{
-		const FVector Pp(Rng.FRandRange(3.f, 52.f), Rng.FRandRange(-19.f, 19.f), 0.f);
-		if (FMath::Abs(Pp.X - 20.f) < 2.f || FMath::Abs(Pp.Y) < 3.f) continue;
-		Box(P(Pp.X, Pp.Y, 0.07f), FVector(1.2f, 1.0f, 0.14f), Rng.FRandRange(0.f, 90.f), TexWood * 0.8f, 5, 0.9f);
-	}
-	{
-		const FVector Fk = P(35.f, -19.5f, 0.f);
-		const FLinearColor Yel(0.75f, 0.52f, 0.05f);
-		Box(Fk + FVector(0, 0, 0.75f), FVector(2.4f, 1.2f, 1.1f), 0, Yel, 0, 0.45f, 0.3f);
-		Box(Fk + FVector(-0.3f, 0, 1.9f), FVector(1.2f, 1.1f, 0.08f), 0, Steel, 0, 0.5f, 0.6f);
-		Box(Fk + FVector(1.35f, 0, 1.6f), FVector(0.12f, 1.0f, 3.2f), 0, Steel, 0, 0.5f, 0.6f);
-		Box(Fk + FVector(1.8f, 0, 0.12f), FVector(1.1f, 0.9f, 0.06f), 0, Steel, 0, 0.5f, 0.6f);
-		for (int32 w = -1; w <= 1; w += 2) for (int32 a = -1; a <= 1; a += 2)
-			Shape(Cyl, Fk + FVector(a * 0.8f, w * 0.62f, 0.3f), FVector(0.6f, 0.6f, 0.25f), FRotator(0, 0, 90.f), FLinearColor(0.02f, 0.02f, 0.02f), 0, 0.7f);
-	}
+	// eski kutu forklift ve paletler kaldırıldı (Emre, 11 Ara: "gene kutu kutu"); yerine gerçek el arabası
+	Gercek(TEXT("industrial_storage_cart"), P(35.f, -19.6f, 0.f), FVector(2.0f, 1.0f, 1.2f), 0.f, true);
 	for (int32 i = 0; i < 10; ++i)
 		Box(P(Rng.FRandRange(3.f, 53.f), Rng.FRandRange(-19.f, 19.f), 0.005f), FVector(Rng.FRandRange(0.8f, 2.4f), Rng.FRandRange(0.6f, 1.8f), 0.01f), Rng.FRandRange(0.f, 180.f), FLinearColor(0.01f, 0.01f, 0.012f), 0, 0.05f, 0.f);
 	// sign on the north wall: ANTREPO 1923
