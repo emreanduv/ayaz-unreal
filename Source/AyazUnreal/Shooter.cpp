@@ -415,7 +415,8 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		const float Sc = H > 1.f ? 178.f / H : 1.f;
 		M->SetRelativeScale3D(FVector(Sc));
 		M->SetRelativeLocation(FVector(0, 0, -90.f - (B.Origin.Z - B.BoxExtent.Z) * Sc));
-		M->SetRelativeRotation(FRotator(0, bMX ? -90.f : BaseYawOff, 0));
+		if (bMX) BaseYawOff = -90.f;   // Mixamo örgüsü +Y'ye bakar
+		M->SetRelativeRotation(FRotator(0, BaseYawOff, 0));
 		if (!bMX) {
 		UMaterialInterface* Atlas = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_Atlas.M_Atlas"));
 		ACity* C = GM->City;
@@ -627,7 +628,7 @@ void AAyazGameMode::StartShooter()
 	City->BuildArena();
 	LoadAnims();
 	UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
-	Slow = 1.f; bSlow = false; SlowOn = 1.f; DiveT = 0.f; KillFlash = 0.f;
+	Slow = 1.f; bSlow = false; SlowOn = 1.f; DiveT = 0.f; KillFlash = 0.f; MeshLoc0 = FVector::ZeroVector; bDiveAir = false;
 	for (AAyazFighter* F : Foes) if (F) F->Destroy();
 	Foes.Reset();
 	if (Hero) Hero->Destroy();
@@ -777,9 +778,11 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 	// shootdodge
 	if (bDive && DiveT <= 0.f && Hero->GetCharacterMovement()->IsMovingOnGround())
 	{
-		const FVector D = Mag > 0.1f ? Dir.GetSafeNormal() : Hero->GetActorForwardVector();
-		Hero->LaunchCharacter(D * 1150.f + FVector(0, 0, 330.f), true, true);
-		DiveT = 0.9f;
+		// Max Payne usulü: yön tuşu yoksa geriye atlar (sırtüstü), varsa o yöne; gövde nişana dönük kalır
+		const FVector D = Mag > 0.1f ? Dir.GetSafeNormal() : -Hero->GetActorForwardVector();
+		Hero->LaunchCharacter(D * 1050.f + FVector(0, 0, 300.f), true, true);
+		DiveT = 1.25f; DiveDir = D; bDiveAir = true;
+		MeshLoc0 = Hero->GetMesh()->GetRelativeLocation();
 		if (AAim) Hero->Play(AAim, true);
 	}
 
@@ -899,13 +902,34 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 
 	// hero animation
 	const float Sp = Hero->GetVelocity().Size2D();
-	// shootdodge pose: body horizontal while flying
+	// shootdodge duruşu (Max Payne): gövde kalçanın etrafında, atlayış yönüne doğru yatar; havada yatay süzülür,
+	// yere değince sırtüstü/yan yatar, kısa bir an kalır, sonra yumuşakça doğrulur. Eskiden ayak bileğinden
+	// devriliyordu ("lap diye denize atlar gibi", Emre 12 Ara).
 	{
-		const float Tilt = DiveT > 0.f ? FMath::Clamp(DiveT / 0.15f, 0.f, 1.f) * -78.f : 0.f;
-		const FQuat Base = FRotator(0, Hero->BaseYawOff, 0).Quaternion();
-		Hero->GetMesh()->SetRelativeRotation(FRotator(Tilt, 0, 0).Quaternion() * Base);
+		const float Yaw0 = Hero->BaseYawOff;
+		float Amt = 0.f;   // 0 dik, 1 tam yatay
+		if (DiveT > 0.f)
+		{
+			const float El = 1.25f - DiveT;
+			if (bDiveAir && El > 0.12f && Hero->GetCharacterMovement()->IsMovingOnGround()) bDiveAir = false;
+			if (bDiveAir) Amt = FMath::SmoothStep(0.f, 0.14f, El) * 0.92f;           // havada: hızla yataya
+			else Amt = DiveT > 0.35f ? 1.f : FMath::SmoothStep(0.f, 0.35f, DiveT);   // yerde yatış, sonra doğrulma
+		}
+		else if (MeshLoc0.IsZero()) MeshLoc0 = Hero->GetMesh()->GetRelativeLocation();
+		// devrilme ekseni: yukarı × atlayış yönü (aktörün yerel uzayında) → baş gidiş yönüne düşer
+		// (geriye atlayışta sırtüstü, nişan karşıda; yana atlayışta yan yatar)
+		const FVector LD = Hero->GetActorTransform().InverseTransformVectorNoScale(DiveDir).GetSafeNormal2D();
+		const FVector Ax = FVector::CrossProduct(FVector::UpVector, LD.IsNearlyZero() ? FVector(-1, 0, 0) : LD).GetSafeNormal();
+		const FQuat Lean = FQuat(Ax.IsNearlyZero() ? FVector::RightVector : Ax, FMath::DegreesToRadians(88.f) * Amt);
+		const FQuat Up = FRotator(0, Yaw0, 0).Quaternion();
+		Hero->GetMesh()->SetRelativeRotation(Lean * Up);
+		if (!MeshLoc0.IsZero())
+		{
+			const FVector Kalca(0, 0, 95.f);   // dönme noktası kalça (örgü uzayında ayaktan ~95 cm)
+			Hero->GetMesh()->SetRelativeLocation(MeshLoc0 + Kalca - Lean.RotateVector(Kalca) + FVector(0, 0, -40.f * Amt * (bDiveAir ? 0.f : 1.f)));
+		}
 	}
-	if (DiveT > 0.f && AAim) Hero->Play(AAim, true);
+	if (DiveT > 0.f && AAim) Hero->Play(AAim, true);   // havada ve yerde nişan duruşu (kollar hedefte)
 	else if (ReloadT > 0.f && AReload) {}
 	else if (DiveT <= 0.f || (Hero->GetCharacterMovement()->IsMovingOnGround() && DiveT < 0.5f))
 	{
