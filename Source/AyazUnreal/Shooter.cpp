@@ -19,8 +19,41 @@
 #include "Engine/Texture.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Components/BoxComponent.h"
 
 // ================================================================ arena: Karaköy antreposu
+bool ACity::Gercek(const TCHAR* Ad, FVector TabanM, FVector BoyutM, float Yaw, bool bCarpisma)
+{
+	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/Doga/SM_%s.SM_%s"), Ad, Ad));
+	if (!M) return false;
+	const FBox B = M->GetBoundingBox();
+	const FVector E = B.GetSize();
+	if (E.X < 1.f || E.Y < 1.f || E.Z < 1.f) return false;
+	// orantı korunur: kutuya sığan en büyük tek ölçek
+	const float Sc = FMath::Min3(BoyutM.X * 100.f / E.X, BoyutM.Y * 100.f / E.Y, BoyutM.Z * 100.f / E.Z);
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+	C->SetStaticMesh(M);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetupAttachment(Root);
+	C->RegisterComponent();
+	const FRotator R(0, Yaw, 0);
+	const FVector Mrk = B.GetCenter() * Sc;
+	const FVector Taban = (TabanM + FVector(0, 0, ZOfs)) * 100.f;
+	C->SetWorldScale3D(FVector(Sc));
+	C->SetWorldLocationAndRotation(Taban - R.RotateVector(FVector(Mrk.X, Mrk.Y, B.Min.Z * Sc)), R);
+	if (bCarpisma)
+	{
+		// mermi ve hareket için sade kutu (gerçek modelin çarpışma örgüsüne güvenilmez)
+		UBoxComponent* K = NewObject<UBoxComponent>(this);
+		K->SetupAttachment(Root);
+		K->RegisterComponent();
+		K->SetBoxExtent(BoyutM * 50.f);
+		K->SetCollisionProfileName(TEXT("BlockAll"));
+		K->SetWorldLocationAndRotation(Taban + FVector(0, 0, BoyutM.Z * 50.f), R);
+	}
+	return true;
+}
+
 void ACity::BuildArena()
 {
 	if (bArenaBuilt) return;
@@ -51,8 +84,31 @@ void ACity::BuildArena()
 	for (const FC& C : Covers)
 	{
 		const FLinearColor Col = C.K == 0 ? TexWood : (C.K == 1 ? FLinearColor(1.f, 0.35f, 0.25f) : FLinearColor(0.35f, 0.55f, 0.9f));
-		Box(P(C.X, C.Y, C.H * 0.5f), FVector(C.W, C.D, C.H), 0, Col, C.K == 0 ? 5 : 6, 0.8f);
-		if (C.K == 0) Box(P(C.X, C.Y, C.H + 0.02f), FVector(C.W + 0.04f, C.D + 0.04f, 0.04f), 0, Wood * 0.6f, 0, 0.9f);
+		bool bGercek = false;
+		if (C.K == 0)
+		{
+			// sandık siperi: Şehir Turu'nun hattından gerçek ahşap sandıklar (Poly Haven, CC0); boy boyunca dizilir
+			static const TCHAR* Sandik[] = { TEXT("wooden_crate_01"), TEXT("old_military_crate"), TEXT("wooden_crate_02") };
+			const int32 N = FMath::Max(1, FMath::RoundToInt(C.D / 1.35f));
+			const float Parca = C.D / N;
+			bGercek = true;
+			for (int32 k = 0; k < N && bGercek; ++k)
+				bGercek = Gercek(Sandik[(k + (int32)C.X) % 3], P(C.X, C.Y - C.D * 0.5f + Parca * (k + 0.5f), 0.f), FVector(C.W, Parca * 0.98f, C.H), (k % 2) ? 90.f : 0.f, false);
+			if (bGercek)
+			{
+				UBoxComponent* K = NewObject<UBoxComponent>(this);
+				K->SetupAttachment(Root);
+				K->RegisterComponent();
+				K->SetBoxExtent(FVector(C.W, C.D, C.H) * 50.f);
+				K->SetCollisionProfileName(TEXT("BlockAll"));
+				K->SetWorldLocation((P(C.X, C.Y, C.H * 0.5f) + FVector(0, 0, ZOfs)) * 100.f);
+			}
+		}
+		if (!bGercek)
+		{
+			Box(P(C.X, C.Y, C.H * 0.5f), FVector(C.W, C.D, C.H), 0, Col, C.K == 0 ? 5 : 6, 0.8f);
+			if (C.K == 0) Box(P(C.X, C.Y, C.H + 0.02f), FVector(C.W + 0.04f, C.D + 0.04f, 0.04f), 0, Wood * 0.6f, 0, 0.9f);
+		}
 		CoverSpots.Add(FVector(C.X + C.W * 0.5f + 0.9f, C.Y, 0.f));
 	}
 	// inner brick wall between the loading bay and the main hall (door at y=0)
@@ -68,7 +124,37 @@ void ACity::BuildArena()
 		const float X = 4.f + i * 4.6f;
 		const float Y = (i % 2 == 0) ? -20.5f : 20.5f;
 		const float H = 1.2f * (1 + Rng.RandRange(0, 2));
-		Box(P(X, Y, H * 0.5f), FVector(2.2f, 2.2f, H), Rng.FRandRange(-6.f, 6.f), TexWood * Rng.FRandRange(0.6f, 1.f), 5, 0.85f);
+		const float Yw = Rng.FRandRange(-6.f, 6.f);
+		const int32 Kat = FMath::RoundToInt(H / 1.2f);
+		bool bOk = true;
+		for (int32 k = 0; k < Kat && bOk; ++k)
+			bOk = Gercek(k % 2 ? TEXT("wooden_crate_02") : TEXT("wooden_crate_01"), P(X, Y, k * 1.2f), FVector(2.2f, 2.2f, 1.2f), Yw + k * 7.f, false);
+		if (bOk)
+		{
+			UBoxComponent* K = NewObject<UBoxComponent>(this);
+			K->SetupAttachment(Root); K->RegisterComponent();
+			K->SetBoxExtent(FVector(2.2f, 2.2f, H) * 50.f);
+			K->SetCollisionProfileName(TEXT("BlockAll"));
+			K->SetWorldLocationAndRotation((P(X, Y, H * 0.5f) + FVector(0, 0, ZOfs)) * 100.f, FRotator(0, Yw, 0));
+		}
+		else Box(P(X, Y, H * 0.5f), FVector(2.2f, 2.2f, H), Yw, TexWood * Rng.FRandRange(0.6f, 1.f), 5, 0.85f);
+	}
+	// antrepo eşyası (gerçek modeller): varil, karton koli, el arabası, çöp bidonu — duvar diplerinde, oyun alanını kapatmaz
+	{
+		const struct { const TCHAR* Ad; float X, Y, W, D, H, Yaw; } Esya[] = {
+			{ TEXT("barrel_03"), 2.2f, -19.f, 0.7f, 0.7f, 1.0f, 0.f }, { TEXT("barrel_03"), 3.1f, -18.4f, 0.7f, 0.7f, 1.0f, 40.f },
+			{ TEXT("barrel_03"), 2.4f, 18.6f, 0.7f, 0.7f, 1.0f, 15.f }, { TEXT("barrel_03"), 46.f, 20.6f, 0.7f, 0.7f, 1.0f, 70.f },
+			{ TEXT("cardboard_box_01"), 9.5f, -21.f, 0.7f, 0.6f, 0.5f, 10.f }, { TEXT("cardboard_box_01"), 10.2f, -21.1f, 0.7f, 0.6f, 0.5f, -12.f },
+			{ TEXT("cardboard_box_01"), 27.f, 21.f, 0.7f, 0.6f, 0.5f, 30.f }, { TEXT("cardboard_box_01"), 27.1f, 21.f, 0.6f, 0.5f, 0.45f, 0.f },
+			{ TEXT("industrial_storage_cart"), 40.f, -20.2f, 1.6f, 0.8f, 1.0f, 0.f }, { TEXT("metal_trash_can"), 53.f, -20.6f, 0.6f, 0.6f, 0.9f, 0.f },
+			{ TEXT("metal_trash_can"), 1.4f, 0.f + 6.f, 0.6f, 0.6f, 0.9f, 0.f },
+		};
+		for (const auto& E : Esya)
+			Gercek(E.Ad, P(E.X, E.Y, E.Ad == FString(TEXT("cardboard_box_01")) && E.H < 0.48f ? 0.5f : 0.f), FVector(E.W, E.D, E.H), E.Yaw, false);
+		// tavandan sarkan sanayi lambaları (ışıkların üstünde)
+		for (int32 i = 0; i < 4; ++i)
+			for (int32 j = -1; j <= 1; j += 2)
+				Gercek(TEXT("hanging_industrial_lamp"), P(8.f + i * 14.f, j * 9.f, 8.2f), FVector(0.9f, 0.9f, 1.8f), 0.f, false);
 	}
 	// pallets, a forklift, oil stains
 	for (int32 i = 0; i < 8; ++i)

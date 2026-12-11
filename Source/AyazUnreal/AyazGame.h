@@ -71,6 +71,8 @@ public:
 	void Board(FVector BaseM, float Yaw, const FString& Text);
 	void Light(FVector PosM, FLinearColor C, float Candela, float RadiusM);
 	void BuildArena();
+	// Şehir Turu'nun çizim hattı: Poly Haven gerçek modeli (/Game/Gen/Doga/SM_<ad>) verilen kutuya oturtur; yoksa false
+	bool Gercek(const TCHAR* Ad, FVector TabanM, FVector BoyutM, float Yaw, bool bCarpisma);
 	void Tracer(const FVector& A, const FVector& B);
 	void TickFx(float RealDt);
 	bool bCollide = false;

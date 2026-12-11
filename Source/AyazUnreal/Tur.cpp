@@ -2058,6 +2058,7 @@ void ATurOyun::Bas(int32 Id)
 	case 71: KvSekme = 1; Kaydet(); break;
 	case 60: BolumAc(true); break;
 	case 61: BolumAc(false); break;
+	case 62: Kaydet(); UGameplayStatics::OpenLevel(this, FName(TEXT("/Engine/Maps/Entry")), true, TEXT("game=/Script/AyazUnreal.AyazGameMode")); return;
 	case 21: Saat = (Saat + 1) % 3; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A && A->FarL) A->FarL->SetVisibility(Saat != 0); break;
 	case 31: Menuye(); break;
 	default: break;
@@ -3387,6 +3388,8 @@ void ATurHUD::DrawHUD()
 		}
 		D(O, 20, X, FMath::Max(Yy + 10.f * S, 760.f * S), TW, 80.f * S, O->T(TEXT("BAŞLA"), TEXT("START")), true, 1.2f);
 		if (!O->bKervan) D(O, 60, X, FMath::Max(Yy + 10.f * S, 760.f * S) + 96.f * S, TW * 2.f + 16.f * S, 64.f * S, O->T(TEXT("Yeni bölüm: Kervan Yolu · Bandırma → rüzgâr sahası"), TEXT("New chapter: Caravan Road · Bandırma → wind farm")), false, 0.75f);
+		// Ayaz önizlemesi (Emre, 11 Ara): Şehir Turu'nun çizim hattıyla antrepo çatışması; TestFlight'ta denemek için
+		D(O, 62, X, FMath::Max(Yy + 10.f * S, 760.f * S) + (O->bKervan ? 96.f : 176.f) * S, TW * 2.f + 16.f * S, 64.f * S, O->T(TEXT("Önizleme: Ayaz · antrepo çatışması"), TEXT("Preview: Ayaz · warehouse shootout")), false, 0.75f);
 		if (!O->bKervan)
 		{
 			static const TCHAR* SaatTr[3] = { TEXT("Saat: Öğle"), TEXT("Saat: Gün batımı"), TEXT("Saat: Gece") };
