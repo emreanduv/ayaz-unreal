@@ -13,8 +13,9 @@ Taşınacaklar (Şehir Turu → Ayaz):
 - Işık ve hava: Lumen, hacimli bulut, sis; Ayaz için gece + kar (Şehir Turu'nun gök/sis hattı, gece ayarı).
 - Hat: make_content.py / make_chars.py, mranduv-studio `tetik/ayaz-mac` (ekran görüntüsü) → `tetik/ayaz-ios` (TestFlight).
 Adımlar:
-1. [ ] Ayaz modu: AAyazGameMode'u ACity yerine ATurHarita üstünde açmak (Karaköy başlangıç noktası, gece, kar). Ekran görüntüsünde gerçek sokakta Ayaz.
-2. [ ] Ayaz ve düşmanlar Quaternius iskeletli insanlarla (Kaptan Mecit 3 hareket dersi: adım hızı = yürüme hızı).
+1. [~] (11-12 Ara) Önizleme Şehir Turu menüsünde ("Önizleme: Ayaz"); antrepo gerçek Poly Haven sandık/varil/koli/lamba ile, kutu kalmadı. Kalan: AAyazGameMode'u ACity yerine ATurHarita üstünde açmak (Karaköy başlangıç noktası, gece, kar). Ekran görüntüsünde gerçek sokakta Ayaz.
+2. [x] (12 Ara) Ayaz ve düşmanlar Mixamo gerçekçi insanları: Leonard (Ayaz), James, Remy + 11 hareket; ham dosyalar mranduv-studio assets/mixamo (Adobe şartı, açık depoya girmez), iş akışı kopyalar. Emre: "çizimler Max Payne 1'den daha gerçekçi". Eski not: Quaternius iskeletli insanlarla (Kaptan Mecit 3 hareket dersi: adım hızı = yürüme hızı).
+2b. [ ] Elde gerçek tabanca (SM_Pistol, kutu parçalar yerine), namlu alevi, kovan; Leonard'a uzun palto katmanı.
 3. [ ] Prolog bölümü (senaryo kitabı: Karaköy Tünel, Selim'in ölümü), çizgi roman panelleri, ağır çekim + shootdodge dokunmatikte.
 4. [ ] Ayrı uygulama olarak paketleme (Ayaz adı, kendi paket kimliği; "Tek isim" kuralı), dil sorusu, serbest mod ilk sekme, Bir Mr. Anduv! yapımıdır., mola + ses koruyucu.
 Konu kelimeleri oyunda yazı olarak geçmez; marka ve tabelalar yalnız Mr. Anduv! seti.
