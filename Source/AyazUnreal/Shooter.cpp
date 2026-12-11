@@ -487,11 +487,52 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		P->SetRelativeScale3D(S);
 		return P;
 	};
-	PistolParts.Add(Part(FVector(6, 0, 3), FVector(0.2f, 0.035f, 0.06f)));
-	PistolParts.Add(Part(FVector(0, 0, -3), FVector(0.05f, 0.03f, 0.1f)));
-	ShotgunParts.Add(Part(FVector(25, 0, 4), FVector(0.7f, 0.035f, 0.045f)));
-	ShotgunParts.Add(Part(FVector(-8, 0, 1), FVector(0.3f, 0.05f, 0.09f)));
-	ShotgunParts.Add(Part(FVector(12, 0, 0), FVector(0.22f, 0.05f, 0.05f)));
+	// gerçek silah modeli (Quaternius CC0): en uzun ekseni namluya çevrilir, boyu gerçek ölçüye getirilir
+	auto Gercek = [this, Metal](const TCHAR* Yol, float Boy, FVector Kayma) -> UStaticMeshComponent*
+	{
+		UStaticMesh* SM = LoadObject<UStaticMesh>(nullptr, Yol);
+		if (!SM) return nullptr;
+		const FBox B = SM->GetBoundingBox();
+		const FVector E = B.GetExtent();
+		FRotator R = FRotator::ZeroRotator;
+		float L = E.X;
+		if (E.Y > L) { L = E.Y; R = FRotator(0, -90.f, 0); }
+		if (E.Z > L) { L = E.Z; R = FRotator(90.f, 0, 0); }
+		const float Sc = L > 0.1f ? Boy / (2.f * L) : 1.f;
+		UStaticMeshComponent* P = NewObject<UStaticMeshComponent>(this);
+		P->SetStaticMesh(SM);
+		for (int32 k = 0; k < FMath::Max(1, SM->GetStaticMaterials().Num()); ++k) P->SetMaterial(k, Metal);
+		P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		P->SetCastShadow(true);
+		P->RegisterComponent();
+		P->AttachToComponent(GunRoot, FAttachmentTransformRules::KeepRelativeTransform);
+		P->SetRelativeScale3D(FVector(Sc));
+		P->SetRelativeRotation(R);
+		P->SetRelativeLocation(Kayma - R.RotateVector(B.GetCenter() * Sc));
+		return P;
+	};
+	if (bMX)
+	{
+		// Mixamo sağ el kemiği: Y parmaklara doğru, Z avuç dışı; namlu işaret parmağı yönünde
+		GunRoot->SetRelativeRotation(FRotator(0.f, 90.f, -90.f));
+		GunRoot->SetRelativeLocation(FVector(-2.f, 9.f, 3.f));
+	}
+	UStaticMeshComponent* GP = Gercek(TEXT("/Game/Gen/Chars/SM_Pistol.SM_Pistol"), 20.f, FVector(6, 0, 2));
+	UStaticMeshComponent* GS = Gercek(TEXT("/Game/Gen/Chars/SM_Shotgun.SM_Shotgun"), 95.f, FVector(22, 0, 2));
+	if (GP) PistolParts.Add(GP);
+	else
+	{
+		PistolParts.Add(Part(FVector(6, 0, 3), FVector(0.2f, 0.035f, 0.06f)));
+		PistolParts.Add(Part(FVector(0, 0, -3), FVector(0.05f, 0.03f, 0.1f)));
+	}
+	if (GS) ShotgunParts.Add(GS);
+	else
+	{
+		ShotgunParts.Add(Part(FVector(25, 0, 4), FVector(0.7f, 0.035f, 0.045f)));
+		ShotgunParts.Add(Part(FVector(-8, 0, 1), FVector(0.3f, 0.05f, 0.09f)));
+		ShotgunParts.Add(Part(FVector(12, 0, 0), FVector(0.22f, 0.05f, 0.05f)));
+	}
+	UE_LOG(LogTemp, Log, TEXT("AYAZ silah: tabanca=%s pompali=%s el=%s"), GP ? TEXT("gercek") : TEXT("kutu"), GS ? TEXT("gercek") : TEXT("kutu"), *Hand.ToString());
 	SetShotgun(false);
 	Flash = NewObject<UPointLightComponent>(this);
 	Flash->SetMobility(EComponentMobility::Movable);
@@ -547,6 +588,9 @@ FVector AAyazFighter::Chest() const
 
 FVector AAyazFighter::Muzzle() const
 {
+	// gerçek namlu ucu: el kemiğine bağlı silahın ileri ekseninde ~16 cm
+	if (GunRoot && GunRoot->GetAttachParent() != GetRootComponent())
+		return GunRoot->GetComponentLocation() + GunRoot->GetForwardVector() * 18.f + GunRoot->GetUpVector() * 3.f;
 	return GetActorLocation() + GetActorForwardVector() * 60.f + GetActorRightVector() * 15.f + FVector(0, 0, 45.f);
 }
 

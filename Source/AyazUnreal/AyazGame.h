@@ -245,6 +245,7 @@ public:
 	UAnimSequence *AIdle = nullptr, *AAim = nullptr, *AShoot = nullptr, *AJog = nullptr, *ASprint = nullptr, *ACrouch = nullptr, *ADeath = nullptr, *ADive = nullptr, *AHit = nullptr, *AWalk = nullptr;
 	float Slow = 1.f, SlowOn = 0.f, DiveT = 0.f, CamYaw = 0.f, KillFlash = 0.f;
 	FVector DiveDir = FVector::ForwardVector;   // shootdodge: atlayış yönü (dünya)
+	bool bAutoDive = false;   // CI ekran görüntüsü: atlayışı kendiliğinden tetikler
 	bool bDiveAir = false;                       // havada mı (yere değince yatış başlar)
 	FVector MeshLoc0 = FVector::ZeroVector;     // kahraman örgüsünün dik duruştaki yeri
 	bool bSlow = false;
