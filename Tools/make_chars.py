@@ -422,6 +422,54 @@ try:
 except Exception as e:
     unreal.log_error('AYAZ doga failed: %s' % e)
 
+# ---------------------------------------------------------------- Ayaz: Mixamo karakterleri ve hareketleri (Adobe Mixamo, oyunlarda ücretsiz kullanım)
+MX = ROOT + '/Mixamo'
+try:
+    mxd = os.path.join(ART, 'Mixamo')
+    if os.path.isdir(mxd):
+        def mximp(dosya, ad, iskelet=None, mesh=True):
+            ui = unreal.FbxImportUI()
+            ui.set_editor_property('import_mesh', mesh)
+            ui.set_editor_property('import_as_skeletal', True)
+            ui.set_editor_property('mesh_type_to_import', unreal.FBXImportType.FBXIT_SKELETAL_MESH if mesh else unreal.FBXImportType.FBXIT_ANIMATION)
+            ui.set_editor_property('import_animations', not mesh)
+            ui.set_editor_property('import_materials', mesh)
+            ui.set_editor_property('import_textures', mesh)
+            ui.set_editor_property('create_physics_asset', False)
+            if iskelet:
+                ui.set_editor_property('skeleton', iskelet)
+            t = unreal.AssetImportTask()
+            t.set_editor_property('filename', os.path.join(mxd, dosya))
+            t.set_editor_property('destination_path', MX)
+            t.set_editor_property('destination_name', ad)
+            t.set_editor_property('automated', True)
+            t.set_editor_property('save', True)
+            t.set_editor_property('replace_existing', True)
+            t.set_editor_property('options', ui)
+            at.import_asset_tasks([t])
+            out = list(t.get_editor_property('imported_object_paths') or [])
+            unreal.log('AYAZ mixamo %s -> %s' % (dosya, out[:4]))
+            return out
+        mximp('SK_MX_Leonard.fbx', 'SK_MX_Leonard')
+        mxsk = None
+        for p2 in eal.list_assets(MX, recursive=False):
+            a2 = eal.load_asset(p2)
+            if isinstance(a2, unreal.Skeleton):
+                mxsk = a2
+        unreal.log('AYAZ mixamo iskelet %s' % (mxsk.get_path_name() if mxsk else None))
+        if mxsk:
+            for f in sorted(os.listdir(mxd)):
+                ad = os.path.splitext(f)[0]
+                if not f.lower().endswith('.fbx') or ad == 'SK_MX_Leonard':
+                    continue
+                try:
+                    mximp(f, ad, mxsk, mesh=ad.startswith('SK_'))
+                except Exception as e:
+                    unreal.log_error('AYAZ mixamo %s: %s' % (f, e))
+        unreal.log('AYAZ mixamo varliklar: %s' % [x.split('/')[-1] for x in eal.list_assets(MX, recursive=False)][:60])
+except Exception as e:
+    unreal.log_error('AYAZ mixamo failed: %s' % e)
+
 try:
     unreal.SystemLibrary.quit_editor()
 except Exception:

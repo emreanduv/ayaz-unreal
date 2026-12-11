@@ -227,6 +227,7 @@ public:
 	float TeaMsgT = 0.f;
 	UPROPERTY() TArray<AAyazFighter*> Foes;
 	UPROPERTY() TArray<UAnimSequence*> AllAnims;
+	bool bMixamo = false;   // Ayaz: Mixamo karakter + hareket seti yüklendiyse (Tools/Art/Mixamo)
 	UPROPERTY() USynthWave* GunW;
 	UPROPERTY() UAudioComponent* GunA;
 	UPROPERTY() USynthWave* FxW;

@@ -396,6 +396,16 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 	USkeletalMesh* SK = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Hero.SK_Hero"));
 	USkeletalMesh* UAL = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_UAL.SK_UAL"));
 	if (!SK || (GM->AIdle && SK->GetSkeleton() != GM->AIdle->GetSkeleton())) SK = UAL;
+	// Ayaz: Mixamo'dan gerçekçi insanlar (kahraman Leonard; düşmanlar James / Remy)
+	USkeletalMesh* MX = nullptr;
+	if (GM->bMixamo)
+	{
+		static int32 Sira = 0;
+		const TCHAR* Ad = bInPlayer ? TEXT("SK_MX_Leonard") : ((Sira++ % 2) ? TEXT("SK_MX_Remy") : TEXT("SK_MX_James"));
+		MX = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/Mixamo/%s.%s"), Ad, Ad));
+		if (MX) SK = MX;
+	}
+	const bool bMX = MX != nullptr;
 	USkeletalMeshComponent* M = GetMesh();
 	if (SK)
 	{
@@ -405,7 +415,8 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		const float Sc = H > 1.f ? 178.f / H : 1.f;
 		M->SetRelativeScale3D(FVector(Sc));
 		M->SetRelativeLocation(FVector(0, 0, -90.f - (B.Origin.Z - B.BoxExtent.Z) * Sc));
-		M->SetRelativeRotation(FRotator(0, BaseYawOff, 0));
+		M->SetRelativeRotation(FRotator(0, bMX ? -90.f : BaseYawOff, 0));
+		if (!bMX) {
 		UMaterialInterface* Atlas = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_Atlas.M_Atlas"));
 		ACity* C = GM->City;
 		auto TexMat = [this, Atlas, C](const TCHAR* Tex, FLinearColor Tint, float Rough) -> UMaterialInterface*
@@ -445,6 +456,7 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		AddPart((bPlayer || bBoss) ? TEXT("SK_HairParted") : TEXT("SK_HairBuzzed"), HairM);
 		AddPart(TEXT("SK_Brows"), HairM);
 		if (bPlayer || bBoss) AddPart(TEXT("SK_Beard"), HairM);
+		}   // !bMX: Mixamo karakterleri kendi dokularıyla gelir
 		UE_LOG(LogTemp, Log, TEXT("AYAZ fighter mesh=%s h=%.1f slots=%d"), *SK->GetName(), H, M->GetNumMaterials());
 	}
 	M->SetAnimationMode(EAnimationMode::AnimationSingleNode);
@@ -562,10 +574,20 @@ void AAyazGameMode::LoadAnims()
 	if (AllAnims.Num() > 0) return;
 	IAssetRegistry& AR = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
 	TArray<FAssetData> Assets;
-	AR.GetAssetsByPath(FName(TEXT("/Game/Gen/Chars")), Assets, true);
+	// önce Mixamo seti (gerçekçi insanlar + hareketler); yoksa Quaternius UAL seti
+	AR.GetAssetsByPath(FName(TEXT("/Game/Gen/Mixamo")), Assets, true);
 	for (const FAssetData& D : Assets)
 		if (D.AssetClassPath == UAnimSequence::StaticClass()->GetClassPathName())
 			if (UAnimSequence* S = Cast<UAnimSequence>(D.GetAsset())) AllAnims.Add(S);
+	bMixamo = AllAnims.Num() >= 4 && LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Mixamo/SK_MX_Leonard.SK_MX_Leonard")) != nullptr;
+	if (!bMixamo)
+	{
+		AllAnims.Reset(); Assets.Reset();
+		AR.GetAssetsByPath(FName(TEXT("/Game/Gen/Chars")), Assets, true);
+		for (const FAssetData& D : Assets)
+			if (D.AssetClassPath == UAnimSequence::StaticClass()->GetClassPathName())
+				if (UAnimSequence* S = Cast<UAnimSequence>(D.GetAsset())) AllAnims.Add(S);
+	}
 	AIdle = FindAnim({ TEXT("Pistol_Idle_Loop"), TEXT("Idle_Loop"), TEXT("Idle") });
 	AAim = FindAnim({ TEXT("Pistol_Aim_Neutral"), TEXT("Pistol_Idle_Loop"), TEXT("Idle_Loop") });
 	AShoot = FindAnim({ TEXT("Pistol_Shoot") });
@@ -577,6 +599,9 @@ void AAyazGameMode::LoadAnims()
 	ADive = FindAnim({ TEXT("Dive"), TEXT("Roll"), TEXT("Jump_Start"), TEXT("Jump") });
 	AHit = FindAnim({ TEXT("Hit_Chest"), TEXT("Hit") });
 	AReload = FindAnim({ TEXT("Pistol_Reload") });
+	if (!ASprint) ASprint = AJog;
+	if (!AWalk) AWalk = AJog;
+	if (!AAim) AAim = AIdle;
 	FString Names;
 	for (UAnimSequence* S : AllAnims) Names += S->GetName() + TEXT(" ");
 	UE_LOG(LogTemp, Log, TEXT("AYAZ anims %d: %s"), AllAnims.Num(), *Names.Left(1500));
