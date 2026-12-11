@@ -161,6 +161,8 @@ public:
 	AAyazFighter();
 	void Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, FLinearColor Accent, float InHP);
 	void Play(UAnimSequence* A, bool bLoop, float Rate = 1.f);
+	void SilahHizala();
+	bool bElHizala = false;
 	FVector Muzzle() const;
 	FVector Chest() const;
 	void Fire();

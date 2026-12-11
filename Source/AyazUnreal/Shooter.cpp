@@ -531,12 +531,7 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		P->AddWorldOffset(Hedef - P->Bounds.Origin);
 		return P;
 	};
-	if (bMX)
-	{
-		// Mixamo sağ el kemiği: Y parmaklara doğru, Z avuç dışı; namlu işaret parmağı yönünde
-		GunRoot->SetRelativeRotation(FRotator(0.f, 90.f, -90.f));
-		GunRoot->SetRelativeLocation(FVector(-2.f, 9.f, 3.f));
-	}
+	bElHizala = bMX && M->GetBoneIndex(TEXT("RightHandIndex1")) != INDEX_NONE && M->GetBoneIndex(TEXT("RightHandPinky1")) != INDEX_NONE;
 	UStaticMeshComponent* GP = Gercek(TEXT("/Game/Gen/Chars/SM_Pistol.SM_Pistol"), 20.f, FVector(6, 0, 2));
 	UStaticMeshComponent* GS = Gercek(TEXT("/Game/Gen/Chars/SM_Shotgun.SM_Shotgun"), 95.f, FVector(22, 0, 2));
 	if (GP) PistolParts.Add(GP);
@@ -592,6 +587,23 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		Cam->AttachToComponent(Arm, FAttachmentTransformRules::KeepRelativeTransform, USpringArmComponent::SocketName);
 		Cam->SetFieldOfView(78.f);
 	}
+}
+
+// Mixamo eli: silah her karede avucun gerçek eksenine oturur (bilek → işaret parmağı kökü namlu yönü,
+// serçe → işaret yönü silahın üstü). Sabit kemik açısıyla silah koldan geriye, yüze bakıyordu (12 Ara).
+void AAyazFighter::SilahHizala()
+{
+	if (!bElHizala || !GunRoot) return;
+	USkeletalMeshComponent* M = GetMesh();
+	const FVector El = M->GetSocketLocation(TEXT("RightHand"));
+	const FVector Is = M->GetSocketLocation(TEXT("RightHandIndex1"));
+	const FVector Se = M->GetSocketLocation(TEXT("RightHandPinky1"));
+	const FVector Fw = (Is - El).GetSafeNormal();
+	FVector Up = (Is - Se);
+	Up = (Up - Fw * FVector::DotProduct(Up, Fw)).GetSafeNormal();
+	if (Fw.IsNearlyZero() || Up.IsNearlyZero()) return;
+	const FVector Avuc = FVector::CrossProduct(Fw, Up).GetSafeNormal();   // avuç içine doğru
+	GunRoot->SetWorldLocationAndRotation(El + (Is - El) * 0.55f + Avuc * 2.f, FRotationMatrix::MakeFromXZ(Fw, Up).Rotator());
 }
 
 void AAyazFighter::SetShotgun(bool bOn)
@@ -828,6 +840,8 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 	auto Clear = [W, &Q](const FVector& A, const FVector& B) { return !W->LineTraceTestByChannel(A, B, ECC_Visibility, Q); };
 
 	APlayerController* PC = W->GetFirstPlayerController();
+	Hero->SilahHizala();
+	for (AAyazFighter* F : Foes) if (F) F->SilahHizala();
 	for (AAyazFighter* F : Foes) if (F) { F->FlashT -= RDt; if (F->Flash) F->Flash->SetIntensity(F->FlashT > 0.f ? 1500.f : 0.f); }
 	Hero->FlashT -= RDt;
 	if (Hero->Flash) Hero->Flash->SetIntensity(Hero->FlashT > 0.f ? 450.f : 0.f);
@@ -993,9 +1007,11 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 			// (gövde hedefe döndüğü için yatış hep sırta/yana düşer; her inişte gerçek kalkış)
 			if (!bDiveAir && DiveT <= 0.35f && AGetUp && GetUpT <= 0.f)
 			{
-				const float Hz = 1.7f;
+				// hareketin başındaki uzun yatışı atla (yatışı zaten biz yaptık), hızlı kalk: ~1,7 sn
+				const float Hz = 2.8f, Bas = 0.32f;
 				Hero->Play(AGetUp, false, Hz);
-				GetUpT = AGetUp->GetPlayLength() / Hz;
+				Hero->GetMesh()->SetPosition(AGetUp->GetPlayLength() * Bas, false);
+				GetUpT = AGetUp->GetPlayLength() * (1.f - Bas) / Hz;
 				DiveT = 0.f; Amt = 0.f;
 				UE_LOG(LogTemp, Log, TEXT("AYAZ kalkis %.2f sn"), GetUpT);
 			}
