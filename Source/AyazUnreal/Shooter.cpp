@@ -990,13 +990,14 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 			if (bDiveAir) Amt = FMath::SmoothStep(0.f, 0.14f, El) * 0.92f;           // havada: hızla yataya
 			else Amt = DiveT > 0.35f ? 1.f : FMath::SmoothStep(0.f, 0.35f, DiveT);   // yerde yatış, sonra doğrulma
 			// sırtüstü düştüyse (geriye atlayış) gerçek kalkış hareketi: yatış hareketin kendisine devredilir
-			const bool bSirt = FVector::DotProduct(DiveDir, Hero->GetActorForwardVector()) < -0.4f;
-			if (!bDiveAir && DiveT <= 0.35f && bSirt && AGetUp && GetUpT <= 0.f)
+			// (gövde hedefe döndüğü için yatış hep sırta/yana düşer; her inişte gerçek kalkış)
+			if (!bDiveAir && DiveT <= 0.35f && AGetUp && GetUpT <= 0.f)
 			{
 				const float Hz = 1.7f;
 				Hero->Play(AGetUp, false, Hz);
 				GetUpT = AGetUp->GetPlayLength() / Hz;
 				DiveT = 0.f; Amt = 0.f;
+				UE_LOG(LogTemp, Log, TEXT("AYAZ kalkis %.2f sn"), GetUpT);
 			}
 		}
 		else if (MeshLoc0.IsZero()) MeshLoc0 = Hero->GetMesh()->GetRelativeLocation();
