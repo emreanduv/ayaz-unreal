@@ -641,6 +641,7 @@ void AAyazGameMode::LoadAnims()
 	ASprint = FindAnim({ TEXT("Sprint_Loop"), TEXT("Sprint") });
 	ACrouch = FindAnim({ TEXT("Crouch_Idle_Loop"), TEXT("Crouch") });
 	ADeath = FindAnim({ TEXT("Death01"), TEXT("Death") });
+	AGetUp = bMixamo ? FindAnim({ TEXT("GetUp_Back") }) : nullptr;
 	ADive = FindAnim({ TEXT("Dive"), TEXT("Roll"), TEXT("Jump_Start"), TEXT("Jump") });
 	AHit = FindAnim({ TEXT("Hit_Chest"), TEXT("Hit") });
 	AReload = FindAnim({ TEXT("Pistol_Reload") });
@@ -672,7 +673,7 @@ void AAyazGameMode::StartShooter()
 	City->BuildArena();
 	LoadAnims();
 	UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
-	Slow = 1.f; bSlow = false; SlowOn = 1.f; DiveT = 0.f; KillFlash = 0.f; MeshLoc0 = FVector::ZeroVector; bDiveAir = false;
+	Slow = 1.f; bSlow = false; SlowOn = 1.f; DiveT = 0.f; GetUpT = 0.f; KillFlash = 0.f; MeshLoc0 = FVector::ZeroVector; bDiveAir = false;
 	for (AAyazFighter* F : Foes) if (F) F->Destroy();
 	Foes.Reset();
 	if (Hero) Hero->Destroy();
@@ -811,7 +812,8 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 	const FVector Rt = FRotator(0, CamYaw + 90.f, 0).Vector();
 	const FVector Dir = Fw * Move.X + Rt * Move.Y;
 	const float Mag = FMath::Min(Dir.Size(), 1.f);
-	if (Mag > 0.1f && DiveT <= 0.f) Hero->AddMovementInput(Dir.GetSafeNormal(), Mag);
+	GetUpT -= RDt;
+	if (Mag > 0.1f && DiveT <= 0.f && GetUpT <= 0.f) Hero->AddMovementInput(Dir.GetSafeNormal(), Mag);
 	if (Mag > 0.1f && FMath::IsNearlyZero(LookX))
 	{
 		const float D = FMath::FindDeltaAngleDegrees(CamYaw, Dir.Rotation().Yaw);
@@ -820,7 +822,7 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 	if (PC) PC->SetControlRotation(FRotator(-12.f, CamYaw, 0.f));
 
 	// shootdodge
-	if (bDive && DiveT <= 0.f && Hero->GetCharacterMovement()->IsMovingOnGround())
+	if (bDive && DiveT <= 0.f && GetUpT <= 0.f && Hero->GetCharacterMovement()->IsMovingOnGround())
 	{
 		// Max Payne usulü: yön tuşu yoksa geriye atlar (sırtüstü), varsa o yöne; gövde nişana dönük kalır
 		const FVector D = Mag > 0.1f ? Dir.GetSafeNormal() : -Hero->GetActorForwardVector();
@@ -958,6 +960,15 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 			if (bDiveAir && El > 0.12f && Hero->GetCharacterMovement()->IsMovingOnGround()) bDiveAir = false;
 			if (bDiveAir) Amt = FMath::SmoothStep(0.f, 0.14f, El) * 0.92f;           // havada: hızla yataya
 			else Amt = DiveT > 0.35f ? 1.f : FMath::SmoothStep(0.f, 0.35f, DiveT);   // yerde yatış, sonra doğrulma
+			// sırtüstü düştüyse (geriye atlayış) gerçek kalkış hareketi: yatış hareketin kendisine devredilir
+			const bool bSirt = FVector::DotProduct(DiveDir, Hero->GetActorForwardVector()) < -0.4f;
+			if (!bDiveAir && DiveT <= 0.35f && bSirt && AGetUp && GetUpT <= 0.f)
+			{
+				const float Hz = 1.7f;
+				Hero->Play(AGetUp, false, Hz);
+				GetUpT = AGetUp->GetPlayLength() / Hz;
+				DiveT = 0.f; Amt = 0.f;
+			}
 		}
 		else if (MeshLoc0.IsZero()) MeshLoc0 = Hero->GetMesh()->GetRelativeLocation();
 		// devrilme ekseni: yukarı × atlayış yönü (aktörün yerel uzayında) → baş gidiş yönüne düşer
@@ -973,7 +984,8 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 			Hero->GetMesh()->SetRelativeLocation(MeshLoc0 + Kalca - Lean.RotateVector(Kalca) + FVector(0, 0, -40.f * Amt * (bDiveAir ? 0.f : 1.f)));
 		}
 	}
-	if (DiveT > 0.f && AAim) Hero->Play(AAim, true);   // havada ve yerde nişan duruşu (kollar hedefte)
+	if (GetUpT > 0.f) {}   // kalkış hareketi bitene kadar başka hareket yok
+	else if (DiveT > 0.f && AAim) Hero->Play(AAim, true);   // havada ve yerde nişan duruşu (kollar hedefte)
 	else if (ReloadT > 0.f && AReload) {}
 	else if (DiveT <= 0.f || (Hero->GetCharacterMovement()->IsMovingOnGround() && DiveT < 0.5f))
 	{

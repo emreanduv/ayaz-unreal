@@ -235,6 +235,8 @@ public:
 	UPROPERTY() USynthWave* MusicW;
 	UPROPERTY() UAudioComponent* MusicA;
 	UAnimSequence* AReload = nullptr;
+	UAnimSequence* AGetUp = nullptr;   // Mixamo "Getting Up From Back": sırtüstü atlayıştan kalkış
+	float GetUpT = 0.f;
 	int32 Ammo = 12;
 	int32 Shells = 0;      // > 0 while carrying the shotgun
 	UPROPERTY() UStaticMeshComponent* ShotgunPickup;

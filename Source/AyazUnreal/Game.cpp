@@ -851,8 +851,8 @@ void AAyazGameMode::Tick(float Dt)
 	if (bAuto)
 	{
 		AutoT += Dt;
-		const float Marks[] = { 1.5f, 2.0f, 3.5f, 4.0f, 10.f, 16.f, 22.f, 28.f, 28.35f, 36.f };
-		if (AutoStep < 10 && AutoT >= Marks[AutoStep])
+		const float Marks[] = { 1.5f, 2.0f, 3.5f, 4.0f, 10.f, 16.f, 22.f, 28.f, 28.35f, 28.9f, 29.6f, 30.6f, 36.f };
+		if (AutoStep < 13 && AutoT >= Marks[AutoStep])
 		{
 			switch (AutoStep)
 			{
@@ -865,7 +865,10 @@ void AAyazGameMode::Tick(float Dt)
 			case 6: Shot(TEXT("05_sahil")); if (Mode == 2) CamYaw = -30.f; break;
 			case 7: Shot(TEXT("06_sahil2")); if (Mode == 2) bAutoDive = true; break;
 			case 8: Shot(TEXT("07_son")); break;
-			case 9: FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
+			case 9: Shot(TEXT("08_atlayis_yer")); break;
+			case 10: Shot(TEXT("09_kalkis")); break;
+			case 11: Shot(TEXT("10_ayakta")); break;
+			case 12: FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++AutoStep;
 		}
