@@ -861,15 +861,15 @@ void AAyazGameMode::Tick(float Dt)
 			case 2: Shot(TEXT("02_menu")); break;
 			case 3: StartRun(); break;
 			case 4: Shot(TEXT("03_kopru")); break;
-			case 5: Shot(TEXT("04_kopru_sonu")); break;
-			case 6: Shot(TEXT("05_sahil")); break;
+			case 5: Shot(TEXT("04_kopru_sonu")); if (Mode == 2) CamYaw = 30.f; break;
+			case 6: Shot(TEXT("05_sahil")); if (Mode == 2) CamYaw = -30.f; break;
 			case 7: Shot(TEXT("06_sahil2")); break;
 			case 8: Shot(TEXT("07_son")); break;
 			case 9: FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++AutoStep;
 		}
-		if (Phase == EAyazPhase::Play) { AutoPilot(Thr, Steer); Heat = FMath::Min(Heat, 0.5f); }
+		if (Phase == EAyazPhase::Play && Mode != 2) { AutoPilot(Thr, Steer); Heat = FMath::Min(Heat, 0.5f); }   // antrepoda (çatışma) otomatik sürüş yok: kahraman girişte durur, kamera salonu görür
 	}
 
 	if (Phase == EAyazPhase::Play && Mode == 2)
