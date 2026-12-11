@@ -411,10 +411,26 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 	{
 		M->SetSkeletalMeshAsset(SK);
 		const FBoxSphereBounds B = SK->GetBounds();
-		const float H = B.BoxExtent.Z * 2.f;
+		float H = B.BoxExtent.Z * 2.f;
+		float Alt = B.Origin.Z - B.BoxExtent.Z;   // ayak tabanı
+		if (bMX)
+		{
+			// Mixamo sınır kutusu bazı modellerde şişkin (Remy 378 cm görünüyordu): boyu kemikten ölç (HeadTop_End)
+			const FReferenceSkeleton& RS = SK->GetRefSkeleton();
+			const TArray<FTransform>& Pz = RS.GetRefBonePose();
+			for (int32 i = 0; i < RS.GetNum(); ++i)
+				if (RS.GetBoneName(i).ToString().Contains(TEXT("HeadTop_End")))
+				{
+					FTransform T = Pz[i];
+					for (int32 p = RS.GetParentIndex(i); p != INDEX_NONE; p = RS.GetParentIndex(p)) T = T * Pz[p];
+					if (T.GetLocation().Z > 20.f) { H = T.GetLocation().Z; Alt = 0.f; }   // Mixamo: ayak tabanı orijinde
+					break;
+				}
+		}
 		const float Sc = H > 1.f ? 178.f / H : 1.f;
 		M->SetRelativeScale3D(FVector(Sc));
-		M->SetRelativeLocation(FVector(0, 0, -90.f - (B.Origin.Z - B.BoxExtent.Z) * Sc));
+		M->SetRelativeLocation(FVector(0, 0, -90.f - Alt * Sc));
+		UE_LOG(LogTemp, Log, TEXT("AYAZ boy %s: %.1f cm (olcek %.3f)"), *SK->GetName(), H, Sc);
 		if (bMX) BaseYawOff = -90.f;   // Mixamo örgüsü +Y'ye bakar
 		M->SetRelativeRotation(FRotator(0, BaseYawOff, 0));
 		if (!bMX) {
@@ -509,6 +525,10 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 		P->SetRelativeScale3D(FVector(Sc));
 		P->SetRelativeRotation(R);
 		P->SetRelativeLocation(Kayma - R.RotateVector(B.GetCenter() * Sc));
+		// modelin dönme noktası nerede olursa olsun: dünya sınır kutusunun merkezini avuca oturt
+		P->UpdateBounds();
+		const FVector Hedef = GunRoot->GetComponentTransform().TransformPosition(Kayma);
+		P->AddWorldOffset(Hedef - P->Bounds.Origin);
 		return P;
 	};
 	if (bMX)
@@ -537,8 +557,17 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 	Flash = NewObject<UPointLightComponent>(this);
 	Flash->SetMobility(EComponentMobility::Movable);
 	Flash->RegisterComponent();
-	Flash->AttachToComponent(GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
-	Flash->SetRelativeLocation(FVector(60, 15, 45));
+	// namlu ışığı silahın ucunda (el kemiğine bağlı); kutu silahta eski yer
+	if (GunRoot->GetAttachParent() != GetRootComponent())
+	{
+		Flash->AttachToComponent(GunRoot, FAttachmentTransformRules::KeepRelativeTransform);
+		Flash->SetRelativeLocation(FVector(26, 0, 4));
+	}
+	else
+	{
+		Flash->AttachToComponent(GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+		Flash->SetRelativeLocation(FVector(60, 15, 45));
+	}
 	Flash->SetIntensityUnits(ELightUnits::Candelas);
 	Flash->SetIntensity(0.f);
 	Flash->SetAttenuationRadius(900.f);
@@ -597,7 +626,7 @@ FVector AAyazFighter::Muzzle() const
 void AAyazFighter::Fire()
 {
 	FlashT = 0.05f;
-	if (Flash) Flash->SetIntensity(5000.f);
+	if (Flash) Flash->SetIntensity(bPlayer ? 450.f : 1500.f);   // 5000 kahramanı bembeyaz yakıyordu (12 Ara görüntüsü)
 }
 
 // ================================================================ game mode: Antrepo
