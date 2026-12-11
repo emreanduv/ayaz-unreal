@@ -867,7 +867,7 @@ void AAyazGameMode::Tick(float Dt)
 			case 8: Shot(TEXT("07_son")); break;
 			case 9: Shot(TEXT("08_atlayis_yer")); break;
 			case 10: Shot(TEXT("09_kalkis")); break;
-			case 11: Shot(TEXT("10_ayakta")); break;
+			case 11: Shot(TEXT("10_ayakta")); SilahTani(); break;
 			case 12: FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++AutoStep;

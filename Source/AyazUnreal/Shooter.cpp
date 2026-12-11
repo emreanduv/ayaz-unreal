@@ -1157,3 +1157,19 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 		}
 	}
 }
+
+// CI teşhisi: silah gerçekten avuçta mı?
+void AAyazGameMode::SilahTani()
+{
+	if (!Hero || !Hero->GunRoot) return;
+	USkeletalMeshComponent* M = Hero->GetMesh();
+	const FName S = Hero->GunRoot->GetAttachSocketName();
+	const FVector A = Hero->GetActorLocation();
+	UE_LOG(LogTemp, Log, TEXT("AYAZ tani soket=%s el=%s gunroot=%s olcek=%s parent=%s"), *S.ToString(),
+		*(M->GetSocketLocation(S) - A).ToString(), *(Hero->GunRoot->GetComponentLocation() - A).ToString(),
+		*Hero->GunRoot->GetComponentScale().ToString(), Hero->GunRoot->GetAttachParent() ? *Hero->GunRoot->GetAttachParent()->GetName() : TEXT("-"));
+	for (UStaticMeshComponent* C : Hero->PistolParts) if (C)
+		UE_LOG(LogTemp, Log, TEXT("AYAZ tani tabanca=%s boy=%s vis=%d"), *(C->Bounds.Origin - A).ToString(), *(C->Bounds.BoxExtent * 2).ToString(), C->IsVisible() ? 1 : 0);
+	for (const TCHAR* B : { TEXT("RightForeArm"), TEXT("RightArm"), TEXT("Head"), TEXT("LeftHand") })
+		UE_LOG(LogTemp, Log, TEXT("AYAZ tani %s=%s"), B, *(M->GetSocketLocation(FName(B)) - A).ToString());
+}
