@@ -553,6 +553,17 @@ void AAyazFighter::Setup(AAyazGameMode* GM, bool bInPlayer, FLinearColor Suit, F
 	Flash->SetMobility(EComponentMobility::Movable);
 	Flash->RegisterComponent();
 	// namlu ışığı silahın ucunda (el kemiğine bağlı); kutu silahta eski yer
+	Alev = NewObject<UStaticMeshComponent>(this);
+	Alev->SetStaticMesh(GM->City->Cone);
+	Alev->SetMaterial(0, GM->City->Mat(FLinearColor(1.f, 0.62f, 0.25f), 1, 0.5f, 40.f));
+	Alev->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Alev->SetCastShadow(false);
+	Alev->RegisterComponent();
+	Alev->AttachToComponent(GunRoot, FAttachmentTransformRules::KeepRelativeTransform);
+	Alev->SetRelativeLocation(FVector(bMX ? 25.f : 22.f, 0, 3.f));
+	Alev->SetRelativeRotation(FRotator(90.f, 0, 0));   // koninin sivri ucu namluda, ağzı ileri açılır
+	Alev->SetRelativeScale3D(FVector(0.05f, 0.05f, 0.09f));
+	Alev->SetVisibility(false);
 	if (GunRoot->GetAttachParent() != GetRootComponent())
 	{
 		Flash->AttachToComponent(GunRoot, FAttachmentTransformRules::KeepRelativeTransform);
@@ -842,7 +853,8 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 	APlayerController* PC = W->GetFirstPlayerController();
 	Hero->SilahHizala();
 	for (AAyazFighter* F : Foes) if (F) F->SilahHizala();
-	for (AAyazFighter* F : Foes) if (F) { F->FlashT -= RDt; if (F->Flash) F->Flash->SetIntensity(F->FlashT > 0.f ? 1500.f : 0.f); }
+	for (AAyazFighter* F : Foes) if (F) { F->FlashT -= RDt; if (F->Flash) F->Flash->SetIntensity(F->FlashT > 0.f ? 1500.f : 0.f); if (F->Alev) F->Alev->SetVisibility(F->FlashT > 0.f); }
+	if (Hero->Alev) Hero->Alev->SetVisibility(Hero->FlashT > 0.f);
 	Hero->FlashT -= RDt;
 	if (Hero->Flash) Hero->Flash->SetIntensity(Hero->FlashT > 0.f ? 450.f : 0.f);
 
@@ -955,7 +967,7 @@ void AAyazGameMode::UpdateShooter(float Dt, FVector2D Move, bool bDive, bool bSl
 		if (GunW) GunW->Hit = 1.f;
 		if (FxW) FxW->Hit2 = 0.6f;
 		Hero->FireCd = 0.2f;
-		City->Casing(Hero->Muzzle() - Hero->GetActorForwardVector() * 30.f, Hero->GetActorRightVector() * 220.f + FVector(0, 0, 260.f));
+		City->Casing(Hero->Muzzle() - Hero->GunRoot->GetForwardVector() * 14.f, Hero->GetActorRightVector() * 220.f + FVector(0, 0, 260.f));   // kovan silahın sürgüsünden
 		const float P = (bSlow || DiveT > 0.f) ? 0.93f : 0.68f;
 		if (Rn.FRand() < P)
 		{

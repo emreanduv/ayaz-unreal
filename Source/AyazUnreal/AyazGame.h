@@ -171,6 +171,7 @@ public:
 	UPROPERTY() UCameraComponent* Cam;
 	UPROPERTY() USceneComponent* GunRoot;
 	UPROPERTY() UPointLightComponent* Flash;
+	UPROPERTY() UStaticMeshComponent* Alev = nullptr;   // namlu alevi (ateş anında 0,05 sn)
 	UPROPERTY() UAnimSequence* Cur;
 
 	bool bPlayer = false, bDead = false, bActive = false;
