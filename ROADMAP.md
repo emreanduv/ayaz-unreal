@@ -2,8 +2,22 @@
 
 Midtown Madness 2 ruhunda, gerçek İstanbul'da açık şehir sürüşü. Kod: Source/AyazUnreal/Tur.cpp / Tur.h. Bir Mr. Anduv! yapımıdır.
 Otomatik görev pusulası: her çalışma **tek bir maddeyi** bitirir, işaretler, günlüğe bir satır yazar.
-Akış: kod → `store/TETIK-MAC` (Mac'te derleme + otomatik ekran görüntüleri, `ci` dalı `shots/`) → görüntüleri kontrol et → `store/TETIK-IOS` (TestFlight, iç grup otomatik).
+Akış: kod → özel `emreanduv/mranduv-studio` deposunda `tetik/ayaz-mac` (Mac'te derleme + otomatik ekran görüntüleri, o depoda `ci-ayaz-mac` dalı `shots/`) → görüntüleri kontrol et → `tetik/ayaz-ios` (TestFlight, iç grup otomatik). Bu depo herkese açık olduğu için kendi makinelerimizde çalışan işler burada değil, mranduv-studio'da durur.
 Gerçek veri: `Tools/Data/*.json.gz` (OSM/ODbL, GitHub sunucusunda `Tools/osm_cek.py` ile çekilir; bu ortamdan Overpass'a erişilmez).
+
+## AYAZ, ŞEHİR TURU'NUN ÇİZİMİYLE (Emre, 11 Ara: "şehir turundaki çizimleri, çizim tekniğini ve mantığını Ayaz'da da kullanalım")
+Ayaz'ın Unreal kodu (Shooter.cpp: AAyazFighter, ağır çekim, shootdodge; Game.cpp: AAyazGameMode) bu projede duruyor ama eski, kutudan kurulan ACity'de yaşıyor. Hedef: Ayaz'ı Şehir Turu'nun gerçek İstanbul'una taşımak.
+Taşınacaklar (Şehir Turu → Ayaz):
+- Şehir: ATurHarita (OSM/ODbL gerçek sokaklar, binalar, Galata Kulesi, Karaköy, T1 tramvayı, Arnavut kaldırımı). Ayaz'ın Karaköy/Tünel sahnesi gerçek sokakta geçer.
+- Hazır gerçek modeller: Poly Haven donatı/doğa (CC0), Sketchfab markasız araçlar (CC-BY, jenerikte isim), Quaternius iskeletli insanlar (SK_UAL + A_Armature_* hareketleri).
+- Işık ve hava: Lumen, hacimli bulut, sis; Ayaz için gece + kar (Şehir Turu'nun gök/sis hattı, gece ayarı).
+- Hat: make_content.py / make_chars.py, mranduv-studio `tetik/ayaz-mac` (ekran görüntüsü) → `tetik/ayaz-ios` (TestFlight).
+Adımlar:
+1. [ ] Ayaz modu: AAyazGameMode'u ACity yerine ATurHarita üstünde açmak (Karaköy başlangıç noktası, gece, kar). Ekran görüntüsünde gerçek sokakta Ayaz.
+2. [ ] Ayaz ve düşmanlar Quaternius iskeletli insanlarla (Kaptan Mecit 3 hareket dersi: adım hızı = yürüme hızı).
+3. [ ] Prolog bölümü (senaryo kitabı: Karaköy Tünel, Selim'in ölümü), çizgi roman panelleri, ağır çekim + shootdodge dokunmatikte.
+4. [ ] Ayrı uygulama olarak paketleme (Ayaz adı, kendi paket kimliği; "Tek isim" kuralı), dil sorusu, serbest mod ilk sekme, Bir Mr. Anduv! yapımıdır., mola + ses koruyucu.
+Konu kelimeleri oyunda yazı olarak geçmez; marka ve tabelalar yalnız Mr. Anduv! seti.
 
 ## KARAR (Emre, 7 Ara): İstanbul Turu rafta, Kervan Yolu Klasik + Modern
 - İstanbul Turu / Midtown Madness rafa kalktı (kod burada durur, otomatik görev durduruldu). Bir gün canlandırılabilir.
@@ -93,7 +107,7 @@ Bu dosya otomatik çalışan haftalık görevin pusulasıdır: her çalışma **
 - Ana ekranda "Bir Mr. Anduv! yapımıdır.", açılışta dil sorusu, ilk sekme serbest mod; 1923 imzası korunur.
 - Oyun içi reklam/tabela yalnızca Mr. Anduv! markası ve oyunları.
 - Konu kelimeleri ("yerli ve milli" vb.) oyunda yazı olarak geçmez.
-- Her çalışma: Mac'te otomatik ekran görüntüsüyle doğrula (store/TETIK-MAC) → sonra TestFlight (store/TETIK-IOS).
+- Her çalışma: Mac'te otomatik ekran görüntüsüyle doğrula (mranduv-studio `tetik/ayaz-mac`) → sonra TestFlight (mranduv-studio `tetik/ayaz-ios`).
 
 ## Durum
 - [x] Bölüm 1 — **Köprü**: Galata Köprüsü → Kabataş kar gecesi kovalamacası (serbest sürüş + kovalamaca)
