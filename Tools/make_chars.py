@@ -466,6 +466,12 @@ try:
                     mximp(f, ad, mxsk, mesh=ad.startswith('SK_'))
                 except Exception as e:
                     unreal.log_error('AYAZ mixamo %s: %s' % (f, e))
+        # iskelet, malzeme ve dokular içe aktarmanın döndürdüğü listede yok; kaydedilmezse pakete girmez (pişirmede "Skeleton == nullptr")
+        try:
+            unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+        except Exception as e:
+            unreal.log_warning('AYAZ mixamo kirli kayit: %s' % e)
+        eal.save_directory(MX, only_if_is_dirty=False, recursive=True)
         unreal.log('AYAZ mixamo varliklar: %s' % [x.split('/')[-1] for x in eal.list_assets(MX, recursive=False)][:60])
 except Exception as e:
     unreal.log_error('AYAZ mixamo failed: %s' % e)
