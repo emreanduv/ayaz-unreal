@@ -2258,7 +2258,8 @@ void ATurOyun::KervanTir(float Dt)
 	const float Hz = FMath::Clamp((Hedf - EskortS) * 0.8f, 0.f, 14.f);
 	EskortS += Hz * Dt;
 	FVector2D Ed; const FVector2D Ep = RotaNokta(EskortS, &Ed) + Sag(Ed) * 2.3f;
-	EskortA->SetActorLocationAndRotation(H->W(Ep), H->Duz(Ep, FMath::RadiansToDegrees(FMath::Atan2(Ed.Y, Ed.X))));
+	KvEskortP = Ep; KvEskortYaw = FMath::RadiansToDegrees(FMath::Atan2(Ed.Y, Ed.X));
+	EskortA->SetActorLocationAndRotation(H->W(Ep), H->Duz(Ep, KvEskortYaw));
 	if (EskortLamba) EskortLamba->SetVisibility(FMath::FloorToInt(GetWorld()->GetTimeSeconds() * 3.f) % 2 == 0);
 	if (FVector2D::Distance(Ben.P, Ep) < 5.f) { Ben.V *= 0.5f; Sarsinti = FMath::Max(Sarsinti, 0.4f); }
 	// ---- telsiz: yolun gerçek durumuna bağlı (önde viraj, yokuş/iniş, karşı araç, hız, şantiye, teslim)
@@ -2664,13 +2665,60 @@ void ATurOyun::SonrakiYol(FTurSurucu& S)
 
 void ATurOyun::Trafik(float Dt)
 {
+	// trafiğin içinden geçmeyeceği gövdeler: oyuncunun aracı, kanat dorsesi (şahmerdandan arka bojiye ≈58 m, dorse açısıyla)
+	// ve eskort. Eskiden yalnız çekici bakılıyordu; dorse ve eskort trafiğe görünmüyordu (Emre 7 Ara: "arabalar içimizden geçiyor").
+	TArray<FKvEngel, TInlineAllocator<72>> Govdeler;
+	auto GovdeEkle = [&](const FVector2D& Mrk, float YawD, float Boy, float En)
+	{
+		const float YR = FMath::DegreesToRadians(YawD);
+		const FVector2D F(FMath::Cos(YR), FMath::Sin(YR));
+		const float Uz = FMath::Max(0.f, Boy * 0.5f - En * 0.5f);
+		const int32 Nn = FMath::Max(1, FMath::RoundToInt(Uz / 1.4f) + 1);
+		for (int32 q = 0; q < Nn; ++q) Govdeler.Add(FKvEngel{ Mrk + F * (Nn == 1 ? 0.f : -Uz + 2.f * Uz * q / (Nn - 1)), En * 0.5f });
+	};
+	if (Ben.A && !Ben.A->IsHidden())
+	{
+		GovdeEkle(Ben.P, Ben.Yaw, Ben.A->Boy, Ben.A->Genis);
+		if (Dorse && !Dorse->IsHidden())
+		{
+			const float YR = FMath::DegreesToRadians(Ben.Yaw);
+			const FVector2D Kp = Ben.P - FVector2D(FMath::Cos(YR), FMath::Sin(YR)) * 1.5f;   // KervanTir ile aynı şahmerdan
+			const FVector2D Fd(FMath::Cos(DorseTh), FMath::Sin(DorseTh));
+			for (float d = 0.f; d <= 58.5f; d += 1.4f) Govdeler.Add(FKvEngel{ Kp - Fd * d, 1.3f });
+		}
+	}
+	if (EskortA && !EskortA->IsHidden()) GovdeEkle(KvEskortP, KvEskortYaw, EskortA->Boy, EskortA->Genis);
 	for (FTurSurucu& S : Trafikler)
 	{
+		// Klasik trafficStep birebir: karşıdan gelen araç dorseli tırı 170 m'de görünce sağa çekilir (şerit + 1,9 m) ve yavaşlar;
+		// ağır yükte (kanat, HEAVY) 130 m'den yakında durmadan 2,5 / 2,8 m/s ile geçer, öbür durumda hızının %45'i; tır 25 m
+		// geride kalınca bırakır. Yana kayma ileri hızla sınırlı (en çok hızın %30'u, 2,5 m/s; 1,2 m/s² yumuşak). Yalnız
+		// dorseli tırda; otomobil ve sirensiz acil araçta karşı araç kendi şeridinde devam eder (Emre 8 Ara, 11 Ara).
+		const bool bTirYol = bKervan && Arac == 2 && Faz == ETurFaz::Oyun && Dorse && !Dorse->IsHidden() && Ben.A;
+		float YvHedef = -1.f;
+		{
+			const FVector2D Dk = H->Yol[S.Yol].Dir * (float)S.Yon;
+			const float YR = FMath::DegreesToRadians(Ben.Yaw);
+			const FVector2D Ft(FMath::Cos(YR), FMath::Sin(YR));
+			const float Ahead = FVector2D::DotProduct(S.P - Ben.P, Ft);
+			const bool bKarsi = FVector2D::DotProduct(Dk, Ft) < -0.5f;
+			if (!bTirYol) S.bYolVer = false;
+			else if (bKarsi && Ahead > 0.f && Ahead < 170.f) S.bYolVer = true;
+			else if (Ahead < -25.f || !bKarsi) S.bYolVer = false;
+			const float OffT = S.bYolVer ? 1.9f : 0.f;
+			const float Lm = FMath::Min(2.5f, 0.3f * FMath::Max(0.f, S.Hiz));
+			const float Hd = FMath::Clamp((OffT - S.YolVer) * 0.8f, -Lm, Lm);
+			S.YolVerV += FMath::Clamp(Hd - S.YolVerV, -1.2f * Dt, 1.2f * Dt);
+			S.YolVerV = FMath::Clamp(S.YolVerV, -Lm, Lm);
+			S.YolVer += S.YolVerV * Dt;
+			if (S.bYolVer)
+				YvHedef = (Ahead > 0.f && Ahead < 130.f) ? FMath::Min(S.Hedef, FMath::Abs(S.YolVer - OffT) > 0.35f ? 2.5f : 2.8f) : S.Hedef * 0.45f;
+		}
 		const FTurYol& Y = H->Yol[S.Yol];
 		if (S.Sersem > 0.f) { S.Sersem -= Dt; S.Hiz = FMath::FInterpTo(S.Hiz, 0.f, Dt, 5.f); }
 		else
 		{
-			float Hedef = S.Hedef;
+			float Hedef = YvHedef >= 0.f ? YvHedef : S.Hedef;
 			const FVector2D D = Y.Dir * (float)S.Yon;
 			for (const FTurSurucu& O : Trafikler)
 			{
@@ -2679,21 +2727,13 @@ void ATurOyun::Trafik(float Dt)
 				const float On = FVector2D::DotProduct(R, D), Yn = FMath::Abs(FVector2D::DotProduct(R, Sag(D)));
 				if (On > 0.f && On < 14.f && Yn < 2.2f) Hedef = FMath::Min(Hedef, (On - 6.f) * 1.2f);
 			}
-			if (Ben.A && !Ben.A->IsHidden())
+			// oyuncunun aracı (park hâlinde, sonuç ekranında ya da yamuk duruşta da), Kervan'da dorsesi ve eskortu:
+			// gövdelerin boyu boyunca noktalara bak, şeride taşan bir kısım varsa arkasında dur; trafik araçtan geçmez (Emre 7 Ara)
+			for (const FKvEngel& E : Govdeler)
 			{
-				// oyuncunun aracı (park hâlinde, sonuç ekranında ya da yamuk duruşta da): gövdenin boyu boyunca
-				// noktalara bak, şeride taşan bir kısım varsa arkasında dur; trafik araçtan geçmez (Emre 7 Ara)
-				const float YR = FMath::DegreesToRadians(Ben.Yaw);
-				const FVector2D F(FMath::Cos(YR), FMath::Sin(YR));
-				const float Uz = FMath::Max(0.f, Ben.A->Boy * 0.5f - Ben.A->Genis * 0.5f);
-				const float Pay = (Ben.A->Genis + S.A->Genis) * 0.5f + 0.4f;
-				const int32 Nn = FMath::Max(1, FMath::RoundToInt(Uz / 1.4f) + 1);
-				for (int32 q = 0; q < Nn; ++q)
-				{
-					const FVector2D R = Ben.P + F * (Nn == 1 ? 0.f : -Uz + 2.f * Uz * q / (Nn - 1)) - S.P;
-					const float On = FVector2D::DotProduct(R, D), Yn = FMath::Abs(FVector2D::DotProduct(R, Sag(D)));
-					if (On > 0.f && On < 13.f + S.A->Boy * 0.5f && Yn < Pay) Hedef = FMath::Min(Hedef, (On - S.A->Boy * 0.5f - 3.5f) * 1.0f);
-				}
+				const FVector2D R = E.P - S.P;
+				const float On = FVector2D::DotProduct(R, D), Yn = FMath::Abs(FVector2D::DotProduct(R, Sag(D)));
+				if (On > 0.f && On < 13.f + S.A->Boy * 0.5f && Yn < E.R + S.A->Genis * 0.5f + 0.4f) Hedef = FMath::Min(Hedef, (On - S.A->Boy * 0.5f - 3.5f) * 1.0f);
 			}
 			// trafik ışığı: kırmızı/sarıda kavşağın önündeki çizgide dur
 			{
@@ -2717,13 +2757,17 @@ void ATurOyun::Trafik(float Dt)
 			}
 		const FTurYol& Y2 = H->Yol[S.Yol];
 		const FVector2D D2 = Y2.Dir * (float)S.Yon;
-		const FVector2D Hd = H->Dug[Y2.A].P + Y2.Dir * S.T + Sag(D2) * S.Serit;
+		const FVector2D Hd = H->Dug[Y2.A].P + Y2.Dir * S.T + Sag(D2) * (S.Serit + S.YolVer);
 		S.V = D2 * S.Hiz;
 		S.P = FMath::Lerp(S.P, Hd, FMath::Min(1.f, Dt * 6.f));
 		const float HY = FMath::RadiansToDegrees(FMath::Atan2(D2.Y, D2.X));
 		S.Yaw = S.Yaw + FMath::FindDeltaAngleDegrees(S.Yaw, HY) * FMath::Min(1.f, Dt * 5.f);
 		S.A->SetActorLocationAndRotation(H->W(S.P), H->Duz(S.P, S.Yaw));
-		if (Faz == ETurFaz::Oyun) { Carpis(Ben, S, true); KvEnYakin = FMath::Min(KvEnYakin, FVector2D::Distance(Ben.P, S.P)); }
+		if (Faz == ETurFaz::Oyun)
+		{
+			Carpis(Ben, S, true); KvEnYakin = FMath::Min(KvEnYakin, FVector2D::Distance(Ben.P, S.P));
+			if (Dorse && !Dorse->IsHidden()) for (const FKvEngel& E : Govdeler) KvDorseYakin = FMath::Min(KvDorseYakin, FVector2D::Distance(E.P, S.P) - E.R - S.A->Genis * 0.5f);
+		}
 	}
 }
 
@@ -2984,7 +3028,7 @@ void ATurOyun::Tick(float Dt)
 			case 8: Foto(TEXT("k05_koy")); break;
 			case 9: Git(Nd - 40); break;
 			case 10: Foto(TEXT("k06_turbinler")); break;
-			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f)"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis);
+			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin);
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); KameraK = 1; break;
 			case 12: Git(Nd - 12); break;
 			case 13: Foto(TEXT("k07_saha")); KameraK = 0; break;

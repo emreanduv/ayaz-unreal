@@ -15,6 +15,7 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 - [ ] Arabalar içimizden geçiyor.
   - Menüde araç İstanbul'un park noktasında, yolun ortasındaydı; banket düzeltmesi yapıldı.
   - Sürüşte de içimizden geçiyorlar: `KERVAN carpisma` günlük satırına bak (en yakın mesafe < en ise ölçü ya da Carpis hatası).
+  - [~] 12 Ara: sebep bulundu: trafik yalnız çekiciye bakıyordu; 58 m'lik kanat dorsesi ve eskort trafiğe görünmüyordu, araçlar dorsenin içinden geçiyordu. Artık trafik çekici + dorse (şahmerdandan arka bojiye, dorse açısıyla) + eskort gövdesinin arkasında duruyor. Klasik `trafficStep` gibi karşıdan gelen araç dorseli tırı 170 m'de görünce şeridinden 1,9 m sağa çekiliyor, 130 m'den yakında durmadan 2,5–2,8 m/s ile geçiyor, tır 25 m geride kalınca bırakıyor (yalnız tırda; ekip/servis aracında yol vermiyor). `KERVAN carpisma` satırına gövdeye en kısa boşluk eklendi. Derlenmedi: bu çalışmada da mranduv-studio erişimi yoktu. Klasik'ten henüz gelmeyenler: virajda kanat için 6,6 m çekilme (`vir`), yol veren aracın dörtlüsü, dorseye sürtünme cezası (`t_sweep`), tır karşı şeride taşınca korna.
   - [x] Sonuç ekranında da trafik araçtan geçiyor: trafik artık her aşamada (menü, sürüş, sonuç) oyuncu aracının gövdesine bakıp arkasında duruyor (8 Ara), Mac'te doğrulandı (1.0.29).
 - [~] Gökyüzü gündüz vakti üstte simsiyah: ufukta beyaz bant, üstü kara. Gök/atmosfer ayarı bozuk, iPhone'da belirgin.
   - 10 Ara: telefonda gök atmosferi çizilmiyor, ufku yalnız yükseklik sisi boyuyor. Kervan'da telefonda 4 km yükseğe 250 km'lik ışıklı gök örtüsü (`GokTavanRenk`: öğle mavi, gün batımı soluk, gece lacivert; gölge düşürmez); ufuk geçişini sis yapar. Mac'te `-GokTavan` ile denenebilir. Derlenmedi: bu çalışmada mranduv-studio erişimi yoktu; Mac + iPhone'da bakılacak.
@@ -83,7 +84,7 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 - [ ] bolu (Ankara–İstanbul otoyolu)
 
 ## 6. Yol ve kurallar
-- [x] Refakat aracı. [ ] Polis (marmara) ya da jandarma, Klasik'teki kuralla.
+- [x] Refakat aracı. [~] Karşı trafiğin dorseli tıra yol vermesi (sağa çekilip yavaş geçer; viraj ayrımı ve dörtlü eksik). [ ] Polis (marmara) ya da jandarma, Klasik'teki kuralla.
 - [~] Hız sınırları ve EDS (Klasik `baseLimit`, `trafficRules`): ekip ve servis aracında var (levha, uyarı, EDS kamerası, Kariyer'de ceza); kanat tırında sınır hâlâ sabit 50 (Klasik'te ağır yükte 30/50).
 - [x] Telsiz: Emre'nin sesi, 24 anons. [~] tetiklerin hepsi.
 - [ ] Rüzgâr bekletmesi (windHold).

@@ -142,6 +142,8 @@ public:
 	float Boy = 4.4f, Genis = 1.8f;
 };
 
+struct FKvEngel { FVector2D P; float R; };   // trafiğin geçmeyeceği gövde noktası (yarıçap = yarı en)
+
 // sürücü durumu: oyuncu, yarışçı, polis, trafik
 struct FTurSurucu
 {
@@ -150,6 +152,7 @@ struct FTurSurucu
 	float Yaw = 0.f, Hiz = 0.f, Sersem = 0.f, Egim = 0.f;
 	// trafik: yol üzerinde
 	int32 Yol = 0; float T = 0.f; int32 Yon = 1; float Serit = 3.f; float Hedef = 12.f;
+	bool bYolVer = false; float YolVer = 0.f, YolVerV = 0.f;   // Kervan: dorseli tıra yol verme (sağa çekilme payı ve hızı)
 	// yarış/kovalama: rota
 	TArray<FVector2D> Rota; int32 Ri = 0; int32 Kn = 0; float Ilerleme = 0.f; bool bBitti = false; float Sure = 0.f;
 	int32 Durum = 0;   // polis: 0 devriye, 1 kovalama
@@ -243,6 +246,7 @@ public:
 	UPROPERTY() ATurArac* Dorse = nullptr;
 	UPROPERTY() ATurArac* EskortA = nullptr;
 	UPROPERTY() UStaticMeshComponent* EskortLamba = nullptr;
+	FVector2D KvEskortP = FVector2D::ZeroVector; float KvEskortYaw = 0.f;   // eskortun düzlem konumu (trafik ondan geçmesin)
 	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, AltyaziT = 0.f;
 	int32 KanatHasar = 0; bool bTelSantiye = false, bTelTeslim = false;
 	TMap<FString, float> TelBekle;
@@ -264,7 +268,7 @@ public:
 	TSet<int32> KvBitti;          // tamamlanan sefer numaraları
 	int64 KvPara = 0; float KvKm = 0.f;
 	int32 KvOtoOn = 0;
-	float KvEnYakin = 1e9f;   // CI: oyuncu ile trafik arasındaki en kısa mesafe (iç içe geçme denetimi)
+	float KvEnYakin = 1e9f, KvDorseYakin = 1e9f;   // CI: oyuncu ile trafik arasındaki en kısa mesafe (iç içe geçme denetimi)
 	int32 KvSiradaki() const;
 	bool KvOynanir(int32 N) const;
 
