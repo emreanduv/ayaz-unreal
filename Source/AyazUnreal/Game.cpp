@@ -146,6 +146,28 @@ void USynthWave::Gen(USoundWaveProcedural* W, int32 Samples)
 			Lp += (Nz - Lp) * 0.3f;
 			V = ((float)FMath::Sin(Ph * 2.0 * PI) * 0.6f + Lp * 0.5f) * G;
 		}
+		else if (Mode == 9)     // Kervan kornası (Klasik blip: üçgen dalga 420 Hz 0,25 sn, 280 ms sonra 330 Hz 0,3 sn, üstel sönüm)
+		{
+			if (Hit > 0.5f) { Hit = 0.f; Hit2 = 1e-4f; Ph = Ph2 = 0.0; }
+			if (Hit2 > 0.f)
+			{
+				const float E = Hit2; Hit2 += (float)(1.0 / SR);
+				float S = 0.f;
+				if (E < 0.30f)
+				{
+					Ph += 420.0 / SR; if (Ph > 1.0) Ph -= 1.0;
+					S += (float)(4.0 * FMath::Abs(Ph - 0.5) - 1.0) * FMath::Exp(-4.38f * E / 0.30f) * FMath::Min(1.f, E * 200.f);
+				}
+				if (E >= 0.28f && E < 0.63f)
+				{
+					const float E2 = E - 0.28f;
+					Ph2 += 330.0 / SR; if (Ph2 > 1.0) Ph2 -= 1.0;
+					S += (float)(4.0 * FMath::Abs(Ph2 - 0.5) - 1.0) * FMath::Exp(-4.38f * E2 / 0.35f) * FMath::Min(1.f, E2 * 200.f);
+				}
+				if (E > 0.65f) Hit2 = 0.f;
+				V = S * 0.35f * G;
+			}
+		}
 		else                    // winter wind
 		{
 			const float Cut = 0.006f + 0.012f * (0.5f + 0.5f * FMath::Sin((float)Tm * 0.37f) * FMath::Sin((float)Tm * 0.11f + 1.f));

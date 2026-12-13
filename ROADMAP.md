@@ -76,6 +76,7 @@ Bir sorun evrenin başka bir ürününde çözüldüyse sıfırdan çözülmez, 
 Emre'nin isteği: ana gövde eksiksiz; otomasyon yalnız rötuş ve yeni özellik yapar, ana gövdeyi bozmaz. Her turda Mac FPS kaydı (`ci/4_run.log` içinde "TUR performans") 1.0.18'deki 38 FPS'in altına düşmemeli; düşerse önce performans düzeltilir.
 
 ## Günlük
+- 2026-12-13 — 1.0.32 adayı (derlenmedi, TestFlight yok: mranduv-studio erişimi yine yoktu): Kervan test notu (arabalar içimizden geçiyor) kalanları Klasik'ten: virajda kanata 6,6 m yol verme, yol veren aracın dörtlüsü, tır karşı şeride taşınca karşı araç durur + korna + uyarı, ekip/serviste sağ şerit uyarısı.
 - 2026-12-12 — 1.0.32 adayı (derlenmedi, TestFlight yok: mranduv-studio erişimi yine yoktu): Kervan test notu (arabalar içimizden geçiyor): trafik artık kanat dorsesini ve eskortu da görüyor, arkasında duruyor; karşı araç Klasik'teki gibi tıra yol veriyor (170 m'de 1,9 m sağa çekilir, yavaş geçer).
 - 2026-12-11 — 1.0.32 adayı (derlenmedi, TestFlight yok: mranduv-studio erişimi yine yoktu): Kervan test notu (ekip hızı): ekip/servis fiziği Klasik'teki gibi (130/112 km/sa, fren 9 m/s²), Klasik hız sınırları (30/80) levha + uyarıyla, yolda hız levhaları ve iki EDS kamerası, ekipte yolcu konforu ve sonuç satırı.
 - 2026-12-10 — 1.0.32 adayı (derlenmedi, TestFlight yok: çalışmada mranduv-studio erişimi yoktu): Kervan test notu (gökyüzü): iPhone'da üstü kara gök için telefona özel ışıklı gök örtüsü (öğle/gün batımı/gece renkleri, gölgesiz), Mac'te `-GokTavan` ile denenir.

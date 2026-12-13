@@ -139,7 +139,12 @@ public:
 	UPROPERTY() USceneComponent* Boji = nullptr;   // kanat dorsesinin döner arka bojisi
 	USceneComponent* ParKok = nullptr;
 	int32 Model = 0;
-	float Boy = 4.4f, Genis = 1.8f;
+	float Boy = 4.4f, Genis = 1.8f, Yuk = 1.5f;
+	// Kervan trafiği: dörtlü (Klasik araclar.js vehAnim: yol veren araç yavaşken amber yanıp söner)
+	UPROPERTY() TArray<UStaticMeshComponent*> Dortlu;
+	bool bDortluAcik = false;
+	void DortluKur(ACity* G);
+	void DortluYak(bool bOn);
 };
 
 struct FKvEngel { FVector2D P; float R; };   // trafiğin geçmeyeceği gövde noktası (yarıçap = yarı en)
@@ -153,6 +158,8 @@ struct FTurSurucu
 	// trafik: yol üzerinde
 	int32 Yol = 0; float T = 0.f; int32 Yon = 1; float Serit = 3.f; float Hedef = 12.f;
 	bool bYolVer = false; float YolVer = 0.f, YolVerV = 0.f;   // Kervan: dorseli tıra yol verme (sağa çekilme payı ve hızı)
+	int32 Vir = -1;                     // Kervan (Klasik c.vir): -1 bakılmadı, 0 viraj yok, 1 önde viraj, 2 aracın dibinde viraj
+	bool bFren = false, bKorna = false; // Kervan (Klasik c.brake, c.honk): tır şeride taşınca durur, bir kez korna
 	// yarış/kovalama: rota
 	TArray<FVector2D> Rota; int32 Ri = 0; int32 Kn = 0; float Ilerleme = 0.f; bool bBitti = false; float Sure = 0.f;
 	int32 Durum = 0;   // polis: 0 devriye, 1 kovalama
@@ -220,6 +227,8 @@ public:
 	void RadyoSonraki();
 	void RadyoTick(float Dt);
 	UPROPERTY() UAudioComponent* CarpA;
+	UPROPERTY() USynthWave* KornaW = nullptr;      // Kervan: karşı aracın kornası (Klasik blip 420 + 330 Hz)
+	UPROPERTY() UAudioComponent* KornaA = nullptr;
 	UPROPERTY() ATurArac* Tramvay;
 	float TramT = 0.f; int32 TramYon = 1;
 
@@ -261,6 +270,9 @@ public:
 	int32 KvKonforYuzde() const { return FMath::Max(0, FMath::RoundToInt(100.f - KvKonf * 6.f)); }
 	bool TelsizSoyle(const TCHAR* Ad, float Bekleme = 60.f);
 	float RotaS(const FVector2D& P, int32* OutI = nullptr) const;
+	float KvSeritOff(const FVector2D& P, float YawDeg) const;   // yol ekseninden, gidiş yönünün sağına yanal uzaklık (Klasik tOff·sgn)
+	int32 KvViraj(const FTurSurucu& S) const;                  // Klasik c.vir: aracın önündeki 53 m'de keskin viraj
+	float KvSolT = 0.f;                                         // Klasik G.leftT: ekip/servis karşı şeritte kalma süresi
 	FVector2D RotaNokta(float Sx, FVector2D* OutDir = nullptr) const;
 	void KervanYukle();
 	// Klasik ↔ Modern: kariyer (1923 sefer, kart metinleri Klasik'ten üretilir: KervanSefer.h)

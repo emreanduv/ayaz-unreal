@@ -15,7 +15,10 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 - [ ] Arabalar içimizden geçiyor.
   - Menüde araç İstanbul'un park noktasında, yolun ortasındaydı; banket düzeltmesi yapıldı.
   - Sürüşte de içimizden geçiyorlar: `KERVAN carpisma` günlük satırına bak (en yakın mesafe < en ise ölçü ya da Carpis hatası).
-  - [~] 12 Ara: sebep bulundu: trafik yalnız çekiciye bakıyordu; 58 m'lik kanat dorsesi ve eskort trafiğe görünmüyordu, araçlar dorsenin içinden geçiyordu. Artık trafik çekici + dorse (şahmerdandan arka bojiye, dorse açısıyla) + eskort gövdesinin arkasında duruyor. Klasik `trafficStep` gibi karşıdan gelen araç dorseli tırı 170 m'de görünce şeridinden 1,9 m sağa çekiliyor, 130 m'den yakında durmadan 2,5–2,8 m/s ile geçiyor, tır 25 m geride kalınca bırakıyor (yalnız tırda; ekip/servis aracında yol vermiyor). `KERVAN carpisma` satırına gövdeye en kısa boşluk eklendi. Derlenmedi: bu çalışmada da mranduv-studio erişimi yoktu. Klasik'ten henüz gelmeyenler: virajda kanat için 6,6 m çekilme (`vir`), yol veren aracın dörtlüsü, dorseye sürtünme cezası (`t_sweep`), tır karşı şeride taşınca korna.
+  - [~] 12 Ara: sebep bulundu: trafik yalnız çekiciye bakıyordu; 58 m'lik kanat dorsesi ve eskort trafiğe görünmüyordu, araçlar dorsenin içinden geçiyordu. Artık trafik çekici + dorse (şahmerdandan arka bojiye, dorse açısıyla) + eskort gövdesinin arkasında duruyor. Klasik `trafficStep` gibi karşıdan gelen araç dorseli tırı 170 m'de görünce şeridinden 1,9 m sağa çekiliyor, 130 m'den yakında durmadan 2,5–2,8 m/s ile geçiyor, tır 25 m geride kalınca bırakıyor (yalnız tırda; ekip/servis aracında yol vermiyor). `KERVAN carpisma` satırına gövdeye en kısa boşluk eklendi. Derlenmedi: bu çalışmada da mranduv-studio erişimi yoktu.
+  - [~] 13 Ara: Klasik'in kalan parçaları kuruldu. (1) Virajda yol verme (`c.vir`): araç yol vermeye başlarken önündeki 53 m'de keskin viraj varsa ve dibindeyse kanata eksenden 6,6 m açılır; ilerideyse 130 m'den önce de yavaşlar. Klasik 2,2 m'lik eğride kiriş açısına bakar; Modern'in 40 m düğümlü yolunda düğüm açısı 13,2/40 ile ölçeklenip aynı eşik (0,16 rad) kullanılır. Yol verme ekseni artık Klasik gibi mutlak: 2,3 + 1,9 = 4,2 m. (2) Yol veren aracın dörtlüsü: 2 m/s altında amber, 2,6 Hz (Klasik `vehAnim`). (3) Tır ya da ekip/servis aracı karşı şeride taşınca (eksene 0,9 m'den yakın) karşı araç 90 m'den yakında durur, bir kez korna çalar (Klasik `blip` 420 + 330 Hz, üçgen dalga) ve "Karşı şeritte araç var! Sağ şeride geç" uyarısı çıkar. (4) Ekip/serviste karşı şeritte 4 sn kalınca "Sağ şeritte kal". Uyarı kartı artık tırda da görünür. Derlenmedi: mranduv-studio erişimi yine yoktu; Mac'te ve iPhone'da bakılacak.
+  - Dorseye sürtünme (`t_sweep`) bilerek eklenmedi: Klasik'te kanat yükünde yalnız kanat ekseni (dorse üstünden 2,75 m) kontrol edilir ve araç boyu + 0,4 m'den alçaksa çarpma sayılmaz. Otomobil ve dolmuş (2,3 m) hiç değmez; yalnız otobüs, tır ve traktör değer. Modern'de bu araçlar gelince (bölüm 8, trafik çeşitleri) eklenecek.
+  - Kalan fark: Klasik'te iki şeritli yolda bütün trafik karşıdan gelir; Modern'de araçların bir kısmı aynı yönde gidiyor. Çarpışmada kırmızı "!" işareti ve `t_crashCar` uyarısı da henüz yok.
   - [x] Sonuç ekranında da trafik araçtan geçiyor: trafik artık her aşamada (menü, sürüş, sonuç) oyuncu aracının gövdesine bakıp arkasında duruyor (8 Ara), Mac'te doğrulandı (1.0.29).
 - [~] Gökyüzü gündüz vakti üstte simsiyah: ufukta beyaz bant, üstü kara. Gök/atmosfer ayarı bozuk, iPhone'da belirgin.
   - 10 Ara: telefonda gök atmosferi çizilmiyor, ufku yalnız yükseklik sisi boyuyor. Kervan'da telefonda 4 km yükseğe 250 km'lik ışıklı gök örtüsü (`GokTavanRenk`: öğle mavi, gün batımı soluk, gece lacivert; gölge düşürmez); ufuk geçişini sis yapar. Mac'te `-GokTavan` ile denenebilir. Derlenmedi: bu çalışmada mranduv-studio erişimi yoktu; Mac + iPhone'da bakılacak.
@@ -84,7 +87,7 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 - [ ] bolu (Ankara–İstanbul otoyolu)
 
 ## 6. Yol ve kurallar
-- [x] Refakat aracı. [~] Karşı trafiğin dorseli tıra yol vermesi (sağa çekilip yavaş geçer; viraj ayrımı ve dörtlü eksik). [ ] Polis (marmara) ya da jandarma, Klasik'teki kuralla.
+- [x] Refakat aracı. [~] Karşı trafiğin dorseli tıra yol vermesi (sağa çekilip yavaş geçer, virajda 6,6 m, dörtlü; 13 Ara, derlenmedi). [~] Karşı şeride taşınca karşı aracın durması, korna ve uyarı; sağ şerit uyarısı (13 Ara, derlenmedi). [ ] Polis (marmara) ya da jandarma, Klasik'teki kuralla.
 - [~] Hız sınırları ve EDS (Klasik `baseLimit`, `trafficRules`): ekip ve servis aracında var (levha, uyarı, EDS kamerası, Kariyer'de ceza); kanat tırında sınır hâlâ sabit 50 (Klasik'te ağır yükte 30/50).
 - [x] Telsiz: Emre'nin sesi, 24 anons. [~] tetiklerin hepsi.
 - [ ] Rüzgâr bekletmesi (windHold).
@@ -99,7 +102,7 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 - [~] Kanat ucu süpürme hasarı.
 - [ ] Ses katmanı: havalı fren, park freni, kabin içi sesler.
 - [~] Kabin içi kamera.
-- [ ] Korna, dörtlü.
+- [ ] Korna, dörtlü (oyuncunun kendi kornası ve dörtlüsü; trafik aracının dörtlüsü ve kornası 13 Ara'da geldi).
 - [ ] Fotoğraf modu.
 
 ## 7. Firma (1.2)
