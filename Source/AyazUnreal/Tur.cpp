@@ -29,6 +29,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
+#include "Algo/BinarySearch.h"
 #include "Components/SpotLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UnrealClient.h"
@@ -1279,6 +1280,28 @@ void ATurArac::KurGercek(int32 InModel, UStaticMesh* M)
 	C->SetRelativeLocation(FVector(-O.X, -O.Y, -(B.Origin.Z - B.BoxExtent.Z)));
 	C->RegisterComponent();
 	Boy = FMath::Max(B.BoxExtent.X, B.BoxExtent.Y) * 0.02f; Genis = FMath::Min(B.BoxExtent.X, B.BoxExtent.Y) * 0.02f;
+	Yuk = B.BoxExtent.Z * 0.02f;
+}
+
+void ATurArac::DortluKur(UStaticMesh* Kup, UMaterialInterface* Mt)
+{
+	// dört köşede turuncu sinyal camı (ön +X): yalnız yanarken görünür, gölge düşürmez
+	if (Dortlu.Num() || !Kup || !Mt) return;
+	for (int32 a = -1; a <= 1; a += 2) for (int32 b = -1; b <= 1; b += 2)
+	{
+		const float Zz = Yuk * (a > 0 ? 0.47f : 0.55f);   // ön far hizası, arka stop hizası
+		UStaticMeshComponent* C = Par(Kup, FVector(a * (Boy * 0.5f - 0.04f), b * (Genis * 0.5f - 0.2f), Zz), FVector(0.06f, 0.16f, 0.07f), FRotator::ZeroRotator, Mt);
+		C->SetCastShadow(false);
+		C->SetVisibility(false);
+		Dortlu.Add(C);
+	}
+}
+
+void ATurArac::DortluYak(bool bYan)
+{
+	if (bYan == bDortlu) return;
+	bDortlu = bYan;
+	for (UStaticMeshComponent* C : Dortlu) if (C) C->SetVisibility(bYan);
 }
 
 void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Plaka)
@@ -1810,6 +1833,8 @@ void ATurOyun::BeginPlay()
 	UE_LOG(LogTemp, Warning, TEXT("SINAV: %d gercek arac modeli"), GercekAraba.Num());
 	for (ATurArac* A : Garaj) if (A) UE_LOG(LogTemp, Warning, TEXT("KERVAN olcu: garaj model %d boy %.2f en %.2f"), A->Model, A->Boy, A->Genis);
 	const int32 TrafikSay = bKervan ? ((PLATFORM_IOS || PLATFORM_ANDROID) ? 10 : 16) : ((PLATFORM_IOS || PLATFORM_ANDROID) ? 44 : 64);
+	// Klasik araclar.js dörtlü rengi #ffa31a (doğrusal ≈ 1, 0,37, 0,01), parlak
+	UMaterialInterface* DortluMt = bKervan ? G->Mat(FLinearColor(1.f, 0.37f, 0.01f), 1, 0.5f, 14.f) : nullptr;
 	for (int32 i = 0; i < TrafikSay; ++i)
 	{
 		const float Zar = R.FRand();
@@ -1824,6 +1849,7 @@ void ATurOyun::BeginPlay()
 			// son sınav: trafikte gerçek araç modelleri
 			S.A = Wd->SpawnActor<ATurArac>(FVector::ZeroVector, FRotator::ZeroRotator, SP);
 			S.A->KurGercek(M == 7 ? 7 : 2, GercekAraba[R.RandRange(0, GercekAraba.Num() - 1)]);
+			S.A->DortluKur(G->Cube, DortluMt);
 			Tumu.Add(S.A);
 		}
 		else S.A = Yap(M, C, Pl);
@@ -2202,13 +2228,34 @@ float ATurOyun::RotaS(const FVector2D& P, int32* OutI) const
 FVector2D ATurOyun::RotaNokta(float Sx, FVector2D* OutDir) const
 {
 	const int32 N = H->Dug.Num();
-	int32 i = 0;
-	while (i + 2 < N && H->DugS[i + 1] < Sx) ++i;
+	// ikili arama (eskiden baştan doğrusal tarama): DugS artan; Sx'ten küçük son düğüm, [0, N-2] içinde
+	const int32 i = FMath::Clamp((int32)Algo::LowerBound(H->DugS, Sx) - 1, 0, FMath::Max(0, N - 2));
 	const FVector2D A = H->Dug[i].P, B = H->Dug[i + 1].P;
 	const float L = FMath::Max(0.01f, H->DugS[i + 1] - H->DugS[i]);
 	const float T = FMath::Clamp((Sx - H->DugS[i]) / L, 0.f, 1.f);
 	if (OutDir) *OutDir = (B - A).GetSafeNormal();
 	return A + (B - A) * T;
+}
+
+int32 ATurOyun::KvViraj(const FVector2D& P, const FVector2D& Dk) const
+{
+	// Klasik trafficStep (c.vir): aracın kendi gidiş yönünde 0..24 rota adımı (adım 2,2 m) ileriye bakar; ±6 adımlık
+	// iki kirişin arasındaki açı 0,16 rad'ı geçen ilk yerde viraj var: 4 adım içindeyse 2 (araç virajın dibinde), değilse 1
+	if (H->Dug.Num() < 2 || H->DugS.Num() != H->Dug.Num()) return 0;
+	constexpr float Ad = 2.2f;   // Klasik NS = uzunluk / 2,2 + 1
+	FVector2D Dr;
+	const float S0 = RotaS(P);
+	RotaNokta(S0, &Dr);
+	const float Sg = FVector2D::DotProduct(Dr, Dk) >= 0.f ? 1.f : -1.f;
+	for (int32 k = 0; k <= 24; k += 2)
+	{
+		const float Sj = S0 + Sg * k * Ad;
+		const FVector2D A = RotaNokta(Sj - 6.f * Ad), B = RotaNokta(Sj), D = RotaNokta(Sj + 6.f * Ad);
+		const FVector2D U = B - A, V = D - B;
+		const float An = FMath::Abs(FMath::Atan2(U.X * V.Y - U.Y * V.X, FVector2D::DotProduct(U, V)));
+		if (An > 0.16f) return k <= 4 ? 2 : 1;
+	}
+	return 0;
 }
 
 void ATurOyun::KervanTir(float Dt)
@@ -2703,16 +2750,21 @@ void ATurOyun::Trafik(float Dt)
 			const float Ahead = FVector2D::DotProduct(S.P - Ben.P, Ft);
 			const bool bKarsi = FVector2D::DotProduct(Dk, Ft) < -0.5f;
 			if (!bTirYol) S.bYolVer = false;
-			else if (bKarsi && Ahead > 0.f && Ahead < 170.f) S.bYolVer = true;
+			else if (bKarsi && Ahead > 0.f && Ahead < 170.f) { if (!S.bYolVer) S.Vir = -1; S.bYolVer = true; }
 			else if (Ahead < -25.f || !bKarsi) S.bYolVer = false;
-			const float OffT = S.bYolVer ? 1.9f : 0.f;
+			// viraj (Klasik c.vir): yol vermeye başlarken bir kez bakılır. Araç virajın dibindeyse (2) ve yük kanatsa kanat ucu karşı
+			// şeridi süpüreceğinden yol ekseninden 6,6 m'ye (banket) çekilir; viraj ilerideyse (1) 130 m'den önce de yavaşlar.
+			// Modern'de dorseli tır şimdilik yalnız kanat taşır (kasa ve kule seferleri gelince yük türüne bakılacak).
+			if (!S.bYolVer) S.Vir = -1;
+			else if (S.Vir < 0) { S.Vir = KvViraj(S.P, Dk); ++KvVirSay[S.Vir]; }
+			const float OffT = S.bYolVer ? (S.Vir == 2 ? FMath::Max(1.9f, 6.6f - FMath::Abs(S.Serit)) : 1.9f) : 0.f;
 			const float Lm = FMath::Min(2.5f, 0.3f * FMath::Max(0.f, S.Hiz));
 			const float Hd = FMath::Clamp((OffT - S.YolVer) * 0.8f, -Lm, Lm);
 			S.YolVerV += FMath::Clamp(Hd - S.YolVerV, -1.2f * Dt, 1.2f * Dt);
 			S.YolVerV = FMath::Clamp(S.YolVerV, -Lm, Lm);
 			S.YolVer += S.YolVerV * Dt;
 			if (S.bYolVer)
-				YvHedef = (Ahead > 0.f && Ahead < 130.f) ? FMath::Min(S.Hedef, FMath::Abs(S.YolVer - OffT) > 0.35f ? 2.5f : 2.8f) : S.Hedef * 0.45f;
+				YvHedef = (Ahead > 0.f && (Ahead < 130.f || S.Vir == 1)) ? FMath::Min(S.Hedef, FMath::Abs(S.YolVer - OffT) > 0.35f ? 2.5f : 2.8f) : S.Hedef * 0.45f;
 		}
 		const FTurYol& Y = H->Yol[S.Yol];
 		if (S.Sersem > 0.f) { S.Sersem -= Dt; S.Hiz = FMath::FInterpTo(S.Hiz, 0.f, Dt, 5.f); }
@@ -2763,6 +2815,8 @@ void ATurOyun::Trafik(float Dt)
 		const float HY = FMath::RadiansToDegrees(FMath::Atan2(D2.Y, D2.X));
 		S.Yaw = S.Yaw + FMath::FindDeltaAngleDegrees(S.Yaw, HY) * FMath::Min(1.f, Dt * 5.f);
 		S.A->SetActorLocationAndRotation(H->W(S.P), H->Duz(S.P, S.Yaw));
+		// Klasik vehAnim: yol veren (ya da çarpışıp duran) araç 2 m/s altındayken dörtlü yakar, 2,6 Hz
+		if (bKervan) S.A->DortluYak((S.bYolVer || S.Sersem > 0.f) && S.Hiz < 2.f && FMath::FloorToInt(GetWorld()->GetTimeSeconds() * 2.6f) % 2 == 0);
 		if (Faz == ETurFaz::Oyun)
 		{
 			Carpis(Ben, S, true); KvEnYakin = FMath::Min(KvEnYakin, FVector2D::Distance(Ben.P, S.P));
@@ -3029,6 +3083,7 @@ void ATurOyun::Tick(float Dt)
 			case 9: Git(Nd - 40); break;
 			case 10: Foto(TEXT("k06_turbinler")); break;
 			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin);
+				if (bKervan) UE_LOG(LogTemp, Warning, TEXT("KERVAN yolver: viraj yok %d, ileride %d, dibinde %d (6,6 m)"), KvVirSay[0], KvVirSay[1], KvVirSay[2]);
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); KameraK = 1; break;
 			case 12: Git(Nd - 12); break;
 			case 13: Foto(TEXT("k07_saha")); KameraK = 0; break;
