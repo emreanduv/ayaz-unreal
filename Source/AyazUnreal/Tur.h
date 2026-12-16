@@ -158,6 +158,7 @@ struct FTurSurucu
 	// trafik: yol üzerinde
 	int32 Yol = 0; float T = 0.f; int32 Yon = 1; float Serit = 3.f; float Hedef = 12.f;
 	bool bYolVer = false; float YolVer = 0.f, YolVerV = 0.f;   // Kervan: dorseli tıra yol verme (sağa çekilme payı ve hızı)
+	bool bKaza = false; float KazaT = 0.f;   // Kervan: Klasik c.hit / c.crashT (tıra ya da yüküne çarpan araç 3 sn durur, üstünde kırmızı "!")
 	int32 Vir = -1;   // Klasik c.vir: yol vermeye başlarken önündeki viraj (-1 bakılmadı, 0 yok, 1 ileride, 2 aracın dibinde)
 	// yarış/kovalama: rota
 	TArray<FVector2D> Rota; int32 Ri = 0; int32 Kn = 0; float Ilerleme = 0.f; bool bBitti = false; float Sure = 0.f;
@@ -193,7 +194,7 @@ public:
 	void SonrakiYol(FTurSurucu& S);
 	void Polisler(float Dt);
 	void Yarisci(float Dt);
-	void Carpis(FTurSurucu& A, FTurSurucu& B, bool bBSabit);
+	bool Carpis(FTurSurucu& A, FTurSurucu& B, bool bBSabit);   // gövdeler iç içe girdiyse true
 	void Kaydet();
 	void Yukle();
 	void Foto(const TCHAR* Ad);
@@ -260,7 +261,10 @@ public:
 	void KervanTir(float Dt);
 	// ekip ve servis aracı (Klasik acil.js): otomobil hız sınırları (trafficRules), EDS, ekipte yolcu konforu
 	void KervanOto(float Dt);
-	int32 KvLimit = 80; uint8 KvEdsBit = 0; int32 KvCeza = 0;
+	int32 KvLimit = 80; uint8 KvEdsBit = 0; int32 KvCeza = 0, KvTiket = 0;
+	int32 KvKazaN[2] = { 0, 0 };   // CI: çekiciye çarpma, yük teması sayısı
+	float KvHasar = 0.f;   // Klasik G.dmg: yük hasarı % (Kariyer'de; sonuçta "Yük durumu")
+	void KvKaza(FTurSurucu& S, bool bCekici);   // Klasik trafficStep hitCab / hitTr
 	float KvAsimT = 0.f, KvUyariT = 0.f, KvLatS = 0.f, KvKonf = 0.f, KvKonfV = 0.f, KvSonS = 0.f, KvToastT = 0.f;
 	FString KvToast; FLinearColor KvToastRenk = FLinearColor::White;
 	void KvToastGoster(const FString& InYazi, FLinearColor InRenk, float InSure) { KvToast = InYazi; KvToastRenk = InRenk; KvToastT = InSure; }
