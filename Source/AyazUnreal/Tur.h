@@ -266,6 +266,10 @@ public:
 	int32 KvKazaN[2] = { 0, 0 };   // CI: çekiciye çarpma, yük teması sayısı
 	float KvHasar = 0.f;   // Klasik G.dmg: yük hasarı % (Kariyer'de; sonuçta "Yük durumu")
 	void KvKaza(FTurSurucu& S, bool bCekici);
+	// Klasik titre() / his.js: tek titreşim kapısı (ayar kapalıysa titretmez, 140 ms içinde ikinci istek gitmez)
+	void KvTitre(int32 Ms);
+	bool bHis = true;   // Klasik SAVE.his ("Sarsıntı ve titreşim"); Ayarlar ekranı gelince oradan açılıp kapanacak
+	double KvTitreSon = -1.0; int32 KvTitreN = 0;
 	UPROPERTY() TArray<class USoundBase*> KvKornaS;   // Ses_korna1–2 (GGBotNet CC0, iki vuruş)
 	int32 KvKornaI = 0, KvKornaN = 0;
 	void KvKorna();   // Klasik trafficStep hitCab / hitTr

@@ -1,5 +1,6 @@
 // İSTANBUL TURU — açık şehir sürüşü (Midtown Madness 2 ruhu). Bir Mr. Anduv! yapımıdır.
 #include "Tur.h"
+#include "Titresim.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -2026,7 +2027,7 @@ void ATurOyun::Basla()
 		{
 			// görev: ekip aracı saha girişine, servis aracı arızalı türbine (son kısım arazi)
 			KvHedef = Arac == 1 ? H->KvTurbin : H->KvHedef;
-			KvLimit = 30; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; } KvKornaN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
+			KvLimit = 30; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; } KvKornaN = 0; KvTitreN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
 			for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
 			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = -1.f;
 			if (Arac == 2) { TelGenel = 0.f; TelsizSoyle(TEXT("konvoy"), 99999.f); TelGenel = 12.f; }
@@ -2187,7 +2188,7 @@ void ATurOyun::KvKaza(FTurSurucu& S, bool bCekici)
 	}
 	Sarsinti = FMath::Max(Sarsinti, 0.6f);
 	if (CarpW) CarpW->Hit = FMath::Max(CarpW->Hit, 0.8f);
-	// Klasik titre(2) (ağır titreşim): Modern'de titreşim katmanı (titresim.js karşılığı) henüz yok; gelince buraya bağlanacak
+	KvTitre(110);   // Klasik titre(2) → Titresim.agir() (110 ms, ağır vuruş)
 	const float YR = FMath::DegreesToRadians(Ben.Yaw);
 	const bool bSag = FVector2D::DotProduct(S.P - Ben.P, Sag(FVector2D(FMath::Cos(YR), FMath::Sin(YR)))) > 0.f;
 	const FString Yan = bSag ? T(TEXT("sağ"), TEXT("right")) : T(TEXT("sol"), TEXT("left"));
@@ -2197,6 +2198,16 @@ void ATurOyun::KvKaza(FTurSurucu& S, bool bCekici)
 	Ms.ReplaceInline(TEXT("{v}"), *AracAd); Ms.ReplaceInline(TEXT("{w}"), *Yan);
 	KvToastGoster(Ms, FLinearColor(1.f, 0.54f, 0.5f), 3.2f);
 	KvUyariT = 3.f;
+}
+
+// Klasik titre(g) (index.html) + his.js titre(s): tek kapı; ayar kapalıysa titretmez, 140 ms içinde ikinci istek gitmez
+void ATurOyun::KvTitre(int32 Ms)
+{
+	if (!bHis) return;
+	const double Simdi = FPlatformTime::Seconds();
+	if (KvTitreSon >= 0.0 && Simdi - KvTitreSon < 0.14) return;
+	KvTitreSon = Simdi; ++KvTitreN;
+	Titresim::Titret(Ms, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr);
 }
 
 
@@ -2337,6 +2348,9 @@ void ATurOyun::KervanTir(float Dt)
 			const FVector2D Q = Kp - Fd * d;
 			if (H->IcindeMi(Q, d > 55.f ? 1.6f : 1.3f))
 			{
+				// Klasik bladeHit: Kariyer'de darbe > 1,5 m/s ise hasar imp × 1,4, his.js bunu HIS.vur(0,18 + d/10) ile titretir (18 + s·50 ms)
+				const float Imp = FMath::Max(0.f, Ileri);
+				if (KvSekme == 1 && Imp > 1.5f) KvTitre(FMath::RoundToInt(18.f + FMath::Min(1.f, 0.18f + Imp * 1.4f / 10.f) * 50.f));
 				++KanatHasar; HasarBekle = 2.5f; Sarsinti = FMath::Max(Sarsinti, 0.5f); Ben.V *= 0.75f;
 				if (CarpW) CarpW->Hit2 = 1.f;
 				Altyazi = T(TEXT("Kanat ucu engele değdi!"), TEXT("The blade tip hit an obstacle!")); AltyaziT = 3.f;
@@ -3196,7 +3210,7 @@ void ATurOyun::Tick(float Dt)
 			case 8: Foto(TEXT("k05_koy")); break;
 			case 9: Git(Nd - 40); break;
 			case 10: Foto(TEXT("k06_turbinler")); break;
-			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d, korna %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1], KvKornaN);
+			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d, korna %d, titresim %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1], KvKornaN, KvTitreN);
 				if (bKervan) UE_LOG(LogTemp, Warning, TEXT("KERVAN yolver: viraj yok %d, ileride %d, dibinde %d (6,6 m)"), KvVirSay[0], KvVirSay[1], KvVirSay[2]);
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); KameraK = 1; break;
 			case 12: Git(Nd - 12); break;
@@ -3368,7 +3382,9 @@ void ATurOyun::Tick(float Dt)
 		Sarsinti = FMath::Max(0.f, Sarsinti - Dt * 2.2f);
 		const float Sp = FMath::Abs(Ben.Hiz);
 		static const float Uz[3] = { 820.f, 1350.f, 480.f }, Yk[3] = { 220.f, 420.f, 150.f };
-		Ben.A->Kol->SocketOffset = FVector(0, 0, Yk[KameraK]) + FVector(0, FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f)) * Sarsinti * 20.f;
+		// Klasik his.js: sarsıntı "Sarsıntı ve titreşim" ayarına uyar, cihazda "Hareketi azalt" açıksa dörtte bire iner
+		const float SarsK = bHis ? (Titresim::HareketAzalt() ? 0.25f : 1.f) : 0.f;
+		Ben.A->Kol->SocketOffset = FVector(0, 0, Yk[KameraK]) + FVector(0, FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f)) * Sarsinti * SarsK * 20.f;
 		Ben.A->Kol->TargetArmLength = Uz[KameraK] + Sp * 3.f;
 		// kanat tırı: kamera kabinin arkasında, kanat kökünün üstünden yola bakar (kanat görüşü kapatmaz)
 		if (bKervan && Arac == 2) { Ben.A->Kol->TargetArmLength = (KameraK == 1 ? 2600.f : 1500.f) + Sp * 2.f; Ben.A->Kol->SocketOffset.Z = KameraK == 1 ? 2200.f : 1050.f; }

@@ -5,5 +5,6 @@ public class AyazUnreal : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "AudioExtensions", "AudioMixer", "AssetRegistry", "ProceduralMeshComponent" });
+		if (Target.Platform == UnrealTargetPlatform.IOS) PublicFrameworks.Add("UIKit");   // Titresim.cpp: UIImpactFeedbackGenerator
 	}
 }
