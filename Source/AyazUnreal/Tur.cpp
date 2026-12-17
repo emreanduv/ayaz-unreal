@@ -2026,7 +2026,7 @@ void ATurOyun::Basla()
 		{
 			// görev: ekip aracı saha girişine, servis aracı arızalı türbine (son kısım arazi)
 			KvHedef = Arac == 1 ? H->KvTurbin : H->KvHedef;
-			KvLimit = 30; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; } KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
+			KvLimit = 30; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; } KvKornaN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
 			for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
 			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = -1.f;
 			if (Arac == 2) { TelGenel = 0.f; TelsizSoyle(TEXT("konvoy"), 99999.f); TelGenel = 12.f; }
@@ -2200,6 +2200,21 @@ void ATurOyun::KvKaza(FTurSurucu& S, bool bCekici)
 }
 
 
+
+// Klasik korna (blip 420 Hz + 280 ms sonra 330 Hz): Modern'de gerçek kayıt, iki vuruşlu iki çeşit (ses kuralı G127: her eyleme
+// en az iki kayıt, perde ±%6, aynı kayıt art arda çalmaz). Kaynak: GGBotNet "Car Sound Effects Pack", CC0 (Tools/Art/Ses).
+void ATurOyun::KvKorna()
+{
+	++KvKornaN;
+	static const TCHAR* const Adlar[] = { TEXT("Ses_korna1"), TEXT("Ses_korna2") };
+	if (!KvKornaS.Num())
+		for (const TCHAR* Ad : Adlar)
+			if (USoundBase* Sb = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Gen/Ses/%s.%s"), Ad, Ad)))
+				KvKornaS.Add(Sb);
+	if (!KvKornaS.Num()) return;   // kayıt içe aktarılmadıysa sessiz (uyarı kartı yine çıkar)
+	KvKornaI = (KvKornaI + 1) % KvKornaS.Num();
+	UGameplayStatics::PlaySound2D(this, KvKornaS[KvKornaI], 0.8f, FMath::FRandRange(0.94f, 1.06f));
+}
 
 // ================================================================ Kervan Yolu: kanat tırı (dorse kinematiği, kanat ucu süpürmesi), eskort, telsiz
 // Altın kural: Kervan Yolu'ndan birebir — dorse açısı th += (v/L)·sin(h − th)·dt (L = 10,5 + uzama·0,17), en çok 72°;
@@ -2718,7 +2733,7 @@ void ATurOyun::RadyoTick(float Dt)
 void ATurOyun::YolaKoy(FTurSurucu& S, FRandomStream& R)
 {
 	const FTurYol& Y = H->Yol[S.Yol];
-	S.bKaza = false; S.KazaT = 0.f;   // yeni yere taşınan araç yeni araç sayılır (Klasik: c.hit yeni araçta sıfır)
+	S.bKaza = false; S.KazaT = 0.f; S.bFren = S.bKorna = false;   // yeni yere taşınan araç yeni araç sayılır (Klasik: c.hit yeni araçta sıfır)
 	S.Yon = Y.bTek ? 1 : (R.FRand() < 0.5f ? 1 : -1);
 	S.T = Y.Len > 4.f ? R.FRandRange(1.f, Y.Len - 1.f) : Y.Len * 0.5f;
 	S.Serit = Y.bTek ? Y.HW * R.FRandRange(-0.5f, 0.5f) : Y.HW * R.FRandRange(0.3f, 0.6f);
@@ -2829,11 +2844,40 @@ void ATurOyun::Trafik(float Dt)
 			if (S.bYolVer)
 				YvHedef = (Ahead > 0.f && (Ahead < 130.f || S.Vir == 1)) ? FMath::Min(S.Hedef, FMath::Abs(S.YolVer - OffT) > 0.35f ? 2.5f : 2.8f) : S.Hedef * 0.45f;
 		}
+		// Klasik trafficStep (c.brake / c.honk): karşıdan gelen araç 0–90 m öndeyken oyuncu onun şeridindeyse (aracın o anki ya da
+		// asıl şerit konumuna yarı en + 1,45 m'den yakın) araç frene basıp durur; oyuncunun gövdesi orta çizgiyi geçmişse (kendi
+		// tarafına 0,9 m'den az kalmışsa) araç bir kez korna çalar, "Karşı şeritte araç var! Sağ şeride geç" (2,5 sn'de bir).
+		// Oyuncu şeritten çıkınca ve araç 10 m'den uzaktaysa fren bırakılır. Kervan'da her araçta (tır, ekip, servis).
+		if (bKervan && Faz == ETurFaz::Oyun && Ben.A && !Ben.A->IsHidden())
+		{
+			const FTurYol& Yk = H->Yol[S.Yol];
+			const FVector2D Dk = Yk.Dir * (float)S.Yon, Rk = Sag(Dk);
+			const FVector2D Ax = H->Dug[Yk.A].P + Yk.Dir * S.T;
+			const float Lat = FVector2D::DotProduct(Ben.P - Ax, Rk);   // oyuncunun yanal konumu (+: aracın kendi şeridi)
+			const float YR = FMath::DegreesToRadians(Ben.Yaw);
+			const FVector2D Ft(FMath::Cos(YR), FMath::Sin(YR));
+			const float Ahead = FVector2D::DotProduct(S.P - Ben.P, Ft);
+			const bool bKarsi = FVector2D::DotProduct(Dk, Ft) < -0.5f;
+			const float Pay = S.A->Genis * 0.5f + 1.45f;
+			const bool bSeritte = FMath::Abs(Lat - (S.Serit + S.YolVer)) < Pay;
+			if (bKarsi && (bSeritte || FMath::Abs(Lat - S.Serit) < Pay) && Ahead > 0.f && Ahead < 90.f)
+			{
+				S.bFren = true;
+				if (!S.bKorna && -Lat < 0.9f)
+				{
+					S.bKorna = true; KvKorna();
+					if (KvUyariT <= 0.f) { KvToastGoster(T(TEXT("Karşı şeritte araç var! Sağ şeride geç"), TEXT("Oncoming traffic! Move back to the right lane")), FLinearColor(1.f, 0.54f, 0.5f), 2.2f); KvUyariT = 2.5f; }
+				}
+			}
+			else if (S.bFren && ((!bSeritte && Ahead > 10.f) || Ahead <= 0.f || !bKarsi)) S.bFren = false;
+		}
+		else S.bFren = false;
 		const FTurYol& Y = H->Yol[S.Yol];
 		if (S.Sersem > 0.f) { S.Sersem -= Dt; S.Hiz = FMath::FInterpTo(S.Hiz, 0.f, Dt, 5.f); }
 		else
 		{
 			float Hedef = YvHedef >= 0.f ? YvHedef : S.Hedef;
+			if (S.bFren) Hedef = 0.f;   // Klasik c.brake: oyuncu şeridindeyken araç durur
 			const FVector2D D = Y.Dir * (float)S.Yon;
 			for (const FTurSurucu& O : Trafikler)
 			{
@@ -3152,7 +3196,7 @@ void ATurOyun::Tick(float Dt)
 			case 8: Foto(TEXT("k05_koy")); break;
 			case 9: Git(Nd - 40); break;
 			case 10: Foto(TEXT("k06_turbinler")); break;
-			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1]);
+			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d, korna %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1], KvKornaN);
 				if (bKervan) UE_LOG(LogTemp, Warning, TEXT("KERVAN yolver: viraj yok %d, ileride %d, dibinde %d (6,6 m)"), KvVirSay[0], KvVirSay[1], KvVirSay[2]);
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); KameraK = 1; break;
 			case 12: Git(Nd - 12); break;

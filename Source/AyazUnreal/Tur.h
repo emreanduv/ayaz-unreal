@@ -158,7 +158,8 @@ struct FTurSurucu
 	// trafik: yol üzerinde
 	int32 Yol = 0; float T = 0.f; int32 Yon = 1; float Serit = 3.f; float Hedef = 12.f;
 	bool bYolVer = false; float YolVer = 0.f, YolVerV = 0.f;   // Kervan: dorseli tıra yol verme (sağa çekilme payı ve hızı)
-	bool bKaza = false; float KazaT = 0.f;   // Kervan: Klasik c.hit / c.crashT (tıra ya da yüküne çarpan araç 3 sn durur, üstünde kırmızı "!")
+	bool bKaza = false; float KazaT = 0.f;
+	bool bFren = false, bKorna = false;   // Kervan: Klasik c.brake / c.honk (oyuncu karşı şeride taşınca araç durur, bir kez korna çalar)   // Kervan: Klasik c.hit / c.crashT (tıra ya da yüküne çarpan araç 3 sn durur, üstünde kırmızı "!")
 	int32 Vir = -1;   // Klasik c.vir: yol vermeye başlarken önündeki viraj (-1 bakılmadı, 0 yok, 1 ileride, 2 aracın dibinde)
 	// yarış/kovalama: rota
 	TArray<FVector2D> Rota; int32 Ri = 0; int32 Kn = 0; float Ilerleme = 0.f; bool bBitti = false; float Sure = 0.f;
@@ -264,7 +265,10 @@ public:
 	int32 KvLimit = 80; uint8 KvEdsBit = 0; int32 KvCeza = 0, KvTiket = 0;
 	int32 KvKazaN[2] = { 0, 0 };   // CI: çekiciye çarpma, yük teması sayısı
 	float KvHasar = 0.f;   // Klasik G.dmg: yük hasarı % (Kariyer'de; sonuçta "Yük durumu")
-	void KvKaza(FTurSurucu& S, bool bCekici);   // Klasik trafficStep hitCab / hitTr
+	void KvKaza(FTurSurucu& S, bool bCekici);
+	UPROPERTY() TArray<class USoundBase*> KvKornaS;   // Ses_korna1–2 (GGBotNet CC0, iki vuruş)
+	int32 KvKornaI = 0, KvKornaN = 0;
+	void KvKorna();   // Klasik trafficStep hitCab / hitTr
 	float KvAsimT = 0.f, KvUyariT = 0.f, KvLatS = 0.f, KvKonf = 0.f, KvKonfV = 0.f, KvSonS = 0.f, KvToastT = 0.f;
 	FString KvToast; FLinearColor KvToastRenk = FLinearColor::White;
 	void KvToastGoster(const FString& InYazi, FLinearColor InRenk, float InSure) { KvToast = InYazi; KvToastRenk = InRenk; KvToastT = InSure; }

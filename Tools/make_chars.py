@@ -275,6 +275,22 @@ try:
 except Exception as e:
     unreal.log_error('AYAZ telsiz failed: %s' % e)
 
+# ---------------------------------------------------------------- efekt kayıtları (ses kuralı G127; kaynaklar Tools/Art/Ses/LISANSLAR-SES.md): Tools/Art/Ses/*.wav → /Game/Gen/Ses/Ses_*
+try:
+    SS = os.path.join(ART, 'Ses')
+    if os.path.isdir(SS):
+        for f in sorted(os.listdir(SS)):
+            if not f.endswith('.wav'):
+                continue
+            tk = unreal.AssetImportTask()
+            tk.set_editor_property('filename', os.path.join(SS, f)); tk.set_editor_property('destination_path', ROOT + '/Ses')
+            tk.set_editor_property('destination_name', 'Ses_' + os.path.splitext(f)[0])
+            tk.set_editor_property('automated', True); tk.set_editor_property('save', True); tk.set_editor_property('replace_existing', True)
+            at.import_asset_tasks([tk])
+        unreal.log('AYAZ ses: %d kayit' % len(eal.list_assets(ROOT + '/Ses', recursive=False)))
+except Exception as e:
+    unreal.log_error('AYAZ ses failed: %s' % e)
+
 # ---------------------------------------------------------------- doğa (Poly Haven CC0): ağaç, çalı, ot, kaya
 # Unreal'ın nimetleri: gerçek taranmış modeller, Mac'te Nanite (milyonlarca üçgen), telefonda otomatik sadeleştirilmiş yedek örgü
 try:
