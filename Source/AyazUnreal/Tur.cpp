@@ -2027,7 +2027,7 @@ void ATurOyun::Basla()
 		{
 			// görev: ekip aracı saha girişine, servis aracı arızalı türbine (son kısım arazi)
 			KvHedef = Arac == 1 ? H->KvTurbin : H->KvHedef;
-			KvLimit = 30; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; } KvKornaN = 0; KvTitreN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
+			KvLimit = 30; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; } KvKornaN = 0; KvTitreN = 0; KvEdsN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
 			for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
 			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = -1.f;
 			if (Arac == 2) { TelGenel = 0.f; TelsizSoyle(TEXT("konvoy"), 99999.f); TelGenel = 12.f; }
@@ -2225,6 +2225,21 @@ void ATurOyun::KvKorna()
 	if (!KvKornaS.Num()) return;   // kayıt içe aktarılmadıysa sessiz (uyarı kartı yine çıkar)
 	KvKornaI = (KvKornaI + 1) % KvKornaS.Num();
 	UGameplayStatics::PlaySound2D(this, KvKornaS[KvKornaI], 0.8f, FMath::FRandRange(0.94f, 1.06f));
+}
+
+// Klasik EDS bip (blip 900 Hz, 0,15 sn; yalnız sınır + 5 aşılınca): Modern'de kayıt, iki çeşit sırayla, perde ±%6 (G127).
+// Kaynak: ElevenLabs Sound Effects v3, yapımcının kendi hesabı (Tools/Art/Ses/LISANSLAR-SES.md).
+void ATurOyun::KvEdsBip()
+{
+	++KvEdsN;
+	static const TCHAR* const Adlar[] = { TEXT("Ses_eds1"), TEXT("Ses_eds2") };
+	if (!KvEdsSes.Num())
+		for (const TCHAR* Ad : Adlar)
+			if (USoundBase* Sb = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Gen/Ses/%s.%s"), Ad, Ad)))
+				KvEdsSes.Add(Sb);
+	if (!KvEdsSes.Num()) return;   // kayıt içe aktarılmadıysa sessiz (uyarı kartı yine çıkar)
+	KvEdsI = (KvEdsI + 1) % KvEdsSes.Num();
+	UGameplayStatics::PlaySound2D(this, KvEdsSes[KvEdsI], 0.7f, FMath::FRandRange(0.94f, 1.06f));
 }
 
 // ================================================================ Kervan Yolu: kanat tırı (dorse kinematiği, kanat ucu süpürmesi), eskort, telsiz
@@ -2431,6 +2446,7 @@ void ATurOyun::KervanOto(float Dt)
 				: T(TEXT("EDS: {v} km/sa, sınır {l} (Serbest Sürüş'te ceza yok)"), TEXT("Speed camera: {v} km/h, limit {l} (no fines in Free Drive)"));
 			KvToastGoster(Ms.Replace(TEXT("{v}"), *Vk).Replace(TEXT("{l}"), *Lm), FLinearColor::FromSRGBColor(FColor(255, 138, 127)), 3.f);
 			KvUyariT = 3.f;
+			KvEdsBip();   // Klasik: blip(900,900,.15) yalnız sınır aşılınca
 		}
 		else KvToastGoster(T(TEXT("EDS: hız uygun"), TEXT("Speed camera: OK")), FLinearColor::FromSRGBColor(FColor(143, 240, 164)), 1.4f);
 	}
@@ -3210,7 +3226,7 @@ void ATurOyun::Tick(float Dt)
 			case 8: Foto(TEXT("k05_koy")); break;
 			case 9: Git(Nd - 40); break;
 			case 10: Foto(TEXT("k06_turbinler")); break;
-			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d, korna %d, titresim %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1], KvKornaN, KvTitreN);
+			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d, korna %d, titresim %d, eds bip %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1], KvKornaN, KvTitreN, KvEdsN);
 				if (bKervan) UE_LOG(LogTemp, Warning, TEXT("KERVAN yolver: viraj yok %d, ileride %d, dibinde %d (6,6 m)"), KvVirSay[0], KvVirSay[1], KvVirSay[2]);
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); KameraK = 1; break;
 			case 12: Git(Nd - 12); break;

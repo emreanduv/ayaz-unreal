@@ -273,6 +273,9 @@ public:
 	UPROPERTY() TArray<class USoundBase*> KvKornaS;   // Ses_korna1–2 (GGBotNet CC0, iki vuruş)
 	int32 KvKornaI = 0, KvKornaN = 0;
 	void KvKorna();   // Klasik trafficStep hitCab / hitTr
+	UPROPERTY() TArray<class USoundBase*> KvEdsSes;   // Ses_eds1–2 (EDS kamerası bip; Klasik blip(900,900,.15))
+	int32 KvEdsI = 0, KvEdsN = 0;
+	void KvEdsBip();
 	float KvAsimT = 0.f, KvUyariT = 0.f, KvLatS = 0.f, KvKonf = 0.f, KvKonfV = 0.f, KvSonS = 0.f, KvToastT = 0.f;
 	FString KvToast; FLinearColor KvToastRenk = FLinearColor::White;
 	void KvToastGoster(const FString& InYazi, FLinearColor InRenk, float InSure) { KvToast = InYazi; KvToastRenk = InRenk; KvToastT = InSure; }
