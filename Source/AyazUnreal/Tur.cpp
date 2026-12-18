@@ -2212,16 +2212,26 @@ void ATurOyun::KvTitre(int32 Ms)
 
 
 
+// efekt kayıtları (/Game/Gen/Ses, Tools/Art/Ses): ilk istekte bir kez yüklenir
+void ATurOyun::KvSesYukle()
+{
+	auto Yukle = [](TArray<USoundBase*>& Dizi, const TCHAR* A1, const TCHAR* A2)
+	{
+		if (Dizi.Num()) return;
+		for (const TCHAR* Ad : { A1, A2 })
+			if (USoundBase* Sb = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Gen/Ses/%s.%s"), Ad, Ad)))
+				Dizi.Add(Sb);
+	};
+	Yukle(KvKornaS, TEXT("Ses_korna1"), TEXT("Ses_korna2"));
+	Yukle(KvEdsSes, TEXT("Ses_eds1"), TEXT("Ses_eds2"));
+}
+
 // Klasik korna (blip 420 Hz + 280 ms sonra 330 Hz): Modern'de gerçek kayıt, iki vuruşlu iki çeşit (ses kuralı G127: her eyleme
 // en az iki kayıt, perde ±%6, aynı kayıt art arda çalmaz). Kaynak: GGBotNet "Car Sound Effects Pack", CC0 (Tools/Art/Ses).
 void ATurOyun::KvKorna()
 {
 	++KvKornaN;
-	static const TCHAR* const Adlar[] = { TEXT("Ses_korna1"), TEXT("Ses_korna2") };
-	if (!KvKornaS.Num())
-		for (const TCHAR* Ad : Adlar)
-			if (USoundBase* Sb = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Gen/Ses/%s.%s"), Ad, Ad)))
-				KvKornaS.Add(Sb);
+	KvSesYukle();
 	if (!KvKornaS.Num()) return;   // kayıt içe aktarılmadıysa sessiz (uyarı kartı yine çıkar)
 	KvKornaI = (KvKornaI + 1) % KvKornaS.Num();
 	UGameplayStatics::PlaySound2D(this, KvKornaS[KvKornaI], 0.8f, FMath::FRandRange(0.94f, 1.06f));
@@ -2232,11 +2242,7 @@ void ATurOyun::KvKorna()
 void ATurOyun::KvEdsBip()
 {
 	++KvEdsN;
-	static const TCHAR* const Adlar[] = { TEXT("Ses_eds1"), TEXT("Ses_eds2") };
-	if (!KvEdsSes.Num())
-		for (const TCHAR* Ad : Adlar)
-			if (USoundBase* Sb = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Gen/Ses/%s.%s"), Ad, Ad)))
-				KvEdsSes.Add(Sb);
+	KvSesYukle();
 	if (!KvEdsSes.Num()) return;   // kayıt içe aktarılmadıysa sessiz (uyarı kartı yine çıkar)
 	KvEdsI = (KvEdsI + 1) % KvEdsSes.Num();
 	UGameplayStatics::PlaySound2D(this, KvEdsSes[KvEdsI], 0.7f, FMath::FRandRange(0.94f, 1.06f));
@@ -3226,7 +3232,7 @@ void ATurOyun::Tick(float Dt)
 			case 8: Foto(TEXT("k05_koy")); break;
 			case 9: Git(Nd - 40); break;
 			case 10: Foto(TEXT("k06_turbinler")); break;
-			case 11: if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d, korna %d, titresim %d, eds bip %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1], KvKornaN, KvTitreN, KvEdsN);
+			case 11: KvSesYukle(); UE_LOG(LogTemp, Warning, TEXT("KERVAN ses: korna %d kayit, eds %d kayit"), KvKornaS.Num(), KvEdsSes.Num()); if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d, korna %d, titresim %d, eds bip %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1], KvKornaN, KvTitreN, KvEdsN);
 				if (bKervan) UE_LOG(LogTemp, Warning, TEXT("KERVAN yolver: viraj yok %d, ileride %d, dibinde %d (6,6 m)"), KvVirSay[0], KvVirSay[1], KvVirSay[2]);
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); KameraK = 1; break;
 			case 12: Git(Nd - 12); break;
