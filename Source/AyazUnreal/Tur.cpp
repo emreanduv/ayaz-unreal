@@ -39,15 +39,9 @@
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
 #include "Misc/CoreDelegates.h"
-#include "Runtime/Launch/Resources/Version.h"
-// uygulama yaşam döngüsü (iOS: bildirim, arama, kilit ekranı); 5.5'ten beri iş parçacığı güvenli erişimciyle
-#if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 5)
-#define KV_ARKA1 FCoreDelegates::GetApplicationWillDeactivateDelegate()
-#define KV_ARKA2 FCoreDelegates::GetApplicationWillEnterBackgroundDelegate()
-#else
+// uygulama yaşam döngüsü (iOS: bildirim, arama, kilit ekranı)
 #define KV_ARKA1 FCoreDelegates::ApplicationWillDeactivateDelegate
 #define KV_ARKA2 FCoreDelegates::ApplicationWillEnterBackgroundDelegate
-#endif
 #include "HAL/PlatformMisc.h"
 #include "InputCoreTypes.h"
 #include "HAL/IConsoleManager.h"
