@@ -3366,10 +3366,10 @@ void ATurOyun::Tick(float Dt)
 			case 29: OtoMola[0] = Sure; OtoMola[1] = Trafikler.Num() ? Trafikler[0].T : 0.f; OtoMola[2] = Trafikler.Num() ? Trafikler[0].P.X : 0.f; KV_ARKA1.Broadcast(); break;
 			case 30: Foto(TEXT("k16_mola")); break;
 			case 31: Bas(84); break;
-			case 32: Foto(TEXT("k17_ayarlar")); Bas(91); break;
+			case 32: Foto(TEXT("k17_ayarlar")); break;   // ekran görüntüsü kare sonunda alınır: ayarlar bir sonraki adımda kapanır
 			case 33:
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN mola: acilan %d, ekran %d, sure %.3f -> %.3f, trafik x %.3f -> %.3f (8 sn molada ilerleme olmamali)"), MolaN, Mola, OtoMola[0], Sure, OtoMola[2], Trafikler.Num() ? Trafikler[0].P.X : 0.f);
-				Bas(80); OtoMola[0] = Sure; break;
+				Bas(91); Bas(80); OtoMola[0] = Sure; break;
 			case 34: UE_LOG(LogTemp, Warning, TEXT("KERVAN mola: devamdan sonra sure %.3f -> %.3f, ekran %d"), OtoMola[0], Sure, Mola); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
