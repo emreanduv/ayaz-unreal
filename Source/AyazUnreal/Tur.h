@@ -295,6 +295,21 @@ public:
 	float KvEnYakin = 1e9f, KvDorseYakin = 1e9f;   // CI: oyuncu ile trafik arasındaki en kısa mesafe (iç içe geçme denetimi)
 	int32 KvSiradaki() const;
 	bool KvOynanir(int32 N) const;
+	// Mola (Emre'nin kuralı G128; Klasik pauseGame/#pause, #setp): 0 yok, 1 mola ekranı, 2 ayarlar. Oyunda Mola > 0 iken her şey durur.
+	int32 Mola = 0;
+	double MolaMenuT = -1.0;   // Ana Menü iki dokunuşla onaylanır (ilk dokunuşun duvar saati; 4 sn geçerli, Klasik eraseArm gibi)
+	bool bArkaIstek = false;   // uygulama arka plana gitti (bildirim, arama, kilit ekranı): sonraki karede mola açılır
+	bool bSes = true, bTelsiz = true;   // Klasik SAVE.muted (tersi) ve SAVE.telsiz
+	int32 MolaN = 0;           // CI: açılan mola sayısı
+	float OtoMola[3] = { 0.f, 0.f, 0.f };   // CI: molaya girerken süre ve trafik konumu
+	FDelegateHandle ArkaH[2];
+	void MolaAc();
+	void Kurtar();             // Klasik rescue(): "Aracı yola çıkar"
+	void SesUygula();
+	void AyarKaydet();
+	void AyarYukle();
+	void ArkaPlan() { bArkaIstek = true; }
+	virtual void EndPlay(const EEndPlayReason::Type Neden) override;
 
 	ETurFaz Faz = ETurFaz::Dil;
 	bool bTr = true;
@@ -334,6 +349,8 @@ private:
 	void Y(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true);
 	void D(ATurOyun* O, int32 Id, float X, float Yy, float W, float H, const FString& Etiket, bool bSecili, float Olcek);
 	void KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
+	void MolaPaneli(ATurOyun* O, float W, float Hh);
+	void AyarPaneli(ATurOyun* O, float W, float Hh);
 	static FString KsMetin(int32 I);
 	void Harita(ATurOyun* O, float X, float Yy, float R);
 	float S = 1.f, TB = 1.f;
