@@ -3777,7 +3777,7 @@ void ATurHUD::YardimPaneli(ATurOyun* O, float W, float Hh)
 	const FLinearColor Beyaz(1.f, 1.f, 1.f), Kirmizi(0.85f, 0.12f, 0.1f), Sari(1.f, 0.82f, 0.2f), Tus(0.81f, 0.88f, 0.81f);
 	const int32 Dl = O->bTr ? 0 : 1;
 	DrawRect(FLinearColor(0.f, 0.03f, 0.08f, 0.66f), 0, 0, W, Hh);
-	const float Pw = FMath::Min(W - 40.f * S, 1500.f * S), Px = (W - Pw) * 0.5f, Py = 16.f * S, Ph = Hh - 32.f * S;
+	const float Pw = FMath::Min(W - 40.f * S, 1360.f * S), Px = (W - Pw) * 0.5f, Py = 16.f * S, Ph = Hh - 32.f * S;
 	const float X0 = Px + 24.f * S, Iw = Pw - 48.f * S - 18.f * S;   // sağda kaydırma çubuğuna yer
 	DrawRect(FLinearColor(0.04f, 0.06f, 0.1f, 0.96f), Px, Py, Pw, Ph);
 	DrawRect(Kirmizi, Px, Py, Pw, 6.f * S);
@@ -3786,7 +3786,7 @@ void ATurHUD::YardimPaneli(ATurOyun* O, float W, float Hh)
 	const float Cy0 = Py + 96.f * S, Cy1 = Py + Ph - 14.f * S, Ch = Cy1 - Cy0;
 
 	UFont* F = GEngine->GetMediumFont();
-	const float OlcB = 0.5f, OlcT = 0.56f, Pad = 16.f * S;
+	const float OlcB = 0.66f, OlcT = 0.74f, Pad = 18.f * S;   // okunur boy: 720p Mac'te 0,5 çok küçük kaldı (ci 25)
 	auto Gen = [&](const FString& Str, float Olc) { float w = 0, h = 0; GetTextSize(Str, w, h, F, Olc * TB * S); return w; };
 	auto Sar = [&](const FString& Str, float MaxW, float Olc)
 	{
