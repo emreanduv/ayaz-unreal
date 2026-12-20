@@ -1,0 +1,314 @@
+{
+ "tr": {
+  "help": "Nasıl Oynanır",
+  "keys": "Klavye",
+  "ipucu": [
+   [
+    "Deneme sürüşü, hemzemin geçit, manevra ve montaj",
+    "Yeni bir bölgede menüden deneme sürüşü yap: boş, tam boy uzatılmış dorseyle git, engelleri İŞARETLE; etüt raporu eksiksiz çıkar ve prim alırsın. Bazı kanat seferleri 80 m sınıfıdır. Alçak uç çerçevesi kanadı indirir, alçak kabloların altından geçersin ama en çok 40 km/sa. Hemzemin geçitte bariyer inerse dur çizgisinde bekle. Dağ sahalarında son kısma eskort yönlendirmesiyle geri geri girilir. Kule, nasel ve kanat teslim edince vinçle montajı sen yönetirsin; türbin parça parça yükselir."
+   ],
+   [
+    "Güzergâh etüdü ve deneme sürüşü",
+    "Kanat, kule ve nasel seferinde evrak ekranında etüt raporu çıkar. Pilot aracın bulduğu engeller dört renkle işaretlenir: yeşil geçer; sarı küçük iş (dal budama, levha taşıma, telefon kablosunu yükseltme); turuncu orta düzey iş (yol genişletme, dolgu, OG direği deplase); kırmızı büyük iş. İşaretli engeller yükten önce düzenlenir ve yol o bölgede hazır kalır. Yol işlerini yatırımcı öder, sen yüzde 10 pay verirsin. Düzenlenmeyen sarı engel yüke zarar verir; turuncu engelde durursun ve bedelin yüzde 30unu ödeyerek acil ekip çağırırsın."
+   ],
+   [
+    "Gece izni, hız ve refakat",
+    "Özel yük izni şart koyar: yoğun güzergâhta (Marmara, Trakya) kanat ve kule yalnız gece taşınır, gece ücreti navluna eklenir. Özel yüklü araç yerleşimde 30, dışında 50 km/sa ile gider. Kanat ve nasel seferlerinde konvoyun önünde trafik polisi ya da jandarma yürür, köy girişlerinde trafiği durdurur."
+   ],
+   [
+    "Korna, dörtlü, sinyal ve telsiz",
+    "Sağ alttaki boru KORNA (H), kırmızı üçgen DÖRTLÜ (Z). Yavaşken direksiyonu bir yöne tutunca sinyal kendiliğinden yanar. Eskortlar telsizden ileriyi okur: viraj, köy girişi, karşıdan gelen araç. Eskortsuz seferde yalnız sevkiyat merkezi arar: yakıt, takograf, hava, hız ve teslim için. Radyo açıkken Mr. Anduv! FM ara ara yol ve hava bülteni verir."
+   ],
+   [
+    "Yakıt ve kantar",
+    "Göstergedeki Yakıt satırı depodaki motorindir; sarıysa sahaya yetmez. Dinlenme tesisinde dur ve YAKIT AL (litresi 89 ₺, sefer raporunda Motorin satırı). Biterse yol yardım gelir, pahalıya patlar. Ağır yüklerde yol üstündeki kantarda dur ve TARTIL; tartılmadan geçersen 5.000 ₺ ceza."
+   ],
+   [
+    "Fotoğraf modu",
+    "Mola menüsünden FOTOĞRAF MODU (klavyede F): sürükleyerek döndür, iki parmakla yaklaş, SAAT ile ışığı değiştir, ÇEK ile Kervan Yolu imzalı fotoğrafı kaydet ya da paylaş."
+   ],
+   [
+    "Takograf ve mola",
+    "Sürüş satırı takograftır: tır hareket ettikçe işler. 4,5 saat dolmadan dinlenme tesisinde dur ve MOLA VER (45 dk); molasız 4,5 saat sürersen ceza yazılır. Kanat seferinde rüzgâr 15 m/s üstündeyse kanat limandan çıkmaz: kapıda RÜZGÂRIN DİNMESİNİ BEKLE."
+   ],
+   [
+    "Liman, gümrük ve belgeler",
+    "İthal yükler (kanat, nasel, göbek, aktarma organı) gemiden liman vinciyle indirilir ve gümrüklü sahada bekler. Spanzetleri bağla, gümrük kanopisinin altında dur ve MUAYENEYE GÖSTER. Beyanname kapanınca ağır ve gabari dışı yük için sefer evrakını al: özel yük taşıma izin belgesi, karayolu kullanım bedeli, gerekiyorsa yol düzenlemesi protokolü. Liman çıkış kapısında dur; belgeler tamamsa bariyer açılır. Bedeller navlundan düşer, teslim raporunda kalem kalem görünür."
+   ],
+   [
+    "Blade lifter aktarması",
+    "Ege yolunda kanat uzun dorseyle köy sokağına giremez. Önce aktarma sahasında dur: mobil vinç kanadı blade lifter'a aktarır. Vinç ve lifter kirası masraf olarak, lifter ek bedeli gelir olarak rapora yazılır. Sonra köyde KANADI KALDIR."
+   ],
+   [
+    "Mr. Anduv! FM",
+    "Kabindeki FM düğmesi radyoyu açar, kapatır; basılı tutarsan sıradaki şarkıya geçer. Klavyede R aç/kapat, N sonraki şarkı. Müzik sesi Ayarlar'da. Uyarı gelince müzik kendiliğinden kısılır."
+   ],
+   [
+    "Sürüş",
+    "Sağda GAZ ve FREN pedalları, solda direksiyon okları var. Durunca FREN'e basılı tutarsan geri gider."
+   ],
+   [
+    "Bölgeler",
+    "Serbest Sürüş'te bölgeni seç: Marmara (Bandırma Limanı → Balıkesir Yaylası), Ege (Aliağa Limanı → Bergama Tepeleri) İç Anadolu (Samsun Limanı → Sivas Yaylası) ya da Trakya (Tekirdağ Limanı → Ganos Dağı). Ege'de dağ yolları, zeytinlikler ve dar köy sokakları; Sivas'ta kar, buz ve tipi; Trakya'da ayçiçeği tarlaları ve yan rüzgâr var."
+   ],
+   [
+    "Yoğun sis",
+    "Karadeniz yaylasında ve Bolu Dağı'nda bulut ara sıra yola iner: görüş 150 m'ye düşer, gök griye döner. Görebildiğin mesafede durabileceğin hızla git (en çok 50 km/sa), önündeki araçla aranı aç, sağında kal."
+   ],
+   [
+    "Kar koridoru",
+    "Karlı yolların yayla kesiminde küreme aracı ara sıra yalnız tek şerit açar: iki yanda tır boyunu aşan kar duvarı, zeminde sıkışmış kar. Yolun ortasından, en çok 30 km/sa geç; karşıdan gelen araç koridorun öbür ucunda bekler. Duvara sürtünürsen yavaşlarsın ve yük hafif hasar alır; uzun kanatla virajı geniş al."
+   ],
+   [
+    "Yan rüzgâr",
+    "Trakya'da sağ üstte rüzgâr göstergesi çıkar. Rüzgâr hamle yaptıkça kanat ve kule yelken gibi çeker, tır yoldan kayar. Gösterge turuncuya dönünce yavaşla; uyarı hangi hıza inmen gerektiğini söyler."
+   ],
+   [
+    "Kar zinciri",
+    "Sivas yolunda kar çizgisinin üstü buz tutar: yokuşta patinaj yaparsın, fren zayıflar. Yolun üstündeki ZİNCİR TAKMA ALANI tabelasının altında mavi halkada dur ve ZİNCİR TAK'a bas. Zincirle en çok 40 km/sa."
+   ],
+   [
+    "Kanat kaldırıcı",
+    "Ege'de kanat taşırken dar köy sokağından önce dur ve KANADI KALDIR'a bas; kanat havaya dikilir, evlerin üstünden geçer. Kalkıkken en çok 18 km/sa gidilir. Köyden sonra enerji hattı var: önünde dur ve kanadı indir."
+   ],
+   [
+    "Trafik kuralları",
+    "Tır için açık yolda 80, köyde 50, liman ve şantiyede 30 km/sa; özel izinli ağır ve geniş yükte (kanat, nasel, kule, hub, güç aktarma) en çok 60, zincirle 40. Sınır hız göstergesinin solundaki levhada yazar. EDS kameralarında sınırı 5 km/sa aşarsan 2.500 ₺ ceza yazılır. Sağ şeritte kal: karşıdan otomobil, dolmuş, otobüs, pikap ve traktör gelir. Geniş ve ağır yükte önünde GENİŞ YÜK levhalı eskort aracı gider; karşı trafik kenara çekilip bekler, yine de virajda yükün karşı şeride taşmamasına dikkat et."
+   ],
+   [
+    "Yük kayması",
+    "Virajda hızlı gidersen ya da sert frene basarsan yük kayar ve hasar yazılır. Uyarı hangi hıza inmen gerektiğini söyler; hız yazısı turuncuya dönerse yavaşla. Viraja girmeden yavaşla, direksiyona kısa kısa dokun."
+   ],
+   [
+    "Seferler",
+    "1923 seferin her biri farklı: SCADA ve kesici kasaları, kule segmenti, kanat, nasel, hub, güç aktarma, ankraj kafesi, malzeme konteyneri, acil yedek parça ve dönüş. İlk 3 sefer ücretsiz."
+   ],
+   [
+    "Yükleme",
+    "Kasalı seferlerde forkliftle kasaları dorseye dizersin. Kule ve kanadı liman vinci yükler; sen spanzetle bağlarsın."
+   ],
+   [
+    "Hasar",
+    "Yol dışına çıkmak, sert viraj, ani fren, çarpışma ve kanadın şeve sürtmesi yüke hasar verir."
+   ],
+   [
+    "Teslim",
+    "Yeşil halkada durup TESLİM ET'e bas. Drone yükü tarar; hasar ve gecikme navlundan düşülür, sigorta muafiyeti aşan kısmın bir bölümünü öder."
+   ],
+   [
+    "Kamera",
+    "Sağ üstteki kamera düğmesi: dış kamera ve kabin içi (telefon dikken ön kamera). Ekranı sürükleyerek etrafa bakarsın."
+   ],
+   [
+    "Serbest Sürüş",
+    "Görev ve süre yok; günün saatini seçip yolun tadını çıkar."
+   ],
+   [
+    "Kendi müziğinle sür",
+    "Spotify, YouTube ya da başka bir uygulamada müzik dinlerken sürmek için Ayarlar › Müzik: Kapalı de. Oyunun müziği susar; motor, fren ve telsiz sesleri müziğinle birlikte çalar."
+   ]
+  ],
+  "tus": [
+   [
+    "W / Yukarı",
+    "Gaz"
+   ],
+   [
+    "S / Aşağı",
+    "Fren, geri"
+   ],
+   [
+    "A D / Sol Sağ",
+    "Direksiyon"
+   ],
+   [
+    "Boşluk / E",
+    "İşlem düğmesi"
+   ],
+   [
+    "C",
+    "Kamera"
+   ],
+   [
+    "P / Esc",
+    "Mola"
+   ],
+   [
+    "L / K / J",
+    "Şerit takip / Hız sabitleyici / Hız limitleyici"
+   ],
+   [
+    "H / Z / F",
+    "Korna / Dörtlü / Fotoğraf"
+   ],
+   [
+    "G",
+    "Siren (acil araçlar)"
+   ],
+   [
+    "Oyun kolu",
+    "RT gaz · LT fren · sol çubuk direksiyon"
+   ],
+   [
+    "Oyun kolu",
+    "A işlem · B korna · X kamera · Y dörtlü · Start mola · menüde yön + A"
+   ]
+  ]
+ },
+ "en": {
+  "help": "How to Play",
+  "keys": "Keyboard",
+  "ipucu": [
+   [
+    "Dummy run, level crossing, manoeuvre and assembly",
+    "In a new region do a dummy run from the menu: drive with an empty, fully extended trailer and MARK obstacles; the survey becomes complete and you earn a bonus. Some blade jobs are 80 m class. A low tip frame lowers the blade so you pass under low cables, but max 40 km/h. At a level crossing wait at the stop line when the barriers come down. On mountain sites the last stretch is entered in reverse with an escort guiding. After delivering tower, nacelle or blade you run the crane assembly; the turbine rises piece by piece."
+   ],
+   [
+    "Route survey and dummy run",
+    "On blade, tower and nacelle jobs the papers screen shows a route survey. Obstacles found by the pilot vehicle are colour-coded: green passes; yellow is minor work (trim branches, move signs, raise phone cables); orange is moderate work (widen the road, backfill, relocate an MV pole); red is major work. Ticked obstacles are fixed before the load moves and the road stays ready in that region. An unfixed yellow obstacle damages the load; the investor pays for road works and you pay a 10 percent share; at an orange one you stop and pay 30 percent for an emergency crew."
+   ],
+   [
+    "Night permit, speed and escort",
+    "The abnormal load permit sets conditions: on busy routes (Marmara, Thrace) blades and towers move only at night, with a night rate on the freight. Abnormal load vehicles run at 30 km/h in built-up areas and 50 km/h outside. On blade and nacelle jobs a police or gendarmerie car leads the convoy and holds traffic at village entries."
+   ],
+   [
+    "Horn, hazards, signals and radio",
+    "Bottom right: the horn button is the HORN (H), the red triangle the HAZARDS (Z). Hold the steering to one side at low speed and the turn signal comes on by itself. Escorts read the road ahead over the radio: bends, village entries, oncoming traffic. Without an escort only dispatch calls: fuel, tachograph, weather, speed and delivery. With the radio on, Mr. Anduv! FM airs road and weather bulletins."
+   ],
+   [
+    "Fuel and weigh station",
+    "The Fuel row shows the diesel in your tank; yellow means it will not reach the site. Stop at the rest area and REFUEL (89 ₺/L, listed as Diesel in the job report). Run dry and roadside service comes, at a price. With heavy loads, stop at the weigh station and WEIGH; skipping it costs a 5,000 ₺ fine."
+   ],
+   [
+    "Photo mode",
+    "From the pause menu choose PHOTO MODE (F on keyboard): drag to orbit, pinch to zoom, TIME changes the light, SHOOT saves or shares a Kervan Yolu signed photo."
+   ],
+   [
+    "Tachograph and breaks",
+    "The Driving row is the tachograph: it runs while the truck moves. Stop at the rest area and TAKE A BREAK (45 min) before 4.5 hours; drive 4.5 hours without one and you get a fine. On blade jobs, if the wind is above 15 m/s the blade does not leave the port: WAIT FOR THE WIND TO DROP at the gate."
+   ],
+   [
+    "Port, customs and permits",
+    "Imported cargo (blade, nacelle, hub, drive train) is lifted off the ship by the port crane and waits in the bonded area. Strap it, stop under the customs canopy and PRESENT FOR INSPECTION. Once the declaration closes, get the trip permits for heavy and oversize loads: abnormal load road permit, road use fee and, where needed, a road modification protocol. Stop at the port exit gate; with complete papers the barrier opens. Fees come out of the freight and are itemised in the delivery report."
+   ],
+   [
+    "Blade lifter transfer",
+    "On the Aegean route a blade on the long trailer cannot enter the village street. Stop at the transfer yard first: the mobile crane moves the blade to the blade lifter. Crane and lifter hire are costs, the lifter surcharge is income. Then RAISE THE BLADE in the village."
+   ],
+   [
+    "Mr. Anduv! FM",
+    "The FM button in the cab turns the radio on or off; hold it to skip to the next song. Keyboard: R on/off, N next song. Music volume is in Settings. Music dips automatically when a warning appears."
+   ],
+   [
+    "Driving",
+    "GAS and BRAKE pedals are on the right, steering arrows on the left. Hold BRAKE when stopped to reverse."
+   ],
+   [
+    "Regions",
+    "Pick your region in Free Ride: Marmara (Bandırma Port → Balıkesir Uplands), Aegean (Aliağa Port → Bergama Hills) Central Anatolia (Samsun Port → Sivas Plateau) or Thrace (Tekirdağ Port → Mount Ganos). The Aegean has mountain roads, olive groves and narrow village streets; Sivas has snow, ice and blizzards; Thrace has sunflower fields and crosswinds."
+   ],
+   [
+    "Dense fog",
+    "On the Black Sea plateau and Bolu Mountain the cloud sometimes comes down to the road: visibility drops to 150 m and the sky turns grey. Drive at a speed you can stop within what you see (max 50 km/h), keep your distance and keep right."
+   ],
+   [
+    "Snow corridor",
+    "On the high stretch of snowy roads the plough sometimes opens only a single lane: walls of snow taller than the truck on both sides, packed snow underfoot. Keep to the middle, max 30 km/h; oncoming traffic waits at the far end. Scraping a wall slows you down and lightly damages the cargo; take bends wide with a long blade."
+   ],
+   [
+    "Crosswind",
+    "In Thrace a wind gauge appears at the top right. As the wind gusts, a blade or tower pulls like a sail and the truck drifts. When the gauge turns orange, slow down; the warning tells you which speed to drop to."
+   ],
+   [
+    "Snow chains",
+    "Above the snow line on the Sivas road the asphalt is icy: you spin on climbs and the brakes weaken. Stop in the blue ring under the CHAIN-UP AREA gantry and tap FIT CHAINS. Max 40 km/h with chains."
+   ],
+   [
+    "Blade lifter",
+    "When hauling a blade in the Aegean, stop before the narrow village street and tap RAISE BLADE; the blade tilts up and passes over the houses. Top speed is 18 km/h while raised. A power line follows the village: stop in front of it and lower the blade."
+   ],
+   [
+    "Traffic rules",
+    "Trucks: 80 on open roads, 50 in villages, 30 at the port and on site; special-permit heavy and wide loads (blade, nacelle, tower, hub, drive train) max 60, with chains 40. The current limit is on the sign left of the speed. Speed cameras fine you 2,500 ₺ if you are more than 5 km/h over. Keep right: cars, shared taxis, coaches, pickups and tractors come the other way. With wide and heavy loads a WIDE LOAD escort vehicle drives ahead and oncoming traffic pulls over and waits; still, keep your load out of the other lane on bends."
+   ],
+   [
+    "Cargo shift",
+    "Taking a bend too fast or braking hard makes the cargo shift and causes damage. The warning tells you which speed to slow down to; if the speed turns orange, ease off. Slow down before the turn and tap the steering gently."
+   ],
+   [
+    "Jobs",
+    "Each of the 1923 jobs is different: SCADA and switchgear crates, tower segments, blades, nacelles, hubs, drive trains, anchor cages, material containers, urgent spare parts and returns. The first 3 jobs are free."
+   ],
+   [
+    "Loading",
+    "For crate jobs you load the trailer with the forklift. The port crane loads towers and blades; you strap them down."
+   ],
+   [
+    "Damage",
+    "Going off road, harsh corners, sudden braking, collisions and the blade scraping slopes damage the cargo."
+   ],
+   [
+    "Delivery",
+    "Stop in the green ring and tap DELIVER. A drone scans the cargo; damage and delays come off the freight, insurance pays part of the amount above the deductible."
+   ],
+   [
+    "Camera",
+    "The camera button (top right): chase view and cab view (front cam in portrait). Drag the screen to look around."
+   ],
+   [
+    "Free Drive",
+    "No jobs, no clock; pick the time of day and enjoy the road."
+   ],
+   [
+    "Drive to your own music",
+    "To drive while listening to Spotify, YouTube or any other app, set Settings › Music: Off. The game music goes quiet while engine, brake and radio sounds mix with yours."
+   ]
+  ],
+  "tus": [
+   [
+    "W / Up",
+    "Gas"
+   ],
+   [
+    "S / Down",
+    "Brake, reverse"
+   ],
+   [
+    "A D / Left Right",
+    "Steer"
+   ],
+   [
+    "Space / E",
+    "Action button"
+   ],
+   [
+    "C",
+    "Camera"
+   ],
+   [
+    "P / Esc",
+    "Pause"
+   ],
+   [
+    "L / K / J",
+    "Lane keeping / Cruise control / Speed limiter"
+   ],
+   [
+    "H / Z / F",
+    "Horn / Hazards / Photo"
+   ],
+   [
+    "G",
+    "Siren (emergency vehicles)"
+   ],
+   [
+    "Controller",
+    "RT gas · LT brake · left stick steer"
+   ],
+   [
+    "Controller",
+    "A action · B horn · X camera · Y hazards · Start pause · menus: d-pad + A"
+   ]
+  ]
+ }
+}

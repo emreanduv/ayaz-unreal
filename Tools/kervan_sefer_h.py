@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tools/Data/kervan/{seferler,kartlar}.json → Source/AyazUnreal/KervanSefer.h (elle düzenleme yok).
+"""Tools/Data/kervan/{seferler,kartlar,yardim}.json → Source/AyazUnreal/KervanSefer.h (elle düzenleme yok).
 Kaynak Klasik'tir (web Kervan Yolu); bkz. KERVAN-ESLIK.md."""
 import json, os
 K = os.path.dirname(os.path.abspath(__file__))
@@ -23,6 +23,13 @@ for lg in ('tr', 'en'):
         for a, b, c in k['s']:
             kart.append('{%d,%d,%d,%d,%d}' % (i, 0 if lg == 'tr' else 1, s(a), s(b), 1 if 'neg' in c else (2 if 'pos' in c else 0)))
 ui = {k: [s(C['tr'][k]), s(C['en'][k])] for k in ('free','career','start','sub','freeDesc','total','km','done','fullT')}
+# Nasıl Oynanır (Klasik openHelp: HELP kartları + KEYS satırları; Tools/kervan_yardim.js)
+Y = json.load(open(os.path.join(K, 'Data/kervan/yardim.json'), encoding='utf-8'))
+yard = []
+for d, lg in enumerate(('tr', 'en')):
+    for a, b in Y[lg]['ipucu']: yard.append('{%d,0,%d,%d}' % (d, s(a), s(b)))
+    for a, b in Y[lg]['tus']: yard.append('{%d,1,%d,%d}' % (d, s(a), s(b)))
+yui = [[s(Y['tr'][k]), s(Y['en'][k])] for k in ('help', 'keys')]
 def esc(x): return x.replace('\\', '\\\\').replace('"', '\\"')
 o = ['// ÜRETİLDİ: Tools/kervan_sefer_h.py (kaynak: Klasik Kervan Yolu). Elle düzenleme.', '#pragma once', '#include "CoreMinimal.h"',
      'struct FKsSefer { int16 N; uint8 Tip, Bolge, Saat; int32 Ucret; uint8 Acil; uint8 Bayrak; };',
@@ -31,10 +38,13 @@ o = ['// ÜRETİLDİ: Tools/kervan_sefer_h.py (kaynak: Klasik Kervan Yolu). Elle
      'static const TCHAR* GKsBolge[] = {%s};' % ','.join('TEXT("%s")' % t for t in regs),
      'static const TCHAR* GKsAcil[] = {%s};' % ','.join('TEXT("%s")' % t for t in acil),
      'static const int32 GKsUi[][2] = {%s}; // %s' % (','.join('{%d,%d}' % tuple(v) for v in ui.values()), ' '.join(ui.keys())),
+     'struct FKsYardim { uint8 Dil, Tur; int32 A, B; }; // Tur 0: ipucu kartı (başlık, metin), 1: tuş satırı (tuş, iş)',
+     'static const int32 GKsYardimUi[][2] = {%s}; // help keys' % ','.join('{%d,%d}' % tuple(v) for v in yui),
      'static const TCHAR* GKsStr[] = {']
 o += ['TEXT("%s"),' % esc(x) for x in tab]
 o += ['};', 'static const FKsSefer GKsSefer[] = {' + ','.join(sat) + '};',
       'static const FKsBas GKsBas[] = {' + ','.join(satir) + '};',
-      'static const FKsSatir GKsSatir[] = {' + ','.join(kart) + '};', 'static const int32 GKsSeferSay = %d;' % len(sat)]
+      'static const FKsSatir GKsSatir[] = {' + ','.join(kart) + '};', 'static const int32 GKsSeferSay = %d;' % len(sat),
+      'static const FKsYardim GKsYardim[] = {' + ','.join(yard) + '};']
 open(os.path.join(K, '../Source/AyazUnreal/KervanSefer.h'), 'w', encoding='utf-8').write('\n'.join(o) + '\n')
-print(len(sat), 'sefer,', len(tab), 'metin,', len(kart), 'kart satırı; tipler', tipler, 'acil', acil, 'ui', list(ui))
+print(len(yard), 'yardım satırı,', len(sat), 'sefer,', len(tab), 'metin,', len(kart), 'kart satırı; tipler', tipler, 'acil', acil, 'ui', list(ui))

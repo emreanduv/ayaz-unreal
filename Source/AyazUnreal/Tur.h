@@ -295,8 +295,11 @@ public:
 	float KvEnYakin = 1e9f, KvDorseYakin = 1e9f;   // CI: oyuncu ile trafik arasındaki en kısa mesafe (iç içe geçme denetimi)
 	int32 KvSiradaki() const;
 	bool KvOynanir(int32 N) const;
-	// Mola (Emre'nin kuralı G128; Klasik pauseGame/#pause, #setp): 0 yok, 1 mola ekranı, 2 ayarlar. Oyunda Mola > 0 iken her şey durur.
+	// Mola (Emre'nin kuralı G128; Klasik pauseGame/#pause, #setp, #help): 0 yok, 1 mola ekranı, 2 ayarlar, 3 Nasıl Oynanır. Oyunda Mola > 0 iken her şey durur.
 	int32 Mola = 0;
+	int32 YardimDon = 0;          // Nasıl Oynanır kapanınca dönülecek ekran (Klasik backTo: 'setp' → ayarlar, 'pause' → mola)
+	float YardimKay = 0.f, YardimKayMax = 0.f;   // Nasıl Oynanır kaydırma (px); üst sınırı HUD yerleşimden yazar
+	float DokunY[5] = { 0.f, 0.f, 0.f, 0.f, 0.f };   // sürükleyerek kaydırma için son dokunuş yüksekliği
 	double MolaMenuT = -1.0;   // Ana Menü iki dokunuşla onaylanır (ilk dokunuşun duvar saati; 4 sn geçerli, Klasik eraseArm gibi)
 	bool bArkaIstek = false;   // uygulama arka plana gitti (bildirim, arama, kilit ekranı): sonraki karede mola açılır
 	bool bSes = true, bTelsiz = true;   // Klasik SAVE.muted (tersi) ve SAVE.telsiz
@@ -339,6 +342,10 @@ public:
 	int32 OtoAdim = 0;
 };
 
+// Nasıl Oynanır ekranının sarılmış satırları (HUD önbelleği)
+struct FYardimSatir { FString A, B; float Yy = 0.f; uint8 Tur = 0; };   // Tur 0 kart başlığı, 1 kart metni, 2 tuş satırı (A tuş, B iş), 3 imza
+struct FYardimKart { float Ust = 0.f, Alt = 0.f; };
+
 UCLASS()
 class ATurHUD : public AHUD
 {
@@ -351,6 +358,9 @@ private:
 	void KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
 	void MolaPaneli(ATurOyun* O, float W, float Hh);
 	void AyarPaneli(ATurOyun* O, float W, float Hh);
+	void YardimPaneli(ATurOyun* O, float W, float Hh);   // Klasik openHelp: HELP kartları, Klavye, Lisanslar ve kaynaklar, imza
+	TArray<FYardimSatir> YrSatir; TArray<FYardimKart> YrKart;
+	float YrBoy = 0.f; FVector3f YrAnahtar = FVector3f::ZeroVector;   // önbellek: genişlik, dil, yazı ölçeği değişince yeniden sarılır
 	static FString KsMetin(int32 I);
 	void Harita(ATurOyun* O, float X, float Yy, float R);
 	float S = 1.f, TB = 1.f;
