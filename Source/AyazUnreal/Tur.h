@@ -145,6 +145,12 @@ public:
 	bool bDortlu = false;
 	void DortluKur(UStaticMesh* Kup, UMaterialInterface* Mt);
 	void DortluYak(bool bYan);
+	// kasa dorsesi (Model 13; Klasik buildTrailer + buildCrate): üç kasa, etiketleri ve spanzetleri
+	UPROPERTY() TArray<UStaticMeshComponent*> Spanzet;          // Klasik world.straps (bağlanınca görünür)
+	UPROPERTY() TArray<UStaticMeshComponent*> KasaBant;         // etiketin üretici şeridi (Klasik OEM_COL)
+	UPROPERTY() TArray<class UTextRenderComponent*> KasaYazi;   // kasa başına 2 yan × (üretici, yük, KIRILACAK EŞYA)
+	void KasaEtiket(ACity* G, const FString& Oem, bool bTr);
+	void SpanzetGoster(bool bVar);
 };
 
 struct FKvEngel { FVector2D P; float R; };   // trafiğin geçmeyeceği gövde noktası (yarıçap = yarı en)
@@ -276,7 +282,7 @@ public:
 	UPROPERTY() TArray<class USoundBase*> KvEdsSes;   // Ses_eds1–2 (EDS kamerası bip; Klasik blip(900,900,.15))
 	int32 KvEdsI = 0, KvEdsN = 0;
 	void KvEdsBip();
-	void KvSesYukle();   // Ses_korna1–2, Ses_eds1–2
+	void KvSesYukle();   // Ses_korna1–2, Ses_eds1–2, Ses_spanzet1–2
 	float KvAsimT = 0.f, KvUyariT = 0.f, KvLatS = 0.f, KvKonf = 0.f, KvKonfV = 0.f, KvSonS = 0.f, KvToastT = 0.f;
 	FString KvToast; FLinearColor KvToastRenk = FLinearColor::White;
 	void KvToastGoster(const FString& InYazi, FLinearColor InRenk, float InSure) { KvToast = InYazi; KvToastRenk = InRenk; KvToastT = InSure; }
@@ -295,6 +301,22 @@ public:
 	float KvEnYakin = 1e9f, KvDorseYakin = 1e9f;   // CI: oyuncu ile trafik arasındaki en kısa mesafe (iç içe geçme denetimi)
 	int32 KvSiradaki() const;
 	bool KvOynanir(int32 N) const;
+	// Kariyer seferi (Klasik resetGame(m,n) + sefer(n)): KvSeferN 0 = Serbest. KvIs = Klasik G.job.type (Serbest tırda kanat).
+	int32 KvSeferN = 0; FString KvIs = TEXT("kanat"); FString KvOem; int32 KvSerbestSaat = -1;
+	bool bKvBagli = true;          // Klasik G.strapped: Kariyer'de yük spanzetle bağlanmadan gaz kilitli (lockGas)
+	float KvBagliUyariT = 0.f;     // Klasik G.warnT: "Önce yükü spanzetle bağla" 2 sn'de bir
+	int32 KvSpanzetN = 0;          // CI
+	UPROPERTY() ATurArac* DorseKanat = nullptr;
+	UPROPERTY() ATurArac* DorseKasa = nullptr;
+	UPROPERTY() TArray<class USoundBase*> KvSpanzetS;   // Ses_spanzet1–2 (spanzet cırcırı; Klasik blip(400,700,.2))
+	int32 KvSpanzetI = 0;
+	void KvSeferBaslat(int32 N);
+	void KvSpanzet();              // Klasik doStrap
+	bool KvSpanzetDugme() const;   // Klasik setAct(T('strap')): Kariyer'de yük bağlı değil ve tır duruyor
+	FString KvGorev() const;       // görev çubuğu (Klasik setObj)
+	bool KvAgirYuk() const { return KvIs == TEXT("kanat") || KvIs == TEXT("nasel") || KvIs == TEXT("kule") || KvIs == TEXT("aktarma") || KvIs == TEXT("hub"); }   // Klasik HEAVY
+	bool KvKanat() const { return KvIs == TEXT("kanat"); }
+	bool KvAgirBak(const FVector2D& P, const FVector2D& Dk, float Ahead) const;   // Klasik c.agir yol eğrisi denetimi
 	// Mola (Emre'nin kuralı G128; Klasik pauseGame/#pause, #setp, #help): 0 yok, 1 mola ekranı, 2 ayarlar, 3 Nasıl Oynanır. Oyunda Mola > 0 iken her şey durur.
 	int32 Mola = 0;
 	int32 YardimDon = 0;          // Nasıl Oynanır kapanınca dönülecek ekran (Klasik backTo: 'setp' → ayarlar, 'pause' → mola)
