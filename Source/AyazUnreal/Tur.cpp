@@ -3650,9 +3650,9 @@ void ATurOyun::Tick(float Dt)
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 kilit: pilot gaz verdi, tir %.2f m kipirdadi (0'a yakin olmali), dugme %d, gorev '%s', uyari '%s', eskort %s, dorse kasa %s"), FVector2D::Distance(Ben.P, FVector2D(OtoMola[0], OtoMola[1])), KvSpanzetDugme() ? 1 : 0, *KvGorev(), *KvToast, (EskortA && !EskortA->IsHidden()) ? TEXT("gorunur") : TEXT("gizli"), (Dorse == DorseKasa && DorseKasa && !DorseKasa->IsHidden()) ? TEXT("evet") : TEXT("hayir"));
 				Bas(100); break;
 			case 42: Foto(TEXT("k21_sefer1_bagli")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 spanzet: bagli %d, sayi %d, ses %d kayit, gorev '%s', uyari '%s'"), bKvBagli ? 1 : 0, KvSpanzetN, KvSpanzetS.Num(), *KvGorev(), *KvToast); break;
-			case 43: Git(40); KameraK = 1; break;
+			case 43: Git(40); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); KameraK = 1; break;
 			case 44: Foto(TEXT("k22_sefer1_yukaridan")); KameraK = 0; break;
-			case 45: Git(150); break;
+			case 45: Git(150); Ben.Rota.Reset(); for (int32 k = 150; k < H->Dug.Num(); ++k) Ben.Rota.Add(H->Dug[k].P); Ben.Ri = 1; break;
 			case 46: Foto(TEXT("k23_sefer1_yolda")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 yolda: hiz %.1f km/sa, telsiz '%s', govdeye en kisa bosluk %.2f m, yuk temasi %d"), Ben.Hiz * 3.6f, *Altyazi, KvDorseYakin, KvKazaN[1]); break;
 			case 47: Menuye(); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 menu: sefer %d, yuk %s, saat %d, dorse kanat %s"), KvSeferN, *KvIs, Saat, Dorse == DorseKanat ? TEXT("evet") : TEXT("hayir")); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
@@ -3828,6 +3828,8 @@ void ATurOyun::Tick(float Dt)
 		Ben.A->Kol->TargetArmLength = Uz[KameraK] + Sp * 3.f;
 		// kanat tırı: kamera kabinin arkasında, kanat kökünün üstünden yola bakar (kanat görüşü kapatmaz)
 		if (bKervan && Arac == 2) { Ben.A->Kol->TargetArmLength = (KameraK == 1 ? 2600.f : 1500.f) + Sp * 2.f; Ben.A->Kol->SocketOffset.Z = KameraK == 1 ? 2200.f : 1050.f; }
+		// kanat dışı yük (Klasik camTarget: yatayda 19 m geride, 7,2 m yukarıda, 6 m önde 2,2 m'ye bakar): kasalar ve spanzetler kadrajda
+		if (bKervan && Arac == 2 && !KvKanat() && KameraK == 0) { Ben.A->Kol->TargetArmLength = 1900.f + Sp * 2.f; Ben.A->Kol->SocketOffset.Z = 390.f; }
 		if (Faz == ETurFaz::Oyun)
 		{
 			// kamera binanın içine girmesin: arabanın arkasında ilk duvara kadar kısalt
@@ -4300,7 +4302,7 @@ void ATurHUD::DrawHUD()
 			const float Lx = 40.f * S, Ly = 200.f * S;
 			DrawRect(FLinearColor(0.8f, 0.05f, 0.05f), Lx, Ly, 64.f * S, 64.f * S); DrawRect(FLinearColor::White, Lx + 7.f * S, Ly + 7.f * S, 50.f * S, 50.f * S);
 			Y(TEXT("50"), Lx + 32.f * S, Ly + 32.f * S, 0.9f, FLinearColor::Black, true);
-			Y(FString::Printf(TEXT("%s: %d"), *O->T(TEXT("Kanat ucu teması"), TEXT("Blade tip hits")), O->KanatHasar), Lx + 80.f * S, Ly + 18.f * S, 0.7f, O->KanatHasar ? Kirmizi : Beyaz, false, false);
+			if (O->KvKanat()) Y(FString::Printf(TEXT("%s: %d"), *O->T(TEXT("Kanat ucu teması"), TEXT("Blade tip hits")), O->KanatHasar), Lx + 80.f * S, Ly + 18.f * S, 0.7f, O->KanatHasar ? Kirmizi : Beyaz, false, false);
 		}
 		else
 		{
