@@ -50,7 +50,8 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 
 ## 2. Sefer akışı (aşamalar)
 - [ ] drone: açılıştaki tanıtım uçuşu.
-- [ ] fork: limanda yükleme.
+- [ ] fork: limanda yükleme. Klasik'te Kariyer kasa seferi forkliftsiz başlar (Emre, 12 Ara 2026: "forkliftle başlamasın, direkt tır sürelim"): kasalar dorsede hazır; forklift yalnız Serbest yük alımında.
+- [~] Sefer başlangıcı ve spanzet (Klasik `resetGame` + `lockGas` + `doStrap`), 21 Ara: `KvSeferBaslat(N)` yük türünü, saati ve üreticiyi Klasik tablodan alır; kasa seferinde kasa dorsesi + üç kasa, görev çubuğu "Yük vinçle dorseye kondu: spanzetle bağla", bağlanmadan gaz kilitli ("Önce yükü spanzetle bağla"), sarı SPANZET BAĞLA düğmesi (Space / E / A), spanzetler görünür, "Yük bağlandı", görev "Yükü rüzgâr sahasına teslim et". Mac ci 28 (k20–k23): tır kilitliyken 0,00 m kıpırdadı, bağlanınca yola çıktı, merkez "Liman çıkışın sisteme düştü" dedi, 42,0 FPS; TestFlight 1.0.119 (iOS 19). Kalan: ilk kez gösterilen ipucu kartları (Klasik `coach('strap')`, `coach('gas')`), yük durumu satırı (Klasik `r1b`: "0/3" ya da "%100").
 - [~] drive: sürüş (Modern'de Marmara'da kanat sürüşü var).
 - [ ] tahliye: boşaltma.
 - [ ] montaj: vinçle montaj.
@@ -67,7 +68,7 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 - [ ] aktarma
 - [ ] ankraj
 - [ ] konteyner
-- [ ] kasa
+- [~] kasa: kasa dorsesi (uzamamış dorse, arka boji 10,5 m) ve üç kasa (Poly Haven wooden_crate_01, CC0; Klasik ölçüsü 1,55 × 1,75 × 1,3 m, palet), iki yanda etiket (üretici şeridi Klasik `OEM_COL`, SCADA PANOSU / KESİCİ / YEDEK PARÇA, ↑ ↑, KIRILACAK EŞYA), spanzetler; eskort yok, telsiz yalnız sevkiyat merkezi (m_cikis, m_santiye, m_teslim); trafik dorse boyu 12,9 m, yük noktaları 3/7/11 m (Klasik `hitTr`), yol veren araç Klasik `c.agir` ile; kamera Klasik `camTarget` (19 m geride, 7,2 m yukarıda). Kalan: m_hiz (tırın hız sınırı, Klasik `curLimit`), teslim, drone, sonuç.
 - [ ] yedek
 - [ ] dönüş (boş)
 
@@ -129,6 +130,7 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 0. Bölüm 0'daki test notları: her çalışma önce buradaki açık maddeleri kapatır.
 1. Menü + kariyer iskeleti: dil, sekmeler, sefer kartı; `seferler.json` → Unreal.
 2. Marmara'da sefer 1–3'ü uçtan uca Klasik'le aynı kur: kasa, kule, kanat; drone → yükleme → sürüş → tahliye → montaj → sonuç.
+   - Sefer 1 (kasa): [x] başlangıç ve spanzet (21 Ara) · [ ] tırın hız sınırı ve m_hiz · [ ] teslim halkası ve TESLİM ET · [ ] drone taraması · [ ] tahliye/montaj (Klasik'te kasa için ne varsa) · [ ] sefer sonu raporu (ücret, kesinti, yıldız; KvBitti/KvPara/KvKm) · [ ] KvOynanir(1).
 3. Kalan yük türleri.
 4. Acil görevler.
 5. Bölgeler, birer birer.
