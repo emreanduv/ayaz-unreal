@@ -68,7 +68,7 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 - [ ] aktarma
 - [ ] ankraj
 - [ ] konteyner
-- [~] kasa: kasa dorsesi (uzamamış dorse, arka boji 10,5 m) ve üç kasa (Poly Haven wooden_crate_01, CC0; Klasik ölçüsü 1,55 × 1,75 × 1,3 m, palet), iki yanda etiket (üretici şeridi Klasik `OEM_COL`, SCADA PANOSU / KESİCİ / YEDEK PARÇA, ↑ ↑, KIRILACAK EŞYA), spanzetler; eskort yok, telsiz yalnız sevkiyat merkezi (m_cikis, m_santiye, m_teslim); trafik dorse boyu 12,9 m, yük noktaları 3/7/11 m (Klasik `hitTr`), yol veren araç Klasik `c.agir` ile; kamera Klasik `camTarget` (19 m geride, 7,2 m yukarıda). Kalan: m_hiz (tırın hız sınırı, Klasik `curLimit`), teslim, drone, sonuç.
+- [~] kasa: kasa dorsesi (uzamamış dorse, arka boji 10,5 m) ve üç kasa (Poly Haven wooden_crate_01, CC0; Klasik ölçüsü 1,55 × 1,75 × 1,3 m, palet), iki yanda etiket (üretici şeridi Klasik `OEM_COL`, SCADA PANOSU / KESİCİ / YEDEK PARÇA, ↑ ↑, KIRILACAK EŞYA), spanzetler; eskort yok, telsiz yalnız sevkiyat merkezi (m_cikis, m_santiye, m_teslim); trafik dorse boyu 12,9 m, yük noktaları 3/7/11 m (Klasik `hitTr`), yol veren araç Klasik `c.agir` ile; kamera Klasik `camTarget` (19 m geride, 7,2 m yukarıda). 22 Ara: tırın hız sınırı ve `m_hiz` geldi (6. bölüm). Kalan: teslim, drone, sonuç.
 - [ ] yedek
 - [ ] dönüş (boş)
 
@@ -93,8 +93,8 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 
 ## 6. Yol ve kurallar
 - [x] Refakat aracı. [~] Karşı trafiğin dorseli tıra yol vermesi (sağa çekilip yavaş geçer, virajda 6,6 m banket, dörtlü, çarpma/sürtünme cezası ve kırmızı "!", karşı şeritte korna ve uyarı). [ ] Polis (marmara) ya da jandarma, Klasik'teki kuralla.
-- [~] Hız sınırları ve EDS (Klasik `baseLimit`, `trafficRules`): ekip ve servis aracında var (levha, uyarı, EDS kamerası, Kariyer'de ceza); kanat tırında sınır hâlâ sabit 50 (Klasik'te ağır yükte 30/50).
-- [x] Telsiz: Emre'nin sesi, 24 anons. [~] tetiklerin hepsi.
+- [x] Hız sınırları ve EDS (Klasik `baseLimit`, `curLimit`, `trafficRules`), 22 Ara: tır, ekip ve servis aynı kuralla. Sınır Klasik'ten dökülür (`Tools/kervan_limit.js` web oyununu açıp `baseLimit(i)`'yi okur; `dunya.js` kent kesimi KENT dahil → `limit-marmara.json` → `KervanSefer.h` `GKsLimit`/`GKsEds`), değişim noktaları Modern rotaya izdüşürülür: rota başı ve sonu 99 m 30, Bandırma çıkışı 50, açık yol 80, Edincik/köy kesimleri 50 (Modern S: 0–756 50, 756 80, 1726 50, 4412 80, 7808 50, 9503 80, 10004 50, 11255 80, 13903 30). Kariyer'de ağır yükte (HEAVY) 50 ve altı 30, 80 de 50; Serbest'te iş 'free', ağır sayılmaz. Sınırın değiştiği her yerde levha; EDS kameraları Klasik `CAMS` yerinde (Modern S 4157 ve 9303; eskiden rotanın %33/%68'i). HUD levhası o anki sınır (eskiden tırda sabit 50). Mac ci 29 (k24, k25): S 6055'te sınır 80, EDS'den kasa tırıyla 51,7 km/sa (sınır 50) → "EDS: hız uygun", 42,4 FPS; TestFlight 1.0.120 (iOS 20). Klasik'te olup Modern'de donanımı henüz olmayan sınırlar: alçak uç çerçevesi 40 (`G.alcak`), zincir 40, blade lifter; o donanımlarla gelecek.
+- [x] Telsiz: Emre'nin sesi, 24 anons. [~] tetiklerin hepsi. 22 Ara: hız anonsları Klasik `telsiz.js` gibi `curLimit`'e bağlı: eskortsuz seferde merkez `m_hiz` (sınır + 8 üstünde 6 sn; merkez anonsları arası 45 sn, `m_hiz` kendi beklemesi 240 sn), eskortlu seferde refakat `hiz` (sınır + 6 üstünde 4 sn, 80 sn); eskortlu seferde merkez konuşmaz (eskiden sabit 56/66 km/sa idi).
 - [ ] Rüzgâr bekletmesi (windHold).
 - [~] Gece seferi. [ ] Karşı far kamaşması.
 - [ ] Yağmur ve silecek, camda yağmur. [ ] Çamur (dozer çekmesi). [ ] Kar ve zincir.
@@ -130,7 +130,7 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 0. Bölüm 0'daki test notları: her çalışma önce buradaki açık maddeleri kapatır.
 1. Menü + kariyer iskeleti: dil, sekmeler, sefer kartı; `seferler.json` → Unreal.
 2. Marmara'da sefer 1–3'ü uçtan uca Klasik'le aynı kur: kasa, kule, kanat; drone → yükleme → sürüş → tahliye → montaj → sonuç.
-   - Sefer 1 (kasa): [x] başlangıç ve spanzet (21 Ara) · [ ] tırın hız sınırı ve m_hiz · [ ] teslim halkası ve TESLİM ET · [ ] drone taraması · [ ] tahliye/montaj (Klasik'te kasa için ne varsa) · [ ] sefer sonu raporu (ücret, kesinti, yıldız; KvBitti/KvPara/KvKm) · [ ] KvOynanir(1).
+   - Sefer 1 (kasa): [x] başlangıç ve spanzet (21 Ara) · [x] tırın hız sınırı ve m_hiz (22 Ara) · [ ] teslim halkası ve TESLİM ET · [ ] drone taraması · [ ] tahliye/montaj (Klasik'te kasa için ne varsa) · [ ] sefer sonu raporu (ücret, kesinti, yıldız; KvBitti/KvPara/KvKm) · [ ] KvOynanir(1).
 3. Kalan yük türleri.
 4. Acil görevler.
 5. Bölgeler, birer birer.
