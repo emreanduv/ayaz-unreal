@@ -59,6 +59,7 @@ public:
 	float MkX0 = 0.f, MkY0 = 0.f, MkH = 10.f; int32 MkNI = 0, MkNJ = 0;   // kara maskesi ızgarası
 	FVector2D KvHedef = FVector2D::ZeroVector, KvTurbin = FVector2D::ZeroVector;
 	TArray<float> KvEdsS;                                   // EDS kameralarının rota üstündeki yeri (m)
+	TArray<FVector2D> KvLimS;                               // hız sınırı değişimleri (rota S m, km/sa); Klasik baseLimit + kent kesimi
 	UPROPERTY() TArray<class UTextRenderComponent*> KvEdsYazi;   // "EDS · Hız kontrolü" tabela yazıları (dil seçilince)
 	UPROPERTY() TArray<USceneComponent*> Rotorlar;
 	void GokKur();
@@ -268,6 +269,9 @@ public:
 	void KervanTir(float Dt);
 	// ekip ve servis aracı (Klasik acil.js): otomobil hız sınırları (trafficRules), EDS, ekipte yolcu konforu
 	void KervanOto(float Dt);
+	void KvTrafikKurali(float Dt);                                 // Klasik trafficRules: sınır levhası, aşım uyarısı, EDS (tır, ekip, servis)
+	int32 KvSinir(float Sp) const;                           // Klasik curLimit: baseLimit (30 / kent 50 / 80), Kariyer'de ağır yükte 30/50
+	float KvMHizT = 0.f, KvHizSn = 0.f, KvMerkezBek = 0.f;   // Klasik telsiz.js mHiz, hizSn ve merkez anonsları arası 45 sn
 	int32 KvLimit = 80; uint8 KvEdsBit = 0; int32 KvCeza = 0, KvTiket = 0;
 	int32 KvKazaN[2] = { 0, 0 };   // CI: çekiciye çarpma, yük teması sayısı
 	float KvHasar = 0.f;   // Klasik G.dmg: yük hasarı % (Kariyer'de; sonuçta "Yük durumu")

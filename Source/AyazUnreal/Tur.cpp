@@ -2235,7 +2235,7 @@ void ATurOyun::Basla()
 		{
 			// görev: ekip aracı saha girişine, servis aracı arızalı türbine (son kısım arazi)
 			KvHedef = Arac == 1 ? H->KvTurbin : H->KvHedef;
-			KvLimit = 30; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; } KvKornaN = 0; KvTitreN = 0; KvEdsN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
+			KvLimit = 30; KvMHizT = KvHizSn = KvMerkezBek = 0.f; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; } KvKornaN = 0; KvTitreN = 0; KvEdsN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
 			for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
 			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = -1.f;
 			// yük: Kariyer'de seferin yükü (KvSeferBaslat), Serbest'te tır kanat taşır; Kariyer'de yük spanzetle bağlanmadan yola çıkılmaz
@@ -2651,6 +2651,8 @@ void ATurOyun::KervanTir(float Dt)
 	for (auto& KV : TelBekle) KV.Value -= Dt;
 	if (!bTir) { KervanOto(Dt); return; }
 	KvUyariT -= Dt; KvToastT -= Dt;   // tırda da kaza/yük teması uyarı kartı söner (ekip ve serviste KervanOto düşürür)
+	KvMerkezBek -= Dt;
+	KvTrafikKurali(Dt);               // Klasik trafficRules tırda da: sınır levhası, aşım uyarısı, EDS
 	// ---- dorse (Kervan Yolu kinematiği)
 	const float Yr = FMath::DegreesToRadians(Ben.Yaw);
 	const FVector2D F(FMath::Cos(Yr), FMath::Sin(Yr));
@@ -2689,14 +2691,17 @@ void ATurOyun::KervanTir(float Dt)
 	const float Sp = RotaS(Ben.P, &Ip);
 	if (!bEskort)
 	{
-		// Klasik telsiz.js merkez(): eskortsuz seferde yalnız sevkiyat merkezi, seyrek konuşur (iki anons arası ≥ 45 sn).
-		// Modern'de olan durumlar: liman çıkışı (yük bağlanıp yola çıkınca), saha yolu, teslim (140 m). m_hiz tırın hız sınırı
-		// (Klasik curLimit: açık yol 80, köy 50, liman/şantiye 30) Modern'e gelince eklenecek.
+		// Klasik telsiz.js merkez(): eskortsuz seferde yalnız sevkiyat merkezi, seyrek konuşur (mcal: iki anons arası ≥ 45 sn;
+		// liman çıkışı, saha yolu ve teslim bunu beklemez). Modern'de olan durumlar: liman çıkışı (yük bağlanıp yola çıkınca),
+		// hız (m_hiz: curLimit + 8 üstünde 6 sn, kendi beklemesi 240 sn), saha yolu, teslim (140 m).
 		if (Faz != ETurFaz::Oyun || !bKvBagli) return;
 		const float Kalan0 = H->DugS.Last() - Sp;
-		if (Sp > 30.f) TelsizSoyle(TEXT("m_cikis"), 99999.f);
-		if (!bTelSantiye && Kalan0 < 1500.f && TelsizSoyle(TEXT("m_santiye"), 999.f)) bTelSantiye = true;
-		if (!bTelTeslim && Kalan0 < 140.f) { TelGenel = FMath::Min(TelGenel, 0.f); if (TelsizSoyle(TEXT("m_teslim"), 999.f)) bTelTeslim = true; }
+		auto Merkez = [&](const TCHAR* Ad, float Bek, bool bZorla) { if (!bZorla && KvMerkezBek > 0.f) return false; if (!TelsizSoyle(Ad, Bek)) return false; KvMerkezBek = 45.f; return true; };
+		if (Sp > 30.f) Merkez(TEXT("m_cikis"), 99999.f, true);
+		if (FMath::Abs(Ileri) * 3.6f > KvLimit + 8) KvMHizT += Dt; else KvMHizT = 0.f;
+		if (KvMHizT >= 6.f && Merkez(TEXT("m_hiz"), 240.f, false)) KvMHizT = 0.f;
+		if (!bTelSantiye && Kalan0 < 1500.f && Merkez(TEXT("m_santiye"), 999.f, true)) bTelSantiye = true;
+		if (!bTelTeslim && Kalan0 < 140.f) { TelGenel = FMath::Min(TelGenel, 0.f); if (Merkez(TEXT("m_teslim"), 999.f, true)) bTelTeslim = true; }
 		return;
 	}
 	// ---- eskort: rotada oyuncunun 75 m önünde, en çok 50 km/sa; oyuncu durursa bekler
@@ -2710,9 +2715,10 @@ void ATurOyun::KervanTir(float Dt)
 	if (EskortLamba) EskortLamba->SetVisibility(FMath::FloorToInt(GetWorld()->GetTimeSeconds() * 3.f) % 2 == 0);
 	if (FVector2D::Distance(Ben.P, Ep) < 5.f) { Ben.V *= 0.5f; Sarsinti = FMath::Max(Sarsinti, 0.4f); }
 	// ---- telsiz: yolun gerçek durumuna bağlı (önde viraj, yokuş/iniş, karşı araç, hız, şantiye, teslim)
+	// hız aşımı (Klasik telsiz.js: curLimit + 6 üstünde 4 sn → refakat "hiz", bekleme 80 sn; eskortlu seferde merkez konuşmaz)
 	const float KmS = FMath::Abs(Ileri) * 3.6f;
-	if (KmS > 56.f) TelsizSoyle(TEXT("hiz"), 30.f);
-	if (KmS > 66.f) TelsizSoyle(TEXT("m_hiz"), 90.f);
+	if (KmS > KvLimit + 6) KvHizSn += Dt; else KvHizSn = 0.f;
+	if (KvHizSn >= 4.f && TelsizSoyle(TEXT("hiz"), 80.f)) KvHizSn = 0.f;
 	{
 		auto Yon = [&](float Sx) { FVector2D D; RotaNokta(Sx, &D); return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); };
 		const float Don = FMath::Abs(FMath::FindDeltaAngleDegrees(Yon(Sp + 240.f), Yon(Sp + 340.f)));
@@ -2734,16 +2740,43 @@ void ATurOyun::KervanTir(float Dt)
 	TelsizSoyle(TEXT("acik"), 120.f);
 }
 
-// ekip ve servis aracı: Klasik'te sirensiz acil araçlar trafficRules'a bağlıdır (index.html trafficRules, baseLimit;
-// js/acil.js ekip konforu). Sınır rota başında ve sonunda ≈99 m 30, arada 80 km/sa; sınırın %10 + 2 üstünde 1,5 sn
-// kalınca uyarı; EDS kamerasından sınır + 5 üstünde geçilirse Kariyer'de 2.500 ₺ ceza, Serbest'te yalnız uyarı.
+// Klasik curLimit (index.html): baseLimit(i) rota başı ve sonu ≈99 m 30, kent kesimi 50 (dunya.js KENT), açık yol 80;
+// Kariyer'de ağır yükte (HEAVY: kanat, nasel, kule, aktarma, hub) 50 ve altı 30'a, 80 de 50'ye iner. Serbest'te iş 'free'dir, ağır sayılmaz.
+// (G.alcak, zincir ve blade lifter sınırları Modern'de o donanımlar gelince eklenecek.)
+int32 ATurOyun::KvSinir(float Sp) const
+{
+	if (!H->DugS.Num()) return 80;
+	const float Uzun = H->DugS.Last();
+	int32 L = 80;
+	if (Sp < 99.f || Sp > Uzun - 99.f) L = 30;
+	else for (const FVector2D& Q : H->KvLimS) { if (Q.X <= Sp) L = (int32)Q.Y; else break; }
+	if (Arac == 2 && KvSeferN > 0 && KvAgirYuk()) L = L <= 50 ? 30 : 50;
+	return L;
+}
+
+// ekip ve servis aracı: Klasik'te sirensiz acil araçlar trafficRules'a bağlıdır (index.html trafficRules; js/acil.js ekip konforu).
 void ATurOyun::KervanOto(float Dt)
 {
 	KvUyariT -= Dt; KvToastT -= Dt;
 	if (Faz != ETurFaz::Oyun || !H->DugS.Num() || Dt <= 0.f) return;
-	const float Uzun = H->DugS.Last();
+	KvTrafikKurali(Dt);
+	// ekip: yolcu konforu (sert fren, sert kalkış, virajda yanal ivme; Klasik acil.js 189)
+	if (Arac == 0)
+	{
+		const float Ac = (Ben.Hiz - KvKonfV) / Dt; KvKonfV = Ben.Hiz;
+		const float Lat = FMath::Abs(FMath::DegreesToRadians(Ben.Egim));
+		KvLatS += (Lat - KvLatS) * FMath::Min(1.f, Dt * 2.2f);
+		KvKonf += (FMath::Max(0.f, FMath::Abs(Ac) - 2.6f) * 0.6f + FMath::Max(0.f, KvLatS - 2.4f) * 0.8f) * Dt;
+	}
+}
+
+// Klasik trafficRules: sınır levhası (limB), sınırın %10 + 2 üstünde 1,5 sn kalınca uyarı, EDS kamerasından sınır + 5 üstünde
+// geçilirse Kariyer'de 2.500 ₺ ceza (Serbest'te yalnız uyarı). Tır, ekip ve servis için aynı.
+void ATurOyun::KvTrafikKurali(float Dt)
+{
+	if (Faz != ETurFaz::Oyun || !H->DugS.Num() || Dt <= 0.f) return;
 	const float Sp = RotaS(Ben.P);
-	KvLimit = (Sp < 99.f || Sp > Uzun - 99.f) ? 30 : 80;
+	KvLimit = KvSinir(Sp);
 	const float Kmh = FMath::Abs(Ben.Hiz) * 3.6f;
 	const FString Lm = FString::FromInt(KvLimit), Vk = FString::FromInt(FMath::RoundToInt(Kmh));
 	if (Kmh > KvLimit * 1.1f + 2.f)
@@ -2776,14 +2809,6 @@ void ATurOyun::KervanOto(float Dt)
 		else KvToastGoster(T(TEXT("EDS: hız uygun"), TEXT("Speed camera: OK")), FLinearColor::FromSRGBColor(FColor(143, 240, 164)), 1.4f);
 	}
 	KvSonS = Sp;
-	// ekip: yolcu konforu (sert fren, sert kalkış, virajda yanal ivme; Klasik acil.js 189)
-	if (Arac == 0)
-	{
-		const float Ac = (Ben.Hiz - KvKonfV) / Dt; KvKonfV = Ben.Hiz;
-		const float Lat = FMath::Abs(FMath::DegreesToRadians(Ben.Egim));
-		KvLatS += (Lat - KvLatS) * FMath::Min(1.f, Dt * 2.2f);
-		KvKonf += (FMath::Max(0.f, FMath::Abs(Ac) - 2.6f) * 0.6f + FMath::Max(0.f, KvLatS - 2.4f) * 0.8f) * Dt;
-	}
 }
 
 // ================================================================ yayalar
@@ -3558,7 +3583,7 @@ void ATurOyun::Tick(float Dt)
 		OtoT += Dt;
 		if (OtoT > 5.f) ++OtoKare;
 		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 67.f, 68.f, 69.f, 76.f, 90.f, 104.f, 106.f, 107.f, 110.f, 111.f, 114.f };
-		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 112.f };
+		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f };
 		auto Git = [this](int32 k)
 		{
 			k = FMath::Clamp(k, 0, H->Dug.Num() - 2);
@@ -3654,7 +3679,18 @@ void ATurOyun::Tick(float Dt)
 			case 44: Foto(TEXT("k22_sefer1_yukaridan")); KameraK = 0; break;
 			case 45: Git(150); Ben.Rota.Reset(); for (int32 k = 150; k < H->Dug.Num(); ++k) Ben.Rota.Add(H->Dug[k].P); Ben.Ri = 1; break;
 			case 46: Foto(TEXT("k23_sefer1_yolda")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 yolda: hiz %.1f km/sa, telsiz '%s', govdeye en kisa bosluk %.2f m, yuk temasi %d"), Ben.Hiz * 3.6f, *Altyazi, KvDorseYakin, KvKazaN[1]); break;
-			case 47: Menuye(); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 menu: sefer %d, yuk %s, saat %d, dorse kanat %s"), KvSeferN, *KvIs, Saat, Dorse == DorseKanat ? TEXT("evet") : TEXT("hayir")); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
+			// tırın hız sınırı (Klasik curLimit + trafficRules): HUD levhası o anki sınırı gösterir; EDS'den geçiş (kasa ağır değil: kent 50)
+			case 47: Foto(TEXT("k24_sefer1_sinir")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sinir: S %.0f m, sinir %d km/sa (KvSinir %d), hiz %.1f km/sa, levha tablosu %d degisim"), RotaS(Ben.P), KvLimit, KvSinir(RotaS(Ben.P)), Ben.Hiz * 3.6f, H->KvLimS.Num()); break;
+			case 48:
+			{
+				int32 k = 1; const float Hd = H->KvEdsS.Num() ? H->KvEdsS[0] - 110.f : 0.f;
+				while (k + 2 < Nd && H->DugS[k] < Hd) ++k;
+				Git(k); Ben.Rota.Reset(); for (int32 q = k; q < Nd; ++q) Ben.Rota.Add(H->Dug[q].P); Ben.Ri = 1;
+				OtoMola[0] = (float)KvCeza; OtoMola[1] = (float)KvEdsN; OtoMola[2] = (float)KvEdsBit; break;
+			}
+			case 49: Foto(TEXT("k25_sefer1_eds")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 eds: S %.0f m (kamera %.0f), sinir %d, hiz %.1f km/sa, eds bit %d -> %d, ceza %.0f -> %d, bip %.0f -> %d, uyari '%s'"),
+				RotaS(Ben.P), H->KvEdsS.Num() ? H->KvEdsS[0] : -1.f, KvLimit, Ben.Hiz * 3.6f, (int32)OtoMola[2], KvEdsBit, OtoMola[0], KvCeza, OtoMola[1], KvEdsN, *KvToast); break;
+			case 50: Menuye(); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 menu: sefer %d, yuk %s, saat %d, dorse kanat %s"), KvSeferN, *KvIs, Saat, Dorse == DorseKanat ? TEXT("evet") : TEXT("hayir")); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
 		}
@@ -4301,7 +4337,7 @@ void ATurHUD::DrawHUD()
 			// hız sınırı levhası ve kanat ucu teması
 			const float Lx = 40.f * S, Ly = 200.f * S;
 			DrawRect(FLinearColor(0.8f, 0.05f, 0.05f), Lx, Ly, 64.f * S, 64.f * S); DrawRect(FLinearColor::White, Lx + 7.f * S, Ly + 7.f * S, 50.f * S, 50.f * S);
-			Y(TEXT("50"), Lx + 32.f * S, Ly + 32.f * S, 0.9f, FLinearColor::Black, true);
+			Y(FString::FromInt(O->KvLimit), Lx + 32.f * S, Ly + 32.f * S, 0.9f, FLinearColor::Black, true);   // Klasik limB: o anki curLimit
 			if (O->KvKanat()) Y(FString::Printf(TEXT("%s: %d"), *O->T(TEXT("Kanat ucu teması"), TEXT("Blade tip hits")), O->KanatHasar), Lx + 80.f * S, Ly + 18.f * S, 0.7f, O->KanatHasar ? Kirmizi : Beyaz, false, false);
 		}
 		else

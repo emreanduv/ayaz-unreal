@@ -383,10 +383,33 @@ void ATurHarita::KurKervan(ACity* InG)
 	}
 
 	// ---- hız sınırı levhaları ve EDS (Klasik buildTrafficSigns ile aynı yer): rota başında ve sonunda ≈99 m 30 km/sa,
-	// arada 80; EDS kameraları rotanın %33 ve %68'inde, "EDS · Hız kontrolü" tabelası 88 m önce. Hepsi sağda, gelen araca bakar.
+	// arada Klasik baseLimit: açık yol 80, kent kesimi 50 (dunya.js KENT: yoldan 90 m içinde, ±150 m'de en az 8 bina).
+	// Sınırın değiştiği her yerde levha; EDS kameraları Klasik'in CAMS yerinde, "EDS · Hız kontrolü" tabelası 88 m önce.
+	// Değişim noktaları ve kameralar Klasik'ten (Tools/kervan_limit.js → KervanSefer.h GKsLimit/GKsEds), Modern rotaya izdüşürülür.
+	// Hepsi sağda, gelen araca bakar.
 	{
 		TArray<float> Sd; float Sx = 0.f;
 		for (int32 i = 0; i < Dug.Num(); ++i) { if (i) Sx += FVector2D::Distance(Dug[i - 1].P, Dug[i].P); Sd.Add(Sx); }
+		auto Izdus = [&](const FVector2D& Q, float& Uzak) -> float
+		{
+			float En = 1e18f, Sb = 0.f;
+			for (int32 i = 0; i + 1 < Dug.Num(); ++i)
+			{
+				const FVector2D A = Dug[i].P, B = Dug[i + 1].P;
+				const float T = FMath::Clamp(FVector2D::DotProduct(Q - A, B - A) / FMath::Max(0.01f, (B - A).SizeSquared()), 0.f, 1.f);
+				const float D = FVector2D::DistSquared(Q, A + (B - A) * T);
+				if (D < En) { En = D; Sb = Sd[i] + T * (Sd[i + 1] - Sd[i]); }
+			}
+			Uzak = FMath::Sqrt(En);
+			return Sb;
+		};
+		KvLimS.Reset();
+		for (const FKsLimit& Lm : GKsLimit)
+		{
+			float Uz = 0.f; const float Sm = Izdus(FVector2D(Lm.X, Lm.Y), Uz);
+			KvLimS.Add(FVector2D(Sm, (float)Lm.Lim));   // Klasik'in liman bağlantı yolundaki noktalar (Modern'de yok) S = 0'a düşer
+		}
+		KvLimS.StableSort([](const FVector2D& A, const FVector2D& B) { return A.X < B.X; });   // kararlı: S = 0'a düşen noktalar Klasik sırasını korur (30, sonra 50)
 		auto EkBul = [&](float Sm) -> int32
 		{
 			Sm = FMath::Clamp(Sm, 0.f, Sx);
@@ -421,11 +444,22 @@ void ATurHarita::KurKervan(ACity* InG)
 			Yazi(FVector(P.X - F.X * 0.1f, P.Y - F.Y * 0.1f, Zp + 2.8f), Yaw + 180.f, FString::FromInt(Lim), 38.f, FColor(15, 15, 15));
 			EngelDaire(P, 0.2f);
 		};
-		Levha(6.6f, 30); Levha(99.f, 80); Levha(Sx - 97.f, 30);
-		KvEdsS.Reset(); KvEdsYazi.Reset();
-		for (float Fr : { 0.33f, 0.68f })
+		// rota başı (ilk 99 m 30), Klasik değişim noktaları, rota sonu (son 99 m 30); ATurOyun::KvSinir ile aynı kural
+		auto SinirAt = [&](float Sm) { int32 L = 80; for (const FVector2D& Q : KvLimS) if (Q.X <= Sm) L = (int32)Q.Y; return L; };
+		Levha(6.6f, 30); Levha(99.f, SinirAt(99.f));
+		int32 Onceki = SinirAt(99.f), LevhaN = 2;
+		for (const FVector2D& Q : KvLimS)
 		{
-			const float Cs = Sx * Fr;
+			if (Q.X <= 99.f || Q.X >= Sx - 99.f) continue;
+			const int32 L = SinirAt(Q.X);
+			if (L == Onceki) continue;
+			Levha(Q.X, L); Onceki = L; ++LevhaN;
+		}
+		Levha(Sx - 97.f, 30); ++LevhaN;
+		KvEdsS.Reset(); KvEdsYazi.Reset();
+		for (const FKsNokta& Kn : GKsEds)
+		{
+			float Uz = 0.f; const float Cs = Izdus(FVector2D(Kn.X, Kn.Y), Uz);
 			KvEdsS.Add(Cs);
 			{   // tabela: mavi zemin, beyaz çerçeve ve yazı (dil seçilince yazı güncellenir)
 				const int32 j = EkBul(Cs - 88.f);
@@ -452,6 +486,11 @@ void ATurHarita::KurKervan(ACity* InG)
 				G->ZOfs = 0.f;
 				EngelDaire(P, 0.3f);
 			}
+		}
+		{
+			FString Ds; for (const FVector2D& Q : KvLimS) Ds += FString::Printf(TEXT(" %.0f:%d"), Q.X, (int32)Q.Y);
+			UE_LOG(LogTemp, Log, TEXT("KERVAN sinir: %d levha, degisim%s, EDS %.0f / %.0f m, rota %.0f m"), LevhaN, *Ds,
+				KvEdsS.Num() > 0 ? KvEdsS[0] : -1.f, KvEdsS.Num() > 1 ? KvEdsS[1] : -1.f, Sx);
 		}
 	}
 

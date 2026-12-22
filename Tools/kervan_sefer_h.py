@@ -30,6 +30,10 @@ for d, lg in enumerate(('tr', 'en')):
     for a, b in Y[lg]['ipucu']: yard.append('{%d,0,%d,%d}' % (d, s(a), s(b)))
     for a, b in Y[lg]['tus']: yard.append('{%d,1,%d,%d}' % (d, s(a), s(b)))
 yui = [[s(Y['tr'][k]), s(Y['en'][k])] for k in ('help', 'keys')]
+# hız sınırı (Klasik baseLimit + dunya.js kent kesimi) ve EDS kameraları, Marmara; Tools/kervan_limit.js → limit-marmara.json
+LM = json.load(open(os.path.join(K, 'Data/kervan/limit-marmara.json'), encoding='utf-8'))
+lim = ['{%.1ff,%.1ff,%d}' % (g['p'][0], g['p'][1], g['lim']) for g in LM['limit']]
+eds = ['{%.1ff,%.1ff}' % tuple(g['p']) for g in LM['cams']]
 def esc(x): return x.replace('\\', '\\\\').replace('"', '\\"')
 o = ['// ÜRETİLDİ: Tools/kervan_sefer_h.py (kaynak: Klasik Kervan Yolu). Elle düzenleme.', '#pragma once', '#include "CoreMinimal.h"',
      'struct FKsSefer { int16 N; uint8 Tip, Bolge, Saat; int32 Ucret; uint8 Acil; uint8 Bayrak; };',
@@ -45,6 +49,10 @@ o += ['TEXT("%s"),' % esc(x) for x in tab]
 o += ['};', 'static const FKsSefer GKsSefer[] = {' + ','.join(sat) + '};',
       'static const FKsBas GKsBas[] = {' + ','.join(satir) + '};',
       'static const FKsSatir GKsSatir[] = {' + ','.join(kart) + '};', 'static const int32 GKsSeferSay = %d;' % len(sat),
-      'static const FKsYardim GKsYardim[] = {' + ','.join(yard) + '};']
+      'static const FKsYardim GKsYardim[] = {' + ','.join(yard) + '};',
+      '// Marmara: Klasik baseLimit(i) değişim noktaları (X kuzey, Y doğu m; Modern rotaya izdüşürülür) ve EDS kameraları (CAMS)',
+      'struct FKsLimit { float X, Y; int32 Lim; }; struct FKsNokta { float X, Y; };',
+      'static const FKsLimit GKsLimit[] = {' + ','.join(lim) + '};',
+      'static const FKsNokta GKsEds[] = {' + ','.join(eds) + '};']
 open(os.path.join(K, '../Source/AyazUnreal/KervanSefer.h'), 'w', encoding='utf-8').write('\n'.join(o) + '\n')
-print(len(yard), 'yardım satırı,', len(sat), 'sefer,', len(tab), 'metin,', len(kart), 'kart satırı; tipler', tipler, 'acil', acil, 'ui', list(ui))
+print(len(lim), 'sınır,', len(eds), 'EDS,', len(yard), 'yardım satırı,', len(sat), 'sefer,', len(tab), 'metin,', len(kart), 'kart satırı; tipler', tipler, 'acil', acil, 'ui', list(ui))
