@@ -193,6 +193,7 @@ public:
 	void Basla();
 	void Menuye();
 	void KameraOtur();
+	void KameraKes();   // SetGameCameraCutThisFrame (Issue #7)
 	int32 KolBekle = 0;
 	void AracDegis(int32 Yeni);
 	void Sur(FTurSurucu& S, float Dt, float Gaz, float Dir, bool bEl, const FTurOzellik& O);
@@ -360,6 +361,8 @@ public:
 	int32 Kn = 0;            // sıradaki kontrol noktası
 	float Sure = 0.f, GeriSay = 0.f, Sarsinti = 0.f, Yorunge = 0.f, Aranma = 0.f, KacisT = 0.f, YakalanmaT = 0.f, CarpmaSayac = 0.f, SimgeT = 0.f;
 	int32 SonSimge = -1, KameraK = 0, Kazalar = 0;
+	// Foto'dan sonra kamera bir kare sonra değişir: ekran görüntüsü kare çizilirken alınır (Issue #7)
+	int32 KameraSonra = -1; uint64 KameraSonraKare = 0; int32 KameraSon = 0;
 	TArray<int32> GorulenSimge;
 	float EnIyi[4] = { 0.f, 0.f, 0.f, 0.f };     // yarış
 	float EnIyiZ[4] = { 0.f, 0.f, 0.f, 0.f };    // süreli
@@ -400,6 +403,7 @@ public:
 	virtual void DrawHUD() override;
 private:
 	void Y(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true);
+	void YZ(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true);   // koyu zeminli (G154)
 	void D(ATurOyun* O, int32 Id, float X, float Yy, float W, float H, const FString& Etiket, bool bSecili, float Olcek);
 	void KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
 	void MolaPaneli(ATurOyun* O, float W, float Hh);
