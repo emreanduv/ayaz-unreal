@@ -3797,8 +3797,8 @@ void ATurOyun::Tick(float Dt)
 				Git(Nd - 2); const FVector2D D = (KvHedef - H->Dug[Nd - 2].P).GetSafeNormal();
 				Ben.P = KvHedef - D * 4.f; Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
 			}
-			case 54: Foto(TEXT("k27_sefer1_teslim")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 teslim: uzaklik %.1f m, hiz %.2f m/s, dugme %d, gorev '%s'"), FVector2D::Distance(Ben.P, KvHedef), Ben.Hiz, KvTeslimDugme() ? 1 : 0, *KvGorev()); Bas(101); break;
-			case 55: Foto(TEXT("k28_sefer1_sonuc")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sonuc: faz %d (3 olmali), sonuc %d, teslim suresi %.1f sn"), (int32)Faz, Sonuc, KvTeslimSure); break;
+			case 54: Foto(TEXT("k27_sefer1_teslim")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 teslim: uzaklik %.1f m, hiz %.2f m/s, dugme %d, gorev '%s'"), FVector2D::Distance(Ben.P, KvHedef), Ben.Hiz, KvTeslimDugme() ? 1 : 0, *KvGorev()); break;
+			case 55: Bas(101); Foto(TEXT("k28_sefer1_sonuc")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sonuc: faz %d (3 olmali), sonuc %d, teslim suresi %.1f sn"), (int32)Faz, Sonuc, KvTeslimSure); break;
 			case 56: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
@@ -4437,9 +4437,10 @@ void ATurHUD::DrawHUD()
 		{
 			const float Rek = O->KvEnIyi[FMath::Clamp(O->Arac, 0, 2)];
 			A = O->Arac == 0 ? O->T(TEXT("Ekip sahada!"), TEXT("Crew on site!")) : O->Arac == 1 ? O->T(TEXT("Parça yetişti, türbin dönüyor!"), TEXT("Part delivered, the turbine spins!"))
+				: (O->KvSeferN > 0 && !O->KvKanat()) ? O->T(TEXT("Sefer Raporu"), TEXT("Job Report"))   // Klasik rTitle (kasa vb.: kanat yok)
 				: (O->KanatHasar == 0 ? O->T(TEXT("Kanat sahada, tek çizik yok!"), TEXT("Blade on site, not a scratch!")) : O->T(TEXT("Kanat sahada"), TEXT("Blade on site")));
 			B = FString::Printf(TEXT("%s %d:%02d · %s %d:%02d"), *O->T(TEXT("Süre"), TEXT("Time")), (int32)O->Sure / 60, (int32)O->Sure % 60, *O->T(TEXT("En iyi"), TEXT("Best")), (int32)Rek / 60, (int32)Rek % 60);
-			if (O->Arac == 2) B += FString::Printf(TEXT(" · %s %d"), *O->T(TEXT("kanat ucu teması"), TEXT("blade tip hits")), O->KanatHasar);
+			if (O->Arac == 2 && O->KvKanat()) B += FString::Printf(TEXT(" · %s %d"), *O->T(TEXT("kanat ucu teması"), TEXT("blade tip hits")), O->KanatHasar);
 			if (O->Arac == 0)
 			{
 				// Klasik acil.js rapor satırları: taşınan ekip 4 kişi, yolcu konforu (%85+ iyi, %60 altı kötü)
