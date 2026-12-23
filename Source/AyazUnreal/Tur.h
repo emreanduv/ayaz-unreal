@@ -361,8 +361,8 @@ public:
 	int32 Kn = 0;            // sıradaki kontrol noktası
 	float Sure = 0.f, GeriSay = 0.f, Sarsinti = 0.f, Yorunge = 0.f, Aranma = 0.f, KacisT = 0.f, YakalanmaT = 0.f, CarpmaSayac = 0.f, SimgeT = 0.f;
 	int32 SonSimge = -1, KameraK = 0, Kazalar = 0;
-	// Foto'dan sonra kamera bir kare sonra değişir: ekran görüntüsü kare çizilirken alınır (Issue #7)
-	int32 KameraSonra = -1; uint64 KameraSonraKare = 0; int32 KameraSon = 0;
+	// Foto'dan sonra kamera ve sahne bir kare sonra değişir: ekran görüntüsü kare çizilirken alınır (Issue #7)
+	TFunction<void()> FotoSonraIs; uint64 FotoSonraKare = 0; int32 KameraSon = 0;
 	TArray<int32> GorulenSimge;
 	float EnIyi[4] = { 0.f, 0.f, 0.f, 0.f };     // yarış
 	float EnIyiZ[4] = { 0.f, 0.f, 0.f, 0.f };    // süreli

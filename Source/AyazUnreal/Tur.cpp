@@ -3780,9 +3780,10 @@ void ATurOyun::Tick(float Dt)
 	{
 		OtoT += Dt;
 		if (OtoT > 5.f) ++OtoKare;
-		// bir önceki karede çekilen fotoğraf çizildi: ertelenen kamera değişimi şimdi
-		if (KameraSonra >= 0 && GFrameCounter > KameraSonraKare) { KameraK = KameraSonra; KameraSonra = -1; }
-		auto FotoSonraKamera = [this](int32 K) { KameraSonra = K; KameraSonraKare = GFrameCounter; };
+		// bir önceki karede çekilen fotoğraf çizildi: ertelenen kamera/sahne değişimi şimdi
+		if (FotoSonraIs && GFrameCounter > FotoSonraKare) { TFunction<void()> Is = MoveTemp(FotoSonraIs); FotoSonraIs.Reset(); Is(); }
+		auto FotoSonra = [this](TFunction<void()> Is) { FotoSonraIs = MoveTemp(Is); FotoSonraKare = GFrameCounter; };
+		auto FotoSonraKamera = [this, FotoSonra](int32 K) { FotoSonra([this, K]() { KameraK = K; }); };
 		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 67.f, 68.f, 69.f, 76.f, 90.f, 104.f, 106.f, 107.f, 110.f, 111.f, 114.f };
 		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f };
 		auto Git = [this](int32 k)
@@ -3830,11 +3831,16 @@ void ATurOyun::Tick(float Dt)
 			case 16: Basla(); Git(Nd - 4); Ben.Rota.Reset(); Ben.Rota.Add(H->Dug[Nd - 2].P); Ben.Rota.Add(KvHedef); Ben.Ri = 0; break;
 			case 17:
 			{
-				Foto(TEXT("k09_tarla")); Menuye(); Bas(40); Basla(); Git(40); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset();
-				// yakın doğa kontrolü: kameranın önünde yol kenarına bir ağaç ve çalı öbeği (yaprak maskesi yakından görülsün)
-				const FVector2D D = (H->Dug[41].P - H->Dug[40].P).GetSafeNormal(), A = H->Dug[40].P + D * 24.f + Sag(D) * 12.f;
-				H->Doga(TEXT("island_tree_02"), A, H->Arazi(A) - 0.2f, 30.f, 1.f);
-				for (int32 j = 0; j < 4; ++j) { const FVector2D B = A + D * (j * 2.5f - 6.f) - Sag(D) * 4.5f; H->Doga(j % 2 ? TEXT("shrub_02") : TEXT("shrub_04"), B, H->Arazi(B) - 0.05f, j * 70.f, j % 2 ? 1.f : 2.2f, 0.f, false); }
+				Foto(TEXT("k09_tarla"));
+				// sahne bir kare sonra değişir: k09 tarlada çekilsin (Issue #7, PR 8 incelemesi)
+				FotoSonra([this, Git]()
+				{
+					Menuye(); Bas(40); Basla(); Git(40); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset();
+					// yakın doğa kontrolü: kameranın önünde yol kenarına bir ağaç ve çalı öbeği (yaprak maskesi yakından görülsün)
+					const FVector2D D = (H->Dug[41].P - H->Dug[40].P).GetSafeNormal(), A = H->Dug[40].P + D * 24.f + Sag(D) * 12.f;
+					H->Doga(TEXT("island_tree_02"), A, H->Arazi(A) - 0.2f, 30.f, 1.f);
+					for (int32 j = 0; j < 4; ++j) { const FVector2D B = A + D * (j * 2.5f - 6.f) - Sag(D) * 4.5f; H->Doga(j % 2 ? TEXT("shrub_02") : TEXT("shrub_04"), B, H->Arazi(B) - 0.05f, j * 70.f, j % 2 ? 1.f : 2.2f, 0.f, false); }
+				});
 				break;
 			}
 			case 18: Foto(TEXT("k10_doga_yakin")); break;
@@ -3922,7 +3928,7 @@ void ATurOyun::Tick(float Dt)
 			case 1: Bas(1); break;
 			case 2: Foto(TEXT("02_menu_devrim")); break;
 			case 3: Bas(41); Bas(41); Bas(41); break;
-			case 4: Foto(TEXT("03_menu_tug")); Mod = 0; Basla(); break;
+			case 4: Foto(TEXT("03_menu_tug")); FotoSonra([this]() { Mod = 0; Basla(); }); break;   // menü fotoğrafı çizildikten sonra
 			case 5: Foto(TEXT("04_kopru")); break;
 			case 6: Foto(TEXT("05_karakoy")); break;
 			case 7: Foto(TEXT("06_sahil")); break;
@@ -4693,7 +4699,7 @@ void ATurHUD::DrawHUD()
 			DrawRect(FLinearColor(1.f, 0.7f, 0.1f), Bx, By, 6.f * S, 70.f * S);
 			Y(TEXT("TELSİZ · ") + O->Altyazi, Bx + 24.f * S, By + 18.f * S, 0.62f, Beyaz, false, false);
 		}
-		Y(FString::Printf(TEXT("%.1f km"), Dd.Size() / 1000.f), 40.f * S, 150.f * S, 0.9f, Beyaz, false, false);
+		YZ(FString::Printf(TEXT("%.1f km"), Dd.Size() / 1000.f), 40.f * S, 150.f * S, 0.9f, Beyaz, false, false);
 		const float A = FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(O->Ben.Yaw, FMath::RadiansToDegrees(FMath::Atan2(Dd.Y, Dd.X))));
 		const FVector2D C(W * 0.5f, 120.f * S), U(FMath::Sin(A), -FMath::Cos(A)), Pp(-U.Y, U.X);
 		const FVector2D Uc = C + U * 50.f * S, L = C - U * 25.f * S + Pp * 30.f * S, Rr = C - U * 25.f * S - Pp * 30.f * S;
