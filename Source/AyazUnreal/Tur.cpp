@@ -3616,12 +3616,12 @@ void ATurOyun::TanTick(float Dt)
 	// Yük: 0 serbest tır, 1 kariyer sefer 1 (kasalar dorsede, spanzetli). Konum: rotadaki düğüm oranı. Saat: 0 öğle, 1 gün batımı, 2 gece.
 	struct FCekim { const TCHAR* Ad; int32 Yuk; float Konum; int32 Saat; float Yaw, YawHiz, Pitch, Arm, Z, Fov, Sure; };
 	static const FCekim C[] = {
-		{ TEXT("t1_liman_cikis"),   0, 0.04f, 0, 168.f,  4.f, -10.f, 2100.f,  420.f, 48.f, 6.f },
-		{ TEXT("t2_arkadan_alcak"), 0, 0.22f, 0,  14.f,  0.f,  -3.f, 1250.f,  140.f, 46.f, 6.f },
-		{ TEXT("t3_turbinler"),     0, 0.80f, 0, 125.f,  3.f,  -6.f, 2600.f,  380.f, 44.f, 7.f },
+		{ TEXT("t1_liman_cikis"),   1, 0.04f, 0, 168.f,  4.f, -10.f, 2100.f,  420.f, 48.f, 6.f },
+		{ TEXT("t2_arkadan_alcak"), 1, 0.22f, 0, -28.f,  2.f,  -4.f, 1700.f,  160.f, 46.f, 6.f },
+		{ TEXT("t3_turbinler"),     1, 0.80f, 0, 125.f,  3.f,  -6.f, 2600.f,  380.f, 44.f, 7.f },
 		{ TEXT("t4_gunbatimi_on"),  1, 0.30f, 1, 160.f, -3.f,  -9.f, 1900.f,  360.f, 46.f, 6.f },
-		{ TEXT("t5_gunbatimi_kus"), 1, 0.55f, 1, 200.f,  6.f, -32.f, 3400.f, 1500.f, 50.f, 7.f },
-		{ TEXT("t6_gece_farlar"),   0, 0.45f, 2,   6.f,  0.f,  -6.f, 1500.f,  260.f, 46.f, 6.f },
+		{ TEXT("t5_gunbatimi_kus"), 1, 0.55f, 1, 200.f,  6.f, -38.f, 3600.f,    0.f, 50.f, 7.f },
+		{ TEXT("t6_gece_farlar"),   1, 0.45f, 2, 165.f,  0.f,  -7.f, 1700.f,  300.f, 46.f, 6.f },
 	};
 	static const int32 Cn = UE_ARRAY_COUNT(C);
 	TanT += Dt;
