@@ -75,5 +75,27 @@ mel.connect_material_property(r, '', unreal.MaterialProperty.MP_ROUGHNESS)
 mel.connect_material_property(sp, '', unreal.MaterialProperty.MP_SPECULAR)
 done(m)
 
+# Light column (Kervan Yolu teslim halkası; Klasik isikSutunu): unlit, additive, two-sided, no fog;
+# emissive = Color * Power * VertexColor.R (bottom bright, fades upward)
+m = fresh('M_Isik')
+for prop, val in (('blend_mode', unreal.BlendMode.BLEND_ADDITIVE), ('shading_model', unreal.MaterialShadingModel.MSM_UNLIT), ('two_sided', True)):
+    m.set_editor_property(prop, val)
+for prop in ('use_translucency_vertex_fog', 'apply_fogging'):
+    try:
+        m.set_editor_property(prop, False)
+    except Exception as e:
+        unreal.log_warning('AYAZ M_Isik %s: %s' % (prop, e))
+c = vec(m, 'Color', (0.15, 1, 0.26, 1), -700, 0)
+p = sca(m, 'Power', 0.3, -700, 200)
+vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -700, 350)
+mul = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -450, 0)
+mel.connect_material_expressions(c, '', mul, 'A')
+mel.connect_material_expressions(p, '', mul, 'B')
+mul2 = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -250, 0)
+mel.connect_material_expressions(mul, '', mul2, 'A')
+mel.connect_material_expressions(vc, 'R', mul2, 'B')
+mel.connect_material_property(mul2, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+done(m)
+
 unreal.log('AYAZ content ok')
 

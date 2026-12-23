@@ -318,6 +318,17 @@ public:
 	void KvSpanzet();              // Klasik doStrap
 	bool KvSpanzetDugme() const;   // Klasik setAct(T('strap')): Kariyer'de yük bağlı değil ve tır duruyor
 	FString KvGorev() const;       // görev çubuğu (Klasik setObj)
+	// Teslim halkası (Klasik ring + ringBeam, yalnız Kariyer): yeşil halka 8–9,2 m, ışık sütunu 8,6 m × 26 m; 150 m'de "Hedefe az kaldı",
+	// 12 m içinde "Teslim alanında dur", 0,8 m/s altında TESLİM ET (Klasik startDrone)
+	bool KvTeslimHalka() const { return bKervan && KvSeferN > 0 && Arac == 2; }
+	bool KvTeslimDugme() const;
+	void KvTeslim();
+	bool bKvVardi = false;         // Klasik G.arr
+	float KvTeslimSure = -1.f;     // Klasik G.deliverT (sn)
+	UPROPERTY() class UProceduralMeshComponent* KvHalka = nullptr;
+	UPROPERTY() class UProceduralMeshComponent* KvSutun = nullptr;
+	UPROPERTY() class UMaterialInstanceDynamic* KvSutunM = nullptr;
+	void KvHalkaKur();
 	bool KvAgirYuk() const { return KvIs == TEXT("kanat") || KvIs == TEXT("nasel") || KvIs == TEXT("kule") || KvIs == TEXT("aktarma") || KvIs == TEXT("hub"); }   // Klasik HEAVY
 	bool KvKanat() const { return KvIs == TEXT("kanat"); }
 	bool KvAgirBak(const FVector2D& P, const FVector2D& Dk, float Ahead) const;   // Klasik c.agir yol eğrisi denetimi
