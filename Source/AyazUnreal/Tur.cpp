@@ -2185,7 +2185,7 @@ void ATurOyun::KvHalkaKur()
 		KvHalka->SetupAttachment(H->GetRootComponent()); KvHalka->RegisterComponent();
 		KvHalka->SetCastShadow(false); KvHalka->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		KvHalka->CreateMeshSection_LinearColor(0, V, Tr, N, UV, Cl, Tg, false);
-		KvHalka->SetMaterial(0, G->Mat(FLinearColor::FromSRGBColor(FColor(0x6d, 0xff, 0x8c)), 1, 0.5f, 1.6f));
+		KvHalka->SetMaterial(0, G->Mat(FLinearColor::FromSRGBColor(FColor(0x6d, 0xff, 0x8c)), 1, 0.5f, 0.7f));   // Klasik opacity .85: beyaza patlamasın, yeşil okunsun
 		KvHalka->SetVisibility(false);
 	}
 	if (UMaterialInterface* Ms = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_Isik.M_Isik")))
