@@ -21,7 +21,6 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "CoreGlobals.h"
-#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/StaticMesh.h"
@@ -4112,7 +4111,7 @@ void ATurOyun::Tick(float Dt)
 		Ben.A->Kol->SocketOffset = FVector(0, 0, Yk[KameraK]) + FVector(0, FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f)) * Sarsinti * SarsK * 20.f;
 		Ben.A->Kol->TargetArmLength = Uz[KameraK] + Sp * 3.f;
 		// kanat tırı: kamera kabinin arkasında, kanat kökünün üstünden yola bakar (kanat görüşü kapatmaz)
-		if (bKervan && Arac == 2) { Ben.A->Kol->TargetArmLength = (KameraK == 1 ? 2600.f : 1500.f) + Sp * 2.f; Ben.A->Kol->SocketOffset.Z = KameraK == 1 ? 2200.f : 1050.f; }
+		if (bKervan && Arac == 2) { Ben.A->Kol->TargetArmLength = (KameraK == 1 ? 3400.f : 1500.f) + Sp * 2.f; Ben.A->Kol->SocketOffset.Z = KameraK == 1 ? 600.f : 1050.f; }
 		// kanat dışı yük (Klasik camTarget: yatayda 19 m geride, 7,2 m yukarıda, 6 m önde 2,2 m'ye bakar): kasalar ve spanzetler kadrajda
 		if (bKervan && Arac == 2 && !KvKanat() && KameraK == 0) { Ben.A->Kol->TargetArmLength = 1900.f + Sp * 2.f; Ben.A->Kol->SocketOffset.Z = 390.f; }
 		if (Faz == ETurFaz::Oyun)
@@ -4123,7 +4122,8 @@ void ATurOyun::Tick(float Dt)
 			for (float d = 2.f; d <= Ist; d += 1.f)
 				if (H->IcindeMi(Ben.P + Geri * d, 0.6f)) { Ben.A->Kol->TargetArmLength = FMath::Max(250.f, (d - 1.2f) * 100.f); break; }
 		}
-		Ben.A->Kol->SetRelativeRotation(FRotator(KameraK == 1 ? -16.f : -10.f, Faz == ETurFaz::Oyun ? 0.f : 150.f + Yorunge, 0));
+		// tırda yukarıdan kamera 35° eğik: 16° iken tır kadrajın altında kalıyordu (k13, k22)
+		Ben.A->Kol->SetRelativeRotation(FRotator(KameraK == 1 ? (bKervan && Arac == 2 ? -35.f : -16.f) : -10.f, Faz == ETurFaz::Oyun ? 0.f : 150.f + Yorunge, 0));
 		// kamera kipi değişti (C / oyun kolu, CI): kol boyu ve yükseklik tek karede sıçrıyor, bulanıklık bir kare sürüklenmesin (Issue #7)
 		if (KameraK != KameraSon) { KameraSon = KameraK; KameraKes(); }
 		if (KolBekle > 0 && --KolBekle == 0)
@@ -4176,12 +4176,12 @@ void ATurHUD::Y(const FString& Str, float X, float Yy, float Olcek, FLinearColor
 
 void ATurHUD::YZ(const FString& Str, float X, float Yy, float Olcek, FLinearColor C, bool bOrta, bool bBuyuk)
 {
-	// G154: açık gökyüzüne/yola düşen beyaz ve sarı yazı koyu zemin üstünde (telsiz altyazısıyla aynı ton)
+	// G154: açık gökyüzüne/yola düşen beyaz ve sarı yazı koyu zemin üstünde. 0,55 açık gökte 2,7–3,5:1 kaldı (Dell ölçümü), kural en az 4,5:1
 	UFont* F = bBuyuk ? GEngine->GetLargeFont() : GEngine->GetMediumFont();
 	float W = 0, Hh = 0;
 	GetTextSize(Str, W, Hh, F, (bBuyuk ? Olcek : FMath::Max(Olcek, OlcTaban)) * TB * S);
 	const float PX = bOrta ? X - W * 0.5f : X, Px = 12.f * S, Py = 4.f * S;
-	DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.55f), PX - Px, Yy - Py, W + Px * 2.f, Hh + Py * 2.f);
+	DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.78f), PX - Px, Yy - Py, W + Px * 2.f, Hh + Py * 2.f);
 	Y(Str, X, Yy, Olcek, C, bOrta, bBuyuk);
 }
 
