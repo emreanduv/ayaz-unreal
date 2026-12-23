@@ -2089,6 +2089,14 @@ void ATurOyun::BeginPlay()
 
 	bOto = FParse::Value(FCommandLine::Get(), TEXT("autoshot="), FotoDizin);
 	if (bOto && (FotoDizin == TEXT("saved") || FotoDizin.IsEmpty())) FotoDizin = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AutoShots")));
+	{
+		FString TanD;
+		if (FParse::Value(FCommandLine::Get(), TEXT("tanitim="), TanD))
+		{
+			bTan = bOto = true;
+			FotoDizin = (TanD == TEXT("saved") || TanD.IsEmpty()) ? FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Tanitim"))) : TanD;
+		}
+	}
 	AracDegis(Arac);
 	Menuye();
 	// bölüm değişince dil yeniden sorulmaz (uygulama açılışında soruldu)
@@ -3593,6 +3601,67 @@ void ATurOyun::Foto(const TCHAR* Ad)
 	UE_LOG(LogTemp, Log, TEXT("TUR foto %s"), Ad);
 }
 
+void ATurOyun::TanGit(int32 K)
+{
+	const int32 Nd = H->Dug.Num();
+	K = FMath::Clamp(K, 0, Nd - 2);
+	const FVector2D D = (H->Dug[K + 1].P - H->Dug[K].P).GetSafeNormal();
+	Ben.P = H->Dug[K].P + Sag(D) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); Ben.V = D * 14.f; DorseTh = FMath::Atan2(D.Y, D.X); EskortS = -1.f;
+	Ben.Rota.Reset(); for (int32 k = K + 1; k < Nd; ++k) Ben.Rota.Add(H->Dug[k].P); Ben.Ri = 0;
+}
+
+void ATurOyun::TanTick(float Dt)
+{
+	// Kervan Yolu tanıtım çekimi: her çekim için kur → 2,5 sn ısınma (kamera gecikmesi otursun) → kayıt → sıradaki. Arayüz çizilmez (ATurHUD::DrawHUD).
+	// Yük: 0 serbest tır, 1 kariyer sefer 1 (kasalar dorsede, spanzetli). Konum: rotadaki düğüm oranı. Saat: 0 öğle, 1 gün batımı, 2 gece.
+	struct FCekim { const TCHAR* Ad; int32 Yuk; float Konum; int32 Saat; float Yaw, YawHiz, Pitch, Arm, Z, Fov, Sure; };
+	static const FCekim C[] = {
+		{ TEXT("t1_liman_cikis"),   0, 0.04f, 0, 168.f,  4.f, -10.f, 2100.f,  420.f, 48.f, 6.f },
+		{ TEXT("t2_arkadan_alcak"), 0, 0.22f, 0,  14.f,  0.f,  -3.f, 1250.f,  140.f, 46.f, 6.f },
+		{ TEXT("t3_turbinler"),     0, 0.80f, 0, 125.f,  3.f,  -6.f, 2600.f,  380.f, 44.f, 7.f },
+		{ TEXT("t4_gunbatimi_on"),  1, 0.30f, 1, 160.f, -3.f,  -9.f, 1900.f,  360.f, 46.f, 6.f },
+		{ TEXT("t5_gunbatimi_kus"), 1, 0.55f, 1, 200.f,  6.f, -32.f, 3400.f, 1500.f, 50.f, 7.f },
+		{ TEXT("t6_gece_farlar"),   0, 0.45f, 2,   6.f,  0.f,  -6.f, 1500.f,  260.f, 46.f, 6.f },
+	};
+	static const int32 Cn = UE_ARRAY_COUNT(C);
+	TanT += Dt;
+	if (TanAdim == 0)
+	{
+		if (Faz == ETurFaz::Dil && TanT > 0.6f) Bas(1);   // Türkçe
+		if (TanT > 1.5f) { TanAdim = 1; TanT = 0.f; }
+		return;
+	}
+	const int32 I = (TanAdim - 1) / 3, Asama = (TanAdim - 1) % 3;
+	if (I >= Cn)
+	{
+		if (TanT > 1.f) { UE_LOG(LogTemp, Warning, TEXT("TANITIM bitti: %d cekim"), Cn); FPlatformMisc::RequestExit(false, TEXT("tanitim")); }
+		return;
+	}
+	const FCekim& K = C[I];
+	if (Asama == 0)
+	{
+		Menuye();
+		if (K.Yuk == 1) { KvSeferBaslat(1); KvSpanzet(); }
+		else { Mod = 0; AracDegis(2); Basla(); }
+		Saat = K.Saat; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A && A->FarL) A->FarL->SetVisibility(Saat != 0);
+		TanGit(FMath::RoundToInt(K.Konum * (H->Dug.Num() - 1)));
+		TanYaw = K.Yaw; TanYawHiz = K.YawHiz; TanPitch = K.Pitch; TanArm = K.Arm; TanZ = K.Z; TanFov = K.Fov;
+		TanAd = K.Ad; TanKare = 0; bTanKayit = false;
+		FVector2D VP(0, 0); if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(VP);
+		UE_LOG(LogTemp, Warning, TEXT("TANITIM %s: kuruldu, faz %d, arac %d, sefer %d, saat %d, gorus %.0fx%.0f"), K.Ad, (int32)Faz, Arac, KvSeferN, Saat, VP.X, VP.Y);
+		++TanAdim; TanT = 0.f;
+	}
+	else if (Asama == 1)
+	{
+		if (TanT >= 2.5f) { bTanKayit = true; ++TanAdim; TanT = 0.f; }
+	}
+	else
+	{
+		Foto(*FString::Printf(TEXT("%s_%04d"), *TanAd, TanKare++));
+		if (TanT >= K.Sure) { bTanKayit = false; UE_LOG(LogTemp, Warning, TEXT("TANITIM %s: %d kare, hiz %.1f km/sa"), *TanAd, TanKare, Ben.Hiz * 3.6f); ++TanAdim; TanT = 0.f; }
+	}
+}
+
 void ATurOyun::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -3713,7 +3782,8 @@ void ATurOyun::Tick(float Dt)
 		};
 		const int32 Nd = H->Dug.Num();
 		static const float KzOn[] = { 0.8f, 1.2f, 1.7f, 2.1f };
-		if (bKervan && KvOtoOn < 4 && OtoT >= KzOn[KvOtoOn])
+		if (bTan) TanTick(Dt);
+		else if (bKervan && KvOtoOn < 4 && OtoT >= KzOn[KvOtoOn])
 		{
 			switch (KvOtoOn)
 			{
@@ -3724,7 +3794,7 @@ void ATurOyun::Tick(float Dt)
 			}
 			++KvOtoOn;
 		}
-		else if (bKervan && KvOtoOn >= 4 && OtoAdim < (int32)UE_ARRAY_COUNT(Kz) && OtoT >= Kz[OtoAdim])
+		else if (!bTan && bKervan && KvOtoOn >= 4 && OtoAdim < (int32)UE_ARRAY_COUNT(Kz) && OtoT >= Kz[OtoAdim])
 		{
 			switch (OtoAdim)
 			{
@@ -3833,7 +3903,7 @@ void ATurOyun::Tick(float Dt)
 			}
 			++OtoAdim;
 		}
-		if (!bKervan && OtoAdim < 25 && OtoT >= Iz[OtoAdim])
+		if (!bTan && !bKervan && OtoAdim < 25 && OtoT >= Iz[OtoAdim])
 		{
 			switch (OtoAdim)
 			{
@@ -4040,6 +4110,14 @@ void ATurOyun::Tick(float Dt)
 		if (KolBekle > 0 && --KolBekle == 0)
 			for (ATurArac* Ga : Garaj) if (Ga && Ga->Kol) { Ga->Kol->bEnableCameraLag = true; Ga->Kol->bEnableCameraRotationLag = true; }
 		Ben.A->Kamera->SetFieldOfView(76.f + 18.f * FMath::Clamp(Sp / 55.f, 0.f, 1.f));
+		if (bTan && Faz == ETurFaz::Oyun)
+		{
+			// tanıtım çekimi: kamera açısı çekim tablosundan (TanTick); oyun kamerasının kendi ayarlarını ezer
+			TanYaw += TanYawHiz * Dt;
+			Ben.A->Kol->TargetArmLength = TanArm; Ben.A->Kol->SocketOffset = FVector(0, 0, TanZ);
+			Ben.A->Kol->SetRelativeRotation(FRotator(TanPitch, TanYaw, 0));
+			Ben.A->Kamera->SetFieldOfView(TanFov);
+		}
 	}
 	// ses
 	const float Sp = FMath::Abs(Ben.Hiz);
@@ -4346,6 +4424,7 @@ void ATurHUD::DrawHUD()
 	ATurOyun* O = Cast<ATurOyun>(GetWorld()->GetAuthGameMode());
 	if (!O || !Canvas || !O->H) return;
 	O->DugmeR.Reset(); O->DugmeId.Reset();
+	if (O->bTan && O->Faz == ETurFaz::Oyun) return;   // tanıtım çekimi: arayüz yok
 	const float W = Canvas->ClipX, Hh = Canvas->ClipY;
 	S = Hh / 1080.f; TB = O->bDokunmatik ? 2.2f : 1.7f;
 	const FLinearColor Beyaz(1.f, 1.f, 1.f), Lacivert(0.06f, 0.1f, 0.2f), Kirmizi(0.85f, 0.12f, 0.1f), Sari(1.f, 0.82f, 0.2f);

@@ -377,6 +377,15 @@ public:
 	bool bOto = false;
 	float OtoT = 0.f; int32 OtoKare = 0;
 	int32 OtoAdim = 0;
+	// tanıtım çekimi (-tanitim=<dizin>): arayüzsüz, sinematik kamerayla sabit 30 kare/sn kare dizisi (Reels için; CI'da Mac çalıştırıcısı)
+	bool bTan = false;
+	int32 TanAdim = 0, TanKare = 0;
+	float TanT = 0.f;
+	bool bTanKayit = false;
+	FString TanAd;
+	float TanYaw = 0.f, TanYawHiz = 0.f, TanPitch = -8.f, TanArm = 1500.f, TanZ = 300.f, TanFov = 50.f;
+	void TanTick(float Dt);
+	void TanGit(int32 K);
 };
 
 // Nasıl Oynanır ekranının sarılmış satırları (HUD önbelleği)
