@@ -1562,6 +1562,27 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 	else if (Model == 11)   // kanat tırı çekicisi (Kervan Yolu'nun kırmızı çekicisi birebir): kabin, rüzgâr kırıcı, beşinci teker
 	{
 		Boy = 7.6f; Genis = 2.5f;
+		// Klasik'in Blender çekicisi (kervan-yolu araclar/tir/tir.py → tir.glb; Tools/Art/Araba/tir_cekici.glb tek örgüye birleştirildi).
+		// Model three.js çatısında: ön −z; Klasik buildTruck ile aynı ölçü, beşinci teker yerinde. UE: X = −z − 1,5, Y = x, Z = y.
+		// glTF'den gelen örgüde ön −Y (trafik araçları gibi), GercekYaw ile +X'e döner; örgü sınırı three z −5,665…2,5 → UE X −4,0…4,165.
+		// Model yoksa (içerik henüz üretilmediyse) eski kutu çekici kurulur.
+		UStaticMesh* TirM = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Araba/SM_tir_cekici.SM_tir_cekici"));
+		if (TirM)
+		{
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+			C->SetStaticMesh(TirM);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetupAttachment(Govde);
+			const FBoxSphereBounds B = TirM->GetBounds();
+			const FRotator R(0, GercekYaw, 0);
+			const FVector O = R.RotateVector(FVector(B.Origin.X, B.Origin.Y, 0.f));
+			C->SetRelativeRotation(R);
+			C->SetRelativeLocation(FVector(8.25f - O.X, -O.Y, -(B.Origin.Z - B.BoxExtent.Z)));
+			C->RegisterComponent();
+			UE_LOG(LogTemp, Warning, TEXT("KERVAN cekici: Blender modeli (yari %s)"), *B.BoxExtent.ToString());
+		}
+		else
+		{
 		// Kervan Yolu (three.js) koordinatı: x sağ, y yukarı, z geri → UE: (−z − 1.5, x, y)
 		auto K = [&](float W, float Hh, float D, float X, float Y, float Zt, UMaterialInterface* Mt, FRotator Rr = FRotator::ZeroRotator) { return Par(Cube, FVector(-Zt - 1.5f, X, Y), FVector(D, W, Hh), Rr, Mt); };
 		auto RB = [&](float W, float Hh, float D, float Rr, float X, float Y, float Zt, UMaterialInterface* Mt) { Yuvarlak(FVector(-Zt - 1.5f, X, Y), FVector(D, W, Hh), Rr, Mt); };
@@ -1604,6 +1625,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		{
 			Teker(2.75f, s * 0.95f, 1.04f, 0.32f, false);
 			for (float Ax : { -1.7f, -3.0f }) { Teker(Ax, s * 0.82f, 1.04f, 0.3f, false); Teker(Ax, s * 1.12f, 1.04f, 0.3f, false); }
+		}
 		}
 	}
 	else if (Model == 12)   // uzayan kanat dorsesi + 70 m kanat (Kervan Yolu: güverte 13,2 m, omurga, döner arka boji 56,5 m'de, uç çerçevesi)
