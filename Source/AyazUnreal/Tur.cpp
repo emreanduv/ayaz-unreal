@@ -3771,8 +3771,9 @@ void ATurOyun::Tick(float Dt)
 				FVector2D::Distance(Ben.P, KvHedef), bKvVardi ? 1 : 0, *KvToast, *KvGorev(), (KvHalka && KvHalka->IsVisible()) ? TEXT("gorunur") : TEXT("gizli"), (KvSutun && KvSutun->IsVisible()) ? TEXT("gorunur") : (KvSutun ? TEXT("gizli") : TEXT("yok")), KvTeslimDugme() ? 1 : 0); break;
 			case 53:
 			{
-				int32 k = Nd - 2; while (k > 1 && H->DugS.Last() - H->DugS[k] < 4.f) --k;
-				Git(k); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
+				// son düğüm aralığı uzun (≈40 m): tır hedefin 4 m gerisine, son kesimin doğrultusunda konur
+				Git(Nd - 2); const FVector2D D = (KvHedef - H->Dug[Nd - 2].P).GetSafeNormal();
+				Ben.P = KvHedef - D * 4.f; Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
 			}
 			case 54: Foto(TEXT("k27_sefer1_teslim")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 teslim: uzaklik %.1f m, hiz %.2f m/s, dugme %d, gorev '%s'"), FVector2D::Distance(Ben.P, KvHedef), Ben.Hiz, KvTeslimDugme() ? 1 : 0, *KvGorev()); Bas(101); break;
 			case 55: Foto(TEXT("k28_sefer1_sonuc")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sonuc: faz %d (3 olmali), sonuc %d, teslim suresi %.1f sn"), (int32)Faz, Sonuc, KvTeslimSure); break;
@@ -4497,7 +4498,8 @@ void ATurHUD::DrawHUD()
 		if (O->KvToastT > 0.f && !O->KvToast.IsEmpty())
 		{
 			const float Ta = FMath::Clamp(O->KvToastT * 3.f, 0.f, 1.f);
-			const float Bw = FMath::Min(W * 0.62f, 900.f * S), Bx = (W - Bw) * 0.5f, By = 280.f * S;
+			const bool bAlt = O->AltyaziT > 0.f && !O->Altyazi.IsEmpty() && !Gorev.IsEmpty();   // altyazı görev çubuğunun altındaysa uyarı kartı bir sıra aşağı
+			const float Bw = FMath::Min(W * 0.62f, 900.f * S), Bx = (W - Bw) * 0.5f, By = (bAlt ? 346.f : 280.f) * S;
 			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.6f * Ta), Bx, By, Bw, 60.f * S);
 			FLinearColor Tc = O->KvToastRenk; Tc.A = Ta;
 			Y(O->KvToast, W * 0.5f, By + 12.f * S, 0.62f, Tc, true, false);
@@ -4525,7 +4527,9 @@ void ATurHUD::DrawHUD()
 		if (O->AltyaziT > 0.f && !O->Altyazi.IsEmpty())
 		{
 			// telsiz altyazısı (Kervan Yolu'ndaki üst uyarı kartı)
-			const float Bw = FMath::Min(W * 0.7f, 1100.f * S), Bx = (W - Bw) * 0.5f, By = 190.f * S;
+			// Kariyer'de görev çubuğu (206–258 px) açıksa altyazı onun altına iner, üst üste binmez
+			const bool bGorevVar = O->bKervan && O->Mola == 0 && !O->KvGorev().IsEmpty();
+			const float Bw = FMath::Min(W * 0.7f, 1100.f * S), Bx = (W - Bw) * 0.5f, By = (bGorevVar ? 266.f : 190.f) * S;
 			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), Bx, By, Bw, 70.f * S);
 			DrawRect(FLinearColor(1.f, 0.7f, 0.1f), Bx, By, 6.f * S, 70.f * S);
 			Y(TEXT("TELSİZ · ") + O->Altyazi, Bx + 24.f * S, By + 18.f * S, 0.62f, Beyaz, false, false);
