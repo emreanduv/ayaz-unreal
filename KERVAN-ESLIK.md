@@ -55,6 +55,7 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 - [~] drive: sürüş (Modern'de Marmara'da kanat sürüşü var).
 - [ ] tahliye: boşaltma.
 - [ ] montaj: vinçle montaj.
+- [~] Teslim halkası (Klasik `ring` + `ringBeam`, yalnız Kariyer), 23 Ara: saha girişinde yerden 0,35 m'de yeşil halka (#6dff8c, 8–9,2 m, nabız 1 + sin·0,04) ve ışık sütunu (8,6 m × 26 m, tabanda parlak yukarı silinir; 120 m'ye kadar tam, 420 m'de %30, 70 m'den yakında çizilmez; `M_Isik` toplamalı malzeme); eski turuncu kapı yalnız Serbest'te ve ekip/servis görevinde kaldı. 150 m'de "Hedefe az kaldı" (Klasik `t_arr`), 12 m içinde görev "Teslim alanında dur" (`o_park`), 0,8 m/s altında sarı TESLİM ET (Space / E / A ya da dokunuş); kendiliğinden bitiş (16 m) Kariyer'de kalktı. Mini haritada hedef Klasik gibi beyaz çerçeveli yeşil daire. Telsiz altyazısı görev çubuğunun üstüne biniyordu, altına indi. Kasa seferinde sonuç başlığı "Kanat sahada" yerine Klasik `rTitle` "Sefer Raporu", kanat ucu satırı yalnız kanatta. Mac ci 34–35 (k26–k28): 120 m'de uyarı, halka ve sütun görünür; halkada duran tırda düğme çıktı, basınca sonuç ekranı; 41,2 FPS. TestFlight 1.0.124 (iOS 24). iPhone'da Emre bakacak: Kariyer sefer 1'i sür, sahada yeşil halkada dur, TESLİM ET'e bas. Şimdilik TESLİM ET doğrudan sonuç ekranını açar: Klasik `startDrone` (drone taraması) ve Sefer Raporu satırları sıradaki adım.
 - [ ] Sefer sonu: yıldızlar, ücret ve kesintiler, teslim fotoğrafı.
 - [ ] Kısa sefer: ilk ≈1,8 km ve son ≈5,5 km sürülür; aradaki yol "yol aktarması" ekranıyla geçilir (km, süre, motorin, takograf).
 - [ ] İki ayaklı sefer (otoyol): bolu, kapadokya, karadeniz, sivas.
@@ -68,7 +69,7 @@ Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBro
 - [ ] aktarma
 - [ ] ankraj
 - [ ] konteyner
-- [~] kasa: kasa dorsesi (uzamamış dorse, arka boji 10,5 m) ve üç kasa (Poly Haven wooden_crate_01, CC0; Klasik ölçüsü 1,55 × 1,75 × 1,3 m, palet), iki yanda etiket (üretici şeridi Klasik `OEM_COL`, SCADA PANOSU / KESİCİ / YEDEK PARÇA, ↑ ↑, KIRILACAK EŞYA), spanzetler; eskort yok, telsiz yalnız sevkiyat merkezi (m_cikis, m_santiye, m_teslim); trafik dorse boyu 12,9 m, yük noktaları 3/7/11 m (Klasik `hitTr`), yol veren araç Klasik `c.agir` ile; kamera Klasik `camTarget` (19 m geride, 7,2 m yukarıda). 22 Ara: tırın hız sınırı ve `m_hiz` geldi (6. bölüm). Kalan: teslim, drone, sonuç.
+- [~] kasa: kasa dorsesi (uzamamış dorse, arka boji 10,5 m) ve üç kasa (Poly Haven wooden_crate_01, CC0; Klasik ölçüsü 1,55 × 1,75 × 1,3 m, palet), iki yanda etiket (üretici şeridi Klasik `OEM_COL`, SCADA PANOSU / KESİCİ / YEDEK PARÇA, ↑ ↑, KIRILACAK EŞYA), spanzetler; eskort yok, telsiz yalnız sevkiyat merkezi (m_cikis, m_santiye, m_teslim); trafik dorse boyu 12,9 m, yük noktaları 3/7/11 m (Klasik `hitTr`), yol veren araç Klasik `c.agir` ile; kamera Klasik `camTarget` (19 m geride, 7,2 m yukarıda). 22 Ara: tırın hız sınırı ve `m_hiz` geldi (6. bölüm). 23 Ara: teslim halkası ve TESLİM ET geldi (2. bölüm, Sefer sonu). Kalan: drone, sonuç.
 - [ ] yedek
 - [ ] dönüş (boş)
 
@@ -130,7 +131,7 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 0. Bölüm 0'daki test notları: her çalışma önce buradaki açık maddeleri kapatır.
 1. Menü + kariyer iskeleti: dil, sekmeler, sefer kartı; `seferler.json` → Unreal.
 2. Marmara'da sefer 1–3'ü uçtan uca Klasik'le aynı kur: kasa, kule, kanat; drone → yükleme → sürüş → tahliye → montaj → sonuç.
-   - Sefer 1 (kasa): [x] başlangıç ve spanzet (21 Ara) · [x] tırın hız sınırı ve m_hiz (22 Ara) · [ ] teslim halkası ve TESLİM ET · [ ] drone taraması · [ ] tahliye/montaj (Klasik'te kasa için ne varsa) · [ ] sefer sonu raporu (ücret, kesinti, yıldız; KvBitti/KvPara/KvKm) · [ ] KvOynanir(1).
+   - Sefer 1 (kasa): [x] başlangıç ve spanzet (21 Ara) · [x] tırın hız sınırı ve m_hiz (22 Ara) · [x] teslim halkası ve TESLİM ET (23 Ara) · [ ] drone taraması · [ ] tahliye/montaj (Klasik'te kasa için ne varsa) · [ ] sefer sonu raporu (ücret, kesinti, yıldız; KvBitti/KvPara/KvKm) · [ ] KvOynanir(1).
 3. Kalan yük türleri.
 4. Acil görevler.
 5. Bölgeler, birer birer.
