@@ -1571,6 +1571,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		{
 			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
 			C->SetStaticMesh(TirM);
+			C->bDisallowNanite = true;   // ön ve yan camlar yarı saydam: Nanite yalnız opak/maskeli malzeme çizer
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			C->SetupAttachment(Govde);
 			const FBoxSphereBounds B = TirM->GetBounds();
@@ -1697,19 +1698,46 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		UMaterialInterface* Amber = G->Mat(FLinearColor(1.f, 0.55f, 0.05f), 1, 0.4f, 4.f);
 		UMaterialInterface* Tahta = G->Mat(FLinearColor::FromSRGBColor(FColor(0x8a, 0x62, 0x36)), 5, 0.85f);
 		UMaterialInterface* Kayis = G->Mat(FLinearColor::FromSRGBColor(FColor(0xe0, 0xa2, 0x1a)), 0, 0.7f);
+		// Klasik'in Blender dorsesi (kervan-yolu araclar/dorse/dorse.py → dorse.glb; Tools/Art/Araba/dorse_on, dorse_arka, dorse_teker):
+		// çelik kirişler, kenar profili, alın kafesi, destek ayakları, tanklar; arka bojide dingiller, körükler, çamurluk, alt koruma; her tekere teker.
+		// Klasik dorse-model.js gibi: ahşap güverte, yansıtıcılar, lambalar, levha ve yük oyunda kalır, çelik kutular gizlenir. Model yoksa eski kutular.
+		UStaticMesh* DOn = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Araba/SM_dorse_on.SM_dorse_on"));
+		UStaticMesh* DAr = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Araba/SM_dorse_arka.SM_dorse_arka"));
+		UStaticMesh* DTk = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Araba/SM_dorse_teker.SM_dorse_teker"));
+		const bool bMdl = DOn && DAr && DTk;
+		// glTF örgüsü: ön −Y, GercekYaw ile +X'e döner; kutunun merkezi Klasik çatısındaki yerine (UE m: −z, x, y) oturtulur
+		auto Glb = [&](UStaticMesh* M, USceneComponent* P, FVector MerkezM, float EkYaw)
+		{
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+			C->SetStaticMesh(M); C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetupAttachment(P);
+			const FRotator Rr(0, GercekYaw + EkYaw, 0);
+			C->SetRelativeRotation(Rr);
+			C->SetRelativeLocation(MerkezM * 100.f - Rr.RotateVector(M->GetBounds().Origin));
+			C->RegisterComponent();
+		};
+		if (bMdl) { Glb(DOn, Govde, FVector(-5.695f, 0, 1.657f), 0); UE_LOG(LogTemp, Warning, TEXT("KERVAN dorse: Blender modeli")); }
+		if (bMdl) K(2.5f, 0.06f, 13.2f, 0, 1.6f, 5.7f, Tahta);                  // ahşap güverte (çelik modelde)
+		else
+		{
 		K(2.55f, 0.3f, 13.2f, 0, 1.48f, 5.7f, Dm);                             // güverte
 		for (int32 s = -1; s <= 1; s += 2) K(0.12f, 0.42f, 13.2f, s * 1.22f, 1.2f, 5.7f, Kasa);
 		K(2.5f, 1.4f, 0.14f, 0, 2.3f, -0.85f, Dm);                             // alın tahtası
 		for (int32 x = -1; x <= 1; ++x) K(0.08f, 1.4f, 0.16f, x * 0.8f, 2.3f, -0.85f, Kasa);
 		for (int32 s = -1; s <= 1; s += 2) { K(0.14f, 1.0f, 0.14f, s * 0.9f, 0.72f, 2.2f, Kasa); K(0.4f, 0.08f, 0.4f, s * 0.9f, 0.22f, 2.2f, Kasa); }
+		}
 		for (float Zt = 0.f; Zt < 13.f; Zt += 1.1f) for (int32 s = -1; s <= 1; s += 2) K(0.06f, 0.06f, 0.06f, s * 1.28f, 1.4f, Zt, Amber);
 		Boji = NewObject<USceneComponent>(this);
 		Boji->SetupAttachment(Govde); Boji->RegisterComponent();
 		Boji->SetRelativeLocation(FVector(-10.5f * 100.f, 0, 0));
 		ParKok = Boji;
+		if (bMdl) Glb(DAr, Boji, FVector(0, 0, 0.976f), 0);
+		else
+		{
 		K(2.55f, 0.3f, 4.6f, 0, 1.48f, 0, Dm);
 		for (int32 s = -1; s <= 1; s += 2) K(0.7f, 0.08f, 4.2f, s * 1.0f, 1.12f, 0, Kasa);
 		K(2.5f, 0.25f, 0.16f, 0, 0.95f, 1.86f, Kasa);
+		}
 		for (int32 s = -1; s <= 1; s += 2) { K(0.36f, 0.16f, 0.06f, s * 0.95f, 0.95f, 1.95f, Stop); K(0.14f, 0.14f, 0.06f, s * 0.62f, 0.95f, 1.95f, Amber); }
 		{
 			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this);
@@ -1719,7 +1747,9 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			Tx->SetWorldSize(40.f); Tx->SetTextRenderColor(FColor(20, 20, 20));
 			K(2.2f, 0.55f, 0.04f, 0, 2.15f, 2.0f, G->Mat(FLinearColor(1.f, 0.82f, 0.12f), 0, 0.5f));
 		}
-		for (float Zt : { -1.3f, 0.f, 1.3f }) for (int32 s = -1; s <= 1; s += 2) Teker(-Zt, s * 1.0f, 1.0f, 0.6f, false);
+		for (float Zt : { -1.3f, 0.f, 1.3f }) for (int32 s = -1; s <= 1; s += 2)
+			if (bMdl) Glb(DTk, Boji, FVector(-Zt, s * 1.03f, 0.5f), s > 0 ? 0.f : 180.f);   // Klasik wheel(.5, .6, s·1,0, .5, z); sol yanda jant dışa
+			else Teker(-Zt, s * 1.0f, 1.0f, 0.6f, false);
 		ParKok = nullptr;
 		// kasalar: gerçek ahşap sandık modeli (Poly Haven wooden_crate_01, CC0) Klasik ölçüsünde (1,55 × 1,75 × 1,3 m), palet üstünde
 		UStaticMesh* Sandik = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Doga/SM_wooden_crate_01.SM_wooden_crate_01"));
