@@ -1663,7 +1663,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		K(2.62f, 0.24f, 1.32f, 0, 6.45f, 0, Cerceve);
 		K(2.4f, 0.5f, 1.2f, 0, 1.85f, 0, G->Mat(FLinearColor(0.45f, 0.32f, 0.2f), 5, 0.8f));
 		{
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); LevhaYazisi(Tx);
 			Tx->SetupAttachment(Boji); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector(-205.f, 0, 215.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 			Tx->SetText(FText::FromString(TEXT("UZUN ARAÇ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
@@ -1743,7 +1743,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		}
 		for (int32 s = -1; s <= 1; s += 2) { K(0.36f, 0.16f, 0.06f, s * 0.95f, 0.95f, 1.95f, Stop); K(0.14f, 0.14f, 0.06f, s * 0.62f, 0.95f, 1.95f, Amber); }
 		{
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); LevhaYazisi(Tx);
 			Tx->SetupAttachment(Boji); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector(-205.f, 0, 215.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 			Tx->SetText(FText::FromString(TEXT("UZUN ARAÇ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
@@ -3798,7 +3798,7 @@ void ATurOyun::Tick(float Dt)
 		auto FotoSonra = [this](TFunction<void()> Is) { FotoSonraIs = MoveTemp(Is); FotoSonraKare = GFrameCounter; };
 		auto FotoSonraKamera = [this, FotoSonra](int32 K) { FotoSonra([this, K]() { KameraK = K; }); };
 		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 67.f, 68.f, 69.f, 76.f, 90.f, 104.f, 106.f, 107.f, 110.f, 111.f, 114.f };
-		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f, 136.f, 140.f, 141.f, 144.f, 147.f, 150.f, 153.f, 154.f, 160.f, 162.f, 164.f, 165.f };
+		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f, 136.f, 140.f, 141.f, 144.f, 147.f, 150.f, 153.f, 154.f, 160.f, 161.f };
 		auto Git = [this](int32 k)
 		{
 			k = FMath::Clamp(k, 0, H->Dug.Num() - 2);
@@ -3956,12 +3956,10 @@ void ATurOyun::Tick(float Dt)
 			case 61: Foto(TEXT("k31_eds_gunbatimi")); FotoSonra([this]() { Saat = 2; H->SaatAyarla(2); if (Ben.A) Ben.A->FarAyar(2); }); break;
 			case 62: Foto(TEXT("k32_eds_gece")); FotoSonra([Dur, this]() { Dur(H->DugS.Last() - 30.f); }); break;
 			case 63: Foto(TEXT("k33_saha_gece")); break;
-			// DENEME: tır gece farı üç güçte
+			// tır gecede: far gücü (45.000 lümen; 15.000 ve 5.000 denendi, yol karanlık kaldı)
 			case 64: Menuye(); AracDegis(2); Basla(); Git(Nd / 2); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); Saat = 2; H->SaatAyarla(2); Ben.A->FarAyar(2); break;
-			case 65: Foto(TEXT("k34_tir_gece_45000")); FotoSonra([this]() { Ben.A->FarL->SetIntensity(15000.f); }); break;
-			case 66: Foto(TEXT("k35_tir_gece_15000")); FotoSonra([this]() { Ben.A->FarL->SetIntensity(5000.f); }); break;
-			case 67: Foto(TEXT("k36_tir_gece_5000")); break;
-			case 68: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
+			case 65: Foto(TEXT("k34_tir_gece")); break;
+			case 66: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
 		}

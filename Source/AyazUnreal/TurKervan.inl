@@ -421,7 +421,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		};
 		auto Yazi = [&](const FVector& Pm, float YawD, const FString& Str, float Boy, FColor Renk) -> UTextRenderComponent*
 		{
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G); TabelaYazisi(Tx);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G); LevhaYazisi(Tx);
 			Tx->SetupAttachment(G->Root); Tx->RegisterComponent();
 			Tx->SetWorldLocation(Pm * 100.f); Tx->SetWorldRotation(FRotator(0, YawD, 0));
 			Tx->SetText(FText::FromString(Str)); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
@@ -470,7 +470,7 @@ void ATurHarita::KurKervan(ACity* InG)
 				G->Box(FVector(P.X, P.Y, 2.6f), FVector(0.05f, 3.2f, 1.2f), Yaw, FLinearColor(0.02f, 0.08f, 0.3f), 0, 0.5f);   // mavi çerçeve, beyaz zemin, lacivert yazı (Issue #14)
 				G->Box(FVector(P.X - F.X * 0.02f, P.Y - F.Y * 0.02f, 2.6f), FVector(0.03f, 3.0f, 1.0f), Yaw, FLinearColor(0.9f, 0.9f, 0.88f), 1, 0.5f, 1.3f);   // kendi ışığı: TabelaMat
 				G->ZOfs = 0.f;
-				KvEdsYazi.Add(Yazi(FVector(P.X - F.X * 0.05f, P.Y - F.Y * 0.05f, Zp + 2.6f), Yaw + 180.f, TEXT("EDS · Hız kontrolü"), 30.f, FColor(0, 2, 14)));
+				KvEdsYazi.Add(Yazi(FVector(P.X - F.X * 0.05f, P.Y - F.Y * 0.05f, Zp + 2.6f), Yaw + 180.f, TEXT("EDS · Hız kontrolü"), 34.f, FColor(0, 2, 14)));
 				EngelDaire(P, 0.3f);
 			}
 			{   // kamera direği: 6 m direk, yola uzanan kol, ucunda kamera kutusu (merceği gelen araca)
@@ -641,7 +641,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		G->Box(FVector(Tb.X, Tb.Y, 1.f), FVector(0.12f, 0.12f, 2.f), Yaw, FLinearColor(0.5f, 0.5f, 0.52f), 0, 0.4f);
 		// açık zemin, koyu yazı (Issue #14): koyu yeşil zemin güneşte açılıp beyaz yazıyı yutuyordu (1,4:1)
 		G->Box(FVector(Tb.X, Tb.Y, 2.6f), FVector(0.1f, 3.2f, 1.4f), Yaw, FLinearColor(1.f, 0.75f, 0.08f), 1, 0.5f, 1.3f);   // kendi ışığı: TabelaMat
-		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
+		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); LevhaYazisi(Tx);
 		Tx->SetupAttachment(RootComponent); Tx->RegisterComponent();
 		Tx->SetWorldLocationAndRotation(FVector(Tb.X - D.X * 0.07f, Tb.Y - D.Y * 0.07f, G->ZOfs + 2.6f) * 100.f, FRotator(0, Yaw + 180.f, 0));
 		Tx->SetText(FText::FromString(TEXT("RÜZGÂR SAHASI\nŞANTİYE GİRİŞİ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);

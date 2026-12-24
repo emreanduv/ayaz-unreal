@@ -113,5 +113,19 @@ for k, v in (('compression_settings', unreal.TextureCompressionSettings.TC_DISTA
 eal.save_asset(ROOT + '/T_Tabela', only_if_is_dirty=False)
 unreal.log('AYAZ tabela yazisi ok')
 
+# Levha yazısı: ışık almaz (Issue #14). Motorun yazı malzemesi güneşi ve farı yansıtıp siyah yazıyı grileştiriyordu.
+# emissive = yazının rengi, kesim = uzaklık alanının kenarı (0,5)
+m = fresh('M_LevhaYazi')
+for prop, val in (('blend_mode', unreal.BlendMode.BLEND_MASKED), ('shading_model', unreal.MaterialShadingModel.MSM_UNLIT), ('opacity_mask_clip_value', 0.5)):
+    m.set_editor_property(prop, val)
+vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -500, 0)
+fs = mel.create_material_expression(m, unreal.MaterialExpressionFontSampleParameter, -500, 250)
+fs.set_editor_property('parameter_name', 'Font')
+fs.set_editor_property('font', unreal.load_asset('/Engine/EngineFonts/RobotoDistanceField'))
+if not (mel.connect_material_property(vc, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+        and mel.connect_material_property(fs, 'R', unreal.MaterialProperty.MP_OPACITY_MASK)):
+    raise RuntimeError('AYAZ M_LevhaYazi baglanamadi')
+done(m)
+
 unreal.log('AYAZ content ok')
 

@@ -41,6 +41,14 @@ void TabelaYazisi(UTextRenderComponent* Tx)
 	if (Tx) Tx->SetFont(Yt.Get());
 }
 
+void LevhaYazisi(UTextRenderComponent* Tx)
+{
+	TabelaYazisi(Tx);
+	UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_LevhaYazi.M_LevhaYazi"));
+	if (!M) { UE_LOG(LogTemp, Error, TEXT("LEVHA yazi malzemesi yok, motorunki kullaniliyor")); return; }
+	if (Tx) Tx->SetTextMaterial(M);
+}
+
 // Galata Köprüsü (south: Eminönü) → Karaköy → sahil yolu → Kabataş. X = north, Y = east, metres.
 static const FVector GRoute[] = {
 	{-160, 0, 3}, {-60, 0, 3.5f}, {60, 0, 8}, {300, 0, 10}, {540, 0, 8}, {615, 25, 3.5f}, {655, 110, 3},
