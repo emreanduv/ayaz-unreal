@@ -467,10 +467,10 @@ void ATurHarita::KurKervan(ACity* InG)
 				const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
 				const float Zp = Z(P); G->ZOfs = Zp;
 				for (int32 s = -1; s <= 1; s += 2) G->Shape(G->Cyl, FVector(P.X + Sg[j].X * s * 1.3f, P.Y + Sg[j].Y * s * 1.3f, 1.3f), FVector(0.09f, 0.09f, 2.6f), FRotator::ZeroRotator, Celik, 0, 0.4f);
-				G->Box(FVector(P.X, P.Y, 2.6f), FVector(0.05f, 3.2f, 1.2f), Yaw, FLinearColor(0.02f, 0.08f, 0.3f), 0, 0.5f);   // mavi çerçeve, beyaz zemin, lacivert yazı (Issue #14)
+				G->Box(FVector(P.X, P.Y, 2.6f), FVector(0.05f, 3.2f, 1.2f), Yaw, FLinearColor(0.02f, 0.08f, 0.3f), 0, 0.5f);   // mavi çerçeve, beyaz zemin, siyah yazı (Issue #14); lacivert gün batımı pozlamasında açık maviye dönüyordu
 				G->Box(FVector(P.X - F.X * 0.02f, P.Y - F.Y * 0.02f, 2.6f), FVector(0.03f, 3.0f, 1.0f), Yaw, FLinearColor(0.9f, 0.9f, 0.88f), 1, 0.5f, 1.3f);   // kendi ışığı: TabelaMat
 				G->ZOfs = 0.f;
-				KvEdsYazi.Add(Yazi(FVector(P.X - F.X * 0.05f, P.Y - F.Y * 0.05f, Zp + 2.6f), Yaw + 180.f, TEXT("EDS · Hız kontrolü"), 34.f, FColor(0, 2, 14)));
+				KvEdsYazi.Add(Yazi(FVector(P.X - F.X * 0.05f, P.Y - F.Y * 0.05f, Zp + 2.6f), Yaw + 180.f, TEXT("EDS · Hız kontrolü"), 34.f, FColor::Black));
 				EngelDaire(P, 0.3f);
 			}
 			{   // kamera direği: 6 m direk, yola uzanan kol, ucunda kamera kutusu (merceği gelen araca)
