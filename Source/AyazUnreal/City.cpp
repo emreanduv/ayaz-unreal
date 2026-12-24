@@ -84,8 +84,8 @@ void ACity::YaziSaat(int32 Saat)
 {
 	// LevhaZemin'in malzemesi ortaktır: aynı renk, tür 1, pürüz 0,5 ve güç 1,3 ile çizilen her yüzey bu saat ayarını alır
 	for (UMaterialInstanceDynamic* M : LevhaMat) if (M) M->SetScalarParameterValue(TEXT("Power"), Saat == 2 ? 0.6f : (Saat == 1 ? 0.8f : 1.1f));
-	// M_LevhaYazi rengi 2,5 ile çarpar: öğle 1,2 · gün batımı 0,8 · gece 0,6 (2,0 dükkânlarda neon gibi taşıyordu)
-	const FColor R = Saat == 2 ? FColor(61, 60, 56) : (Saat == 1 ? FColor(80, 78, 74) : FColor(122, 120, 113));
+	// M_LevhaYazi rengi 2,5 ile çarpar: öğle 1,2 · gün batımı 0,4 · gece 0,6 (2,0 dükkânlarda neon gibi taşıyordu)
+	const FColor R = Saat == 2 ? FColor(61, 60, 56) : (Saat == 1 ? FColor(41, 40, 38) : FColor(122, 120, 113));
 	IsikliYazilar.RemoveAll([](const UTextRenderComponent* T) { return !IsValid(T); });   // silinen araçların yazıları
 	for (UTextRenderComponent* T : IsikliYazilar) T->SetTextRenderColor(R);
 }
