@@ -157,6 +157,7 @@ public:
 };
 
 struct FKvEngel { FVector2D P; float R; };   // trafiğin geçmeyeceği gövde noktası (yarıçap = yarı en)
+struct FKvIsaret { FVector P = FVector::ZeroVector; bool bTarandi = false, bKotu = false; };   // drone tarama işareti (Klasik world.markers)
 
 // sürücü durumu: oyuncu, yarışçı, polis, trafik
 struct FTurSurucu
@@ -328,6 +329,26 @@ public:
 	void KvTeslim();
 	bool bKvVardi = false;         // Klasik G.arr
 	float KvTeslimSure = -1.f;     // Klasik G.deliverT (sn)
+	// Drone taraması (Klasik startDrone + updCamera 'drone' + tapScene): TESLİM ET'ten sonra drone yükün çevresinde döner (0,3 rad/sn,
+	// sürükleyince oyuncu çevirir), yükün üstündeki işaretlere dokunulur; G.dmg'ye göre 0–3 işaret hasarlı çıkar; hepsi taranınca 1,1 sn sonra sonuç
+	TArray<FKvIsaret> KvIsaret;
+	bool bKvDrone = false;
+	int32 KvTaranan = 0, KvKotu = 0;   // Klasik G.scanned, G.nbad
+	float KvOrb = 0.f, KvOrbR = 11.5f, KvDroneT = 0.f, KvRaporT = -1.f, KvIsaretOl = 0.95f;
+	FVector KvOrbC = FVector::ZeroVector;
+	bool bKvSurukle = false;            // Klasik dragging: sürüklerken drone kendiliğinden dönmez
+	float KvFareX = 0.f, KvFareTop = 0.f; bool bKvFare = false;
+	float DokunX[5] = { 0.f, 0.f, 0.f, 0.f, 0.f }, DokunTop[5] = { 0.f, 0.f, 0.f, 0.f, 0.f };
+	bool DokunDugme[5] = { false, false, false, false, false };
+	UPROPERTY() class ACameraActor* KvDroneKam = nullptr;
+	UPROPERTY() AActor* KvDroneMdl = nullptr;
+	int32 KvDroneBipN = 0;   // CI: tarama sesi sayısı
+	void KvDroneBasla();
+	void KvDroneTick(float Dt);
+	void KvDroneTara(int32 I);
+	bool KvDroneDokun(const FVector2D& Ekran);
+	void KvDroneBitir();
+	void KvDroneSifirla();
 	UPROPERTY() class UProceduralMeshComponent* KvHalka = nullptr;
 	UPROPERTY() class UProceduralMeshComponent* KvSutun = nullptr;
 	UPROPERTY() class UMaterialInstanceDynamic* KvSutunM = nullptr;

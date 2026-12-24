@@ -21,6 +21,7 @@
 #include "Components/AudioComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraActor.h"
 #include "CoreGlobals.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -2214,6 +2215,7 @@ void ATurOyun::KvSpanzet()
 FString ATurOyun::KvGorev() const
 {
 	if (KvSeferN <= 0) return FString();
+	if (bKvDrone) return FString::Printf(TEXT("%s (%d/%d)"), *T(TEXT("Drone ile yükü tara: işaretlere dokun"), TEXT("Scan the cargo with the drone: tap the markers")), KvTaranan, KvIsaret.Num());   // Klasik o_drone
 	if (!bKvBagli) return T(TEXT("Yük vinçle dorseye kondu: spanzetle bağla"), TEXT("The crane loaded your trailer: strap down the cargo"));
 	if (KvTeslimHalka() && FVector2D::Distance(Ben.P, KvHedef) < 12.f) return T(TEXT("Teslim alanında dur"), TEXT("Stop in the delivery area"));   // Klasik o_park
 	return T(TEXT("Yükü rüzgâr sahasına teslim et"), TEXT("Deliver the cargo to the wind farm"));
@@ -2222,20 +2224,184 @@ FString ATurOyun::KvGorev() const
 bool ATurOyun::KvTeslimDugme() const
 {
 	// Klasik: ds < 12 ise setObj(o_park); sp < 0,8 ise setAct(T('deliver'), startDrone)
-	return KvTeslimHalka() && Faz == ETurFaz::Oyun && Mola == 0 && bKvBagli && FMath::Abs(Ben.Hiz) < 0.8f && FVector2D::Distance(Ben.P, KvHedef) < 12.f;
+	return KvTeslimHalka() && !bKvDrone && Faz == ETurFaz::Oyun && Mola == 0 && bKvBagli && FMath::Abs(Ben.Hiz) < 0.8f && FVector2D::Distance(Ben.P, KvHedef) < 12.f;
 }
 
 void ATurOyun::KvTeslim()
 {
-	// Klasik startDrone: G.deliverT = G.t − G.t0. Drone taraması ve Sefer Raporu Modern'e henüz gelmedi: şimdilik sonuç ekranı açılır.
+	// Klasik startDrone: G.deliverT = G.t − G.t0, ardından drone taraması (KvDroneBasla); hepsi taranınca sonuç (KvDroneBitir)
 	if (!KvTeslimDugme()) return;
 	KvTeslimSure = Sure; Ben.V = FVector2D::ZeroVector;
-	Sonuc = 5; Faz = ETurFaz::Son; if (CarpW) CarpW->Hit2 = 1.f;
-	float& Rek = KvEnIyi[FMath::Clamp(Arac, 0, 2)];
-	if (Rek <= 0.f || Sure < Rek) Rek = Sure;
-	Kaydet();
 	KvTitre(30);
 	UE_LOG(LogTemp, Warning, TEXT("KERVAN teslim: sefer %d, teslim suresi %.1f sn"), KvSeferN, KvTeslimSure);
+	KvDroneBasla();
+}
+
+void ATurOyun::KvDroneSifirla()
+{
+	bKvDrone = false; KvIsaret.Reset(); KvTaranan = KvKotu = 0; KvRaporT = -1.f; bKvSurukle = bKvFare = false;
+	if (KvDroneMdl) KvDroneMdl->SetActorHiddenInGame(true);
+}
+
+void ATurOyun::KvDroneBasla()
+{
+	// Klasik startDrone: yörünge merkezi dorsenin (0, 2,4, kanat ? 34 : 6) noktası, yarıçap kanat ? 42 : 11,5 m; işaretler kasa başına
+	// kasanın yanında (0,8, 0,9, 0) ve üstünde (0, 1,5, 0); kanat ve öbür yükler Klasik cargoMarkers. Hasarlı işaret sayısı
+	// G.dmg < 4 → 0, < 22 → 1, < 50 → 2, üstü 3 (işaret sayısını aşmaz), rastgele dağılır. Görev "Drone ile yükü tara: işaretlere dokun (0/n)".
+	KvDroneSifirla();
+	if (!Dorse || !Dorse->Govde) { KvDroneBitir(); return; }
+	const FTransform Tf = Dorse->Govde->GetComponentTransform();
+	auto Yerel = [&](float X, float Y, float Zk) { return Tf.TransformPosition(FVector(-Zk, X, Y) * 100.f); };   // Klasik (x, y, z) → Govde (−z, x, y)
+	const bool bKanat = KvKanat();
+	KvOrbC = Yerel(0.f, 2.4f, bKanat ? 34.f : 6.f); KvOrbR = bKanat ? 42.f : 11.5f; KvOrb = 0.f; KvDroneT = 0.f;
+	KvIsaretOl = bKanat ? 2.6f : 0.95f;
+	if (KvIs == TEXT("kasa"))
+	{
+		// Klasik slots y 1,63; kasa grubunun kökü paletin altı
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const float Zs = 2.4f + i * 3.6f;
+			for (const FVector2D& Lp : { FVector2D(0.8f, 0.9f), FVector2D(0.f, 1.5f) }) { FKvIsaret M; M.P = Yerel(Lp.X, 1.63f + Lp.Y, Zs); KvIsaret.Add(M); }
+		}
+	}
+	else if (bKanat)
+	{
+		static const float Km[5][3] = { { .6f, 4.6f, 3.f }, { .6f, 4.5f, 12.f }, { .5f, 4.2f, 21.f }, { .4f, 3.9f, 30.f }, { .3f, 3.7f, 38.f } };
+		for (const auto& Q : Km) { FKvIsaret M; M.P = Yerel(Q[0], Q[1], Q[2]); KvIsaret.Add(M); }
+	}
+	if (!KvIsaret.Num()) { KvDroneBitir(); return; }
+	const int32 Nb = FMath::Min(KvIsaret.Num(), KvHasar < 4.f ? 0 : KvHasar < 22.f ? 1 : KvHasar < 50.f ? 2 : 3);
+	TArray<int32> Ix; for (int32 i = 0; i < KvIsaret.Num(); ++i) Ix.Add(i);
+	for (int32 i = Ix.Num() - 1; i > 0; --i) Ix.Swap(i, FMath::RandRange(0, i));
+	for (int32 i = 0; i < Nb; ++i) KvIsaret[Ix[i]].bKotu = true;
+	KvKotu = Nb;
+	bKvDrone = true;
+	// drone kamerası (Klasik: kamera dronun gözü) ve drone (Klasik buildDrone: koyu gövde, dört kol, dönen pervaneler, yeşil LED, kamera yuvası)
+	UWorld* Wd = GetWorld();
+	if (!KvDroneKam && Wd)
+	{
+		KvDroneKam = Wd->SpawnActor<ACameraActor>(FVector::ZeroVector, FRotator::ZeroRotator);
+		if (KvDroneKam && KvDroneKam->GetCameraComponent()) { KvDroneKam->GetCameraComponent()->SetFieldOfView(76.f); KvDroneKam->GetCameraComponent()->bConstrainAspectRatio = false; }
+	}
+	if (!KvDroneMdl && Wd && G)
+	{
+		KvDroneMdl = Wd->SpawnActor<AActor>(FVector::ZeroVector, FRotator::ZeroRotator);
+		if (KvDroneMdl)
+		{
+			USceneComponent* Kok = NewObject<USceneComponent>(KvDroneMdl); KvDroneMdl->SetRootComponent(Kok); Kok->RegisterComponent();
+			UMaterialInterface* Govde = G->Mat(FLinearColor::FromSRGBColor(FColor(0x2b, 0x2f, 0x33)), 0, 0.25f);
+			UMaterialInterface* Koyu = G->Mat(FLinearColor::FromSRGBColor(FColor(0x16, 0x18, 0x1a)), 0, 0.55f);
+			UMaterialInterface* Gri = G->Mat(FLinearColor::FromSRGBColor(FColor(0x9a, 0x9e, 0xa2)), 0, 0.4f);
+			auto P = [&](UStaticMesh* Ms, FVector L, FVector Sz, FRotator R, UMaterialInterface* Mt, USceneComponent* Ust = nullptr)
+			{
+				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(KvDroneMdl);
+				C->SetStaticMesh(Ms); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(true);
+				C->SetupAttachment(Ust ? Ust : Kok); C->RegisterComponent();
+				C->SetRelativeLocation(L * 100.f); C->SetRelativeRotation(R); C->SetRelativeScale3D(Sz); C->SetMaterial(0, Mt);
+				return C;
+			};
+			// UE küp ve silindir 1 m: ölçek metre
+			P(G->Cube, FVector(0, 0, 0), FVector(0.5f, 0.5f, 0.16f), FRotator::ZeroRotator, Govde);
+			P(G->Cube, FVector(0.02f, 0, 0.09f), FVector(0.3f, 0.26f, 0.05f), FRotator::ZeroRotator, Koyu);                 // pil kapağı
+			for (const FVector2D& Q : { FVector2D(.45f, .45f), FVector2D(-.45f, .45f), FVector2D(.45f, -.45f), FVector2D(-.45f, -.45f) })
+			{
+				const float Yw = FMath::RadiansToDegrees(FMath::Atan2(Q.Y, Q.X));
+				P(G->Cube, FVector(Q.X * 0.5f, Q.Y * 0.5f, 0), FVector(0.6f, 0.06f, 0.04f), FRotator(0, Yw, 0), Koyu);   // kol
+				P(G->Cyl, FVector(Q.X, Q.Y, 0.04f), FVector(0.07f, 0.07f, 0.08f), FRotator::ZeroRotator, Koyu);           // motor
+				USceneComponent* Pk = NewObject<USceneComponent>(KvDroneMdl); Pk->SetupAttachment(Kok); Pk->RegisterComponent();
+				Pk->SetRelativeLocation(FVector(Q.X, Q.Y, 0.09f) * 100.f);
+				for (float A : { 0.f, 90.f }) P(G->Cube, FVector::ZeroVector, FVector(0.46f, 0.035f, 0.008f), FRotator(0, A, 0), Gri, Pk);   // iki kanatlı pervane
+				Pk->ComponentTags.Add(TEXT("pervane"));
+			}
+			P(G->Cyl, FVector(0.27f, 0, 0), FVector(0.05f, 0.05f, 0.05f), FRotator::ZeroRotator, G->Mat(FLinearColor::FromSRGBColor(FColor(0x33, 0xff, 0x66)), 1, 0.5f, 2.f));   // LED (Klasik önde)
+			P(G->Cube, FVector(0.15f, 0, -0.14f), FVector(0.14f, 0.14f, 0.12f), FRotator::ZeroRotator, Koyu);                   // kamera yuvası
+			P(G->Cyl, FVector(0.23f, 0, -0.14f), FVector(0.07f, 0.07f, 0.03f), FRotator(90.f, 0, 0), G->Mat(FLinearColor(0.02f, 0.03f, 0.05f), 0, 0.05f));   // mercek
+		}
+	}
+	if (KvDroneMdl) KvDroneMdl->SetActorHiddenInGame(false);
+	KvDroneTick(0.f);
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) if (KvDroneKam) PC->SetViewTarget(KvDroneKam);
+	KameraKes();
+	UE_LOG(LogTemp, Warning, TEXT("KERVAN drone: %d isaret, %d hasarli (yuk hasari %.0f), yorunge %.1f m"), KvIsaret.Num(), KvKotu, KvHasar, KvOrbR);
+}
+
+void ATurOyun::KvDroneTick(float Dt)
+{
+	// Klasik updCamera 'drone': G.orb += dt·0,3 (sürüklerken durur); yükseklik 5 + sin(t·0,5)·1,5 m, her an yerden en az 4 m yukarıda;
+	// drone kamerayla merkez arasında %22'de, 0,9 m yukarıda, sin(t·3)·0,08 süzülür, pervaneler 40 rad/sn döner
+	if (!bKvDrone) return;
+	KvDroneT += Dt;
+	if (!bKvSurukle) KvOrb += Dt * 0.3f;
+	const float R = KvOrbR * 100.f, Hh = (5.f + FMath::Sin(KvDroneT * 0.5f) * 1.5f) * 100.f;
+	const float Dx = KvOrbC.X + FMath::Cos(KvOrb) * R, Dy = KvOrbC.Y + FMath::Sin(KvOrb) * R;
+	const float Yer = H ? H->Z(FVector2D(Dx, Dy) / 100.f) * 100.f : 0.f;
+	const FVector Cp(Dx, Dy, FMath::Max(KvOrbC.Z + Hh, Yer + 400.f));
+	const FRotator Bak = (KvOrbC - Cp).Rotation();
+	if (KvDroneKam) KvDroneKam->SetActorLocationAndRotation(Cp, Bak);
+	if (KvDroneMdl)
+	{
+		FVector Dp = FMath::Lerp(Cp, KvOrbC, 0.22f); Dp.Z += (0.9f + FMath::Sin(KvDroneT * 3.f) * 0.08f) * 100.f;
+		KvDroneMdl->SetActorLocationAndRotation(Dp, FRotator(0, Bak.Yaw, 0));
+		TArray<USceneComponent*> Cc; KvDroneMdl->GetRootComponent()->GetChildrenComponents(false, Cc);
+		for (USceneComponent* C : Cc) if (C && C->ComponentHasTag(TEXT("pervane"))) C->AddRelativeRotation(FRotator(0, Dt * 40.f * 57.2958f, 0));
+	}
+	if (KvRaporT >= 0.f) { KvRaporT -= Dt; if (KvRaporT < 0.f) KvDroneBitir(); }
+}
+
+void ATurOyun::KvDroneTara(int32 I)
+{
+	// Klasik tapScene: işaret taranır (temiz yeşil #46ff7a, hasarlı kırmızı #ff3b2f), "Temiz" / "Hasar tespit edildi" 1 sn,
+	// blip (temiz 880→1100 Hz, hasarlı 220→160 Hz; Modern'de kayıt), görev sayacı; hepsi taranınca 1,1 sn sonra rapor
+	if (!bKvDrone || !KvIsaret.IsValidIndex(I) || KvIsaret[I].bTarandi) return;
+	FKvIsaret& M = KvIsaret[I]; M.bTarandi = true; ++KvTaranan;
+	KvToastGoster(M.bKotu ? T(TEXT("Hasar tespit edildi"), TEXT("Damage found")) : T(TEXT("Temiz"), TEXT("Clean")),
+		M.bKotu ? FLinearColor::FromSRGBColor(FColor(0xff, 0x8a, 0x7f)) : FLinearColor::FromSRGBColor(FColor(0x8f, 0xf0, 0xa4)), 1.f);
+	KvSesYukle();
+	if (KvEdsSes.Num() && bSes)
+	{
+		// EDS bip kaydı (ElevenLabs, LISANSLAR-SES.md): temizde bir perde yukarı, hasarda iki oktav aşağı (Klasik 880 / 220 Hz), ±%6
+		KvEdsI = (KvEdsI + 1) % KvEdsSes.Num();
+		UGameplayStatics::PlaySound2D(this, KvEdsSes[KvEdsI], 0.6f, (M.bKotu ? 0.5f : 1.12f) * FMath::FRandRange(0.94f, 1.06f));
+	}
+	++KvDroneBipN;
+	if (KvTaranan >= KvIsaret.Num() && KvRaporT < 0.f) KvRaporT = 1.1f;
+}
+
+bool ATurOyun::KvDroneDokun(const FVector2D& Ekran)
+{
+	// Klasik: dokunulan noktadan ışın, taranmamış işaretlerin (0,95 m'lik kare yüz, derinlik sınaması yok) kameraya en yakını
+	if (!bKvDrone || !KvDroneKam) return false;
+	APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC) return false;
+	FVector2D VP(1920, 1080); if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(VP);
+	const FVector Cam = KvDroneKam->GetActorLocation(), Sg = KvDroneKam->GetActorRightVector();
+	int32 En = -1; float EnD = 1e18f;
+	for (int32 i = 0; i < KvIsaret.Num(); ++i)
+	{
+		if (KvIsaret[i].bTarandi) continue;
+		FVector2D A, B;
+		if (!PC->ProjectWorldLocationToScreen(KvIsaret[i].P, A) || !PC->ProjectWorldLocationToScreen(KvIsaret[i].P + Sg * KvIsaretOl * 50.f, B)) continue;
+		const float Rr = FMath::Max((B - A).Size(), VP.Y * 0.03f);   // telefonda parmak payı: en az ekran yüksekliğinin %3'ü
+		if (FMath::Abs(Ekran.X - A.X) > Rr || FMath::Abs(Ekran.Y - A.Y) > Rr) continue;
+		const float D = FVector::DistSquared(Cam, KvIsaret[i].P);
+		if (D < EnD) { EnD = D; En = i; }
+	}
+	if (En < 0) return false;
+	KvDroneTara(En);
+	return true;
+}
+
+void ATurOyun::KvDroneBitir()
+{
+	// Klasik showReport: sonuç ekranı (Sefer Raporu satırları sıradaki adım); kamera tıra döner
+	bKvDrone = false; KvRaporT = -1.f; bKvSurukle = bKvFare = false;
+	if (KvDroneMdl) KvDroneMdl->SetActorHiddenInGame(true);
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetViewTarget(Ben.A);
+	KameraOtur();
+	Sonuc = 5; Faz = ETurFaz::Son; if (CarpW) CarpW->Hit2 = 1.f;
+	float& Rek = KvEnIyi[FMath::Clamp(Arac, 0, 2)];
+	if (Rek <= 0.f || KvTeslimSure < Rek) Rek = KvTeslimSure;
+	Kaydet();
+	UE_LOG(LogTemp, Warning, TEXT("KERVAN drone bitti: %d/%d tarandi, %d hasarli"), KvTaranan, KvIsaret.Num(), KvKotu);
 }
 
 void ATurOyun::KvHalkaKur()
@@ -2342,6 +2508,7 @@ TArray<FVector2D> ATurOyun::YarisRotasi(int32 Den, int32 KnBas) const
 void ATurOyun::Menuye()
 {
 	Faz = ETurFaz::Menu; Mola = 0; MolaMenuT = -1.0;
+	KvDroneSifirla();
 	if (bKervan && KvSeferN > 0)
 	{
 		// Kariyer seferinden menüye: Serbest'in tırı kanat taşır, saat oyuncunun seçtiğine döner
@@ -2404,7 +2571,7 @@ void ATurOyun::Basla()
 			KvHedef = Arac == 1 ? H->KvTurbin : H->KvHedef;
 			KvLimit = 30; KvMHizT = KvHizSn = KvMerkezBek = 0.f; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; } KvKornaN = 0; KvTitreN = 0; KvEdsN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
 			for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
-			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = -1.f; bKvVardi = false; KvTeslimSure = -1.f;
+			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = -1.f; bKvVardi = false; KvTeslimSure = -1.f; KvDroneSifirla();
 			// yük: Kariyer'de seferin yükü (KvSeferBaslat), Serbest'te tır kanat taşır; Kariyer'de yük spanzetle bağlanmadan yola çıkılmaz
 			if (KvSeferN <= 0) KvIs = TEXT("kanat");
 			bKvBagli = KvSeferN <= 0; KvBagliUyariT = 0.f;
@@ -2522,7 +2689,7 @@ void ATurOyun::MolaAc()
 void ATurOyun::Kurtar()
 {
 	// Klasik rescue(): rotanın en yakın noktası (2..N-3), kendi şeridine (LANE 2,3 m), rota yönüne bakar; hız 0, dorse düz; "Araç yola çıkarıldı"
-	if (!H || H->Dug.Num() < 6) return;
+	if (!H || H->Dug.Num() < 6 || bKvDrone) return;   // drone taraması sürerken tır yerinden oynatılmaz (işaretler yükün üstünde kalır)
 	int32 Bi = 0; float Bd = 1e18f;
 	for (int32 i = 0; i < H->Dug.Num(); ++i) { const float d = FVector2D::DistSquared(H->Dug[i].P, Ben.P); if (d < Bd) { Bd = d; Bi = i; } }
 	const int32 i = FMath::Clamp(Bi, 2, H->Dug.Num() - 3);
@@ -3714,6 +3881,20 @@ void ATurOyun::Tick(float Dt)
 	float Mx = 0, My = 0; Uzerinde = -1;
 	if (PC->GetMousePosition(Mx, My)) for (int32 i = 0; i < DugmeR.Num(); ++i) if (DugmeR[i].IsInside(FVector2D(Mx, My))) Uzerinde = DugmeId[i];
 	if (Vur(EKeys::LeftMouseButton) && Uzerinde >= 0) Bas(Uzerinde);
+	const bool bDroneGirdi = bKvDrone && Faz == ETurFaz::Oyun && Mola == 0;
+	if (bDroneGirdi)
+	{
+		// Klasik drone: sürükle → G.orb += dx·0,008 (CSS px; telefonda 390 px yükseklik), 10 px'ten az kayan bırakış dokunuştur (tapScene)
+		FVector2D Vp0(1920, 1080); if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp0);
+		const float Css = 390.f / FMath::Max(Vp0.Y, 1.f);
+		if (!bDokunmatik && Vur(EKeys::LeftMouseButton) && Uzerinde < 0) { bKvFare = true; KvFareX = Mx; KvFareTop = 0.f; }
+		if (bKvFare)
+		{
+			if (Basili(EKeys::LeftMouseButton)) { const float Dx = Mx - KvFareX; KvFareTop += FMath::Abs(Dx); KvFareX = Mx; KvOrb += Dx * Css * 0.008f; bKvSurukle = true; }
+			else { bKvFare = false; bKvSurukle = false; if (!bDokunmatik && KvFareTop * Css < 10.f) KvDroneDokun(FVector2D(Mx, My)); }
+		}
+	}
+	else bKvFare = false;
 
 	FVector2D VP(1920, 1080);
 	if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(VP);
@@ -3728,17 +3909,30 @@ void ATurOyun::Tick(float Dt)
 			const FVector2D P(Tx, Ty);
 			if (!OncekiDokun[t])
 			{
-				for (int32 i = 0; i < DugmeR.Num(); ++i) if (DugmeR[i].IsInside(P)) { Bas(DugmeId[i]); break; }
+				DokunDugme[t] = false; DokunX[t] = Tx; DokunTop[t] = 0.f;
+				for (int32 i = 0; i < DugmeR.Num(); ++i) if (DugmeR[i].IsInside(P)) { Bas(DugmeId[i]); DokunDugme[t] = true; break; }
+				if (Faz == ETurFaz::Oyun && Mola == 0 && (DokunR(5, VP.X, VP.Y).IsInside(P) || DokunR(6, VP.X, VP.Y).IsInside(P))) DokunDugme[t] = true;
 				if (Faz == ETurFaz::Oyun && Mola == 0 && DokunR(5, VP.X, VP.Y).IsInside(P)) MolaAc();   // II: mola (eskiden doğrudan menüye dönüyordu)
 				else if (Faz == ETurFaz::Oyun && Mola == 0 && DokunR(6, VP.X, VP.Y).IsInside(P)) RadyoSonraki();
 			}
 			if (Mola == 3 && OncekiDokun[t]) YardimKay = FMath::Clamp(YardimKay - (Ty - DokunY[t]), 0.f, YardimKayMax);   // Nasıl Oynanır: sürükleyerek kaydır
+			if (bDroneGirdi && OncekiDokun[t] && !DokunDugme[t])
+			{
+				const float Css = 390.f / FMath::Max(VP.Y, 1.f), Dx = Tx - DokunX[t];
+				DokunTop[t] += FMath::Abs(Dx) + FMath::Abs(Ty - DokunY[t]); KvOrb += Dx * Css * 0.008f; bKvSurukle = true;
+			}
+			DokunX[t] = Tx;
 			DokunY[t] = Ty;
-			if (Faz == ETurFaz::Oyun && Mola == 0)
+			if (Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone)
 			{
 				TL |= DokunR(0, VP.X, VP.Y).IsInside(P); TR |= DokunR(1, VP.X, VP.Y).IsInside(P);
 				TBr |= DokunR(2, VP.X, VP.Y).IsInside(P); TG |= DokunR(3, VP.X, VP.Y).IsInside(P); TE |= DokunR(4, VP.X, VP.Y).IsInside(P);
 			}
+		}
+		else if (OncekiDokun[t] && bDroneGirdi && !DokunDugme[t])
+		{
+			bKvSurukle = false;
+			if (DokunTop[t] * 390.f / FMath::Max(VP.Y, 1.f) < 10.f) KvDroneDokun(FVector2D(DokunX[t], DokunY[t]));
 		}
 		OncekiDokun[t] = bP;
 	}
@@ -3788,7 +3982,7 @@ void ATurOyun::Tick(float Dt)
 			break;
 		}
 		if (Vur(EKeys::Escape) || Vur(EKeys::P) || Vur(EKeys::Gamepad_Special_Right)) { MolaAc(); break; }
-		if (Vur(EKeys::C) || Vur(EKeys::Gamepad_FaceButton_Top)) KameraK = (KameraK + 1) % 3;
+		if (!bKvDrone && (Vur(EKeys::C) || Vur(EKeys::Gamepad_FaceButton_Top))) KameraK = (KameraK + 1) % 3;
 		if (Vur(EKeys::R) || Vur(EKeys::Gamepad_DPad_Right)) RadyoSonraki();
 		if (Vur(EKeys::M)) { bRadyo = !bRadyo; RadyoYazi = 3.f; }
 		if (Basili(EKeys::W) || Basili(EKeys::Up)) Gaz += 1.f;
@@ -3816,7 +4010,7 @@ void ATurOyun::Tick(float Dt)
 		auto FotoSonra = [this](TFunction<void()> Is) { FotoSonraIs = MoveTemp(Is); FotoSonraKare = GFrameCounter; };
 		auto FotoSonraKamera = [this, FotoSonra](int32 K) { FotoSonra([this, K]() { KameraK = K; }); };
 		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 67.f, 68.f, 69.f, 76.f, 90.f, 104.f, 106.f, 107.f, 110.f, 111.f, 114.f };
-		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f, 136.f, 140.f, 141.f, 144.f, 147.f, 150.f, 153.f, 154.f, 160.f, 161.f };
+		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f, 136.5f, 138.f, 140.f, 141.f, 142.f, 146.f, 147.f, 150.f, 153.f, 156.f, 159.f, 160.f, 166.f, 167.f };
 		auto Git = [this](int32 k)
 		{
 			k = FMath::Clamp(k, 0, H->Dug.Num() - 2);
@@ -3954,10 +4148,29 @@ void ATurOyun::Tick(float Dt)
 				Ben.P = KvHedef - D * 4.f; Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
 			}
 			case 54: Foto(TEXT("k27_sefer1_teslim")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 teslim: uzaklik %.1f m, hiz %.2f m/s, dugme %d, gorev '%s'"), FVector2D::Distance(Ben.P, KvHedef), Ben.Hiz, KvTeslimDugme() ? 1 : 0, *KvGorev()); break;
-			case 55: Bas(101); Foto(TEXT("k28_sefer1_sonuc")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sonuc: faz %d (3 olmali), sonuc %d, teslim suresi %.1f sn"), (int32)Faz, Sonuc, KvTeslimSure); break;
-			// Türkçe harf sınaması (Issue #10): boş yolda, aracın 9 m önünde bütün Türkçe harfler
-			case 56: Menuye(); Mod = 0; AracDegis(0); Basla(); Git(1); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
+			// drone taraması (Klasik startDrone + tapScene): TESLİM ET → drone yükün çevresinde döner, işaretlere dokunulur, hepsi taranınca 1,1 sn sonra sonuç
+			case 55: Bas(101); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 drone: faz %d (2 olmali), drone %d, isaret %d, hasarli %d, gorev '%s', teslim suresi %.1f sn"), (int32)Faz, bKvDrone ? 1 : 0, KvIsaret.Num(), KvKotu, *KvGorev(), KvTeslimSure); break;
+			case 56: Foto(TEXT("k28a_sefer1_drone")); break;
 			case 57:
+			{
+				// ilk üç işarete ekrandaki yerinden dokunulur (dokunuş yolu sınanır); bulunamayan doğrudan taranır
+				int32 Dk = 0;
+				APlayerController* Pc = GetWorld()->GetFirstPlayerController();
+				for (int32 i = 0; i < 3 && i < KvIsaret.Num(); ++i)
+				{
+					FVector2D E; const int32 Once = KvTaranan;
+					if (Pc && Pc->ProjectWorldLocationToScreen(KvIsaret[i].P, E)) KvDroneDokun(E);
+					if (KvTaranan > Once) ++Dk; else KvDroneTara(i);
+				}
+				Foto(TEXT("k28b_sefer1_tarama"));
+				UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 tarama: %d/%d tarandi (%d dokunusla), gorev '%s', uyari '%s', bip %d, yorunge %.2f rad"), KvTaranan, KvIsaret.Num(), Dk, *KvGorev(), *KvToast, KvDroneBipN, KvOrb);
+				break;
+			}
+			case 58: for (int32 i = 0; i < KvIsaret.Num(); ++i) KvDroneTara(i); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 tarama bitti: %d/%d, rapor bekleniyor %.1f sn, faz %d"), KvTaranan, KvIsaret.Num(), KvRaporT, (int32)Faz); break;
+			case 59: Foto(TEXT("k28_sefer1_sonuc")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sonuc: faz %d (3 olmali), sonuc %d, teslim suresi %.1f sn, drone %d"), (int32)Faz, Sonuc, KvTeslimSure, bKvDrone ? 1 : 0); break;
+			// Türkçe harf sınaması (Issue #10): boş yolda, aracın 9 m önünde bütün Türkçe harfler
+			case 60: Menuye(); Mod = 0; AracDegis(0); Basla(); Git(1); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
+			case 61:
 			{
 				const FVector2D D(FMath::Cos(FMath::DegreesToRadians(Ben.Yaw)), FMath::Sin(FMath::DegreesToRadians(Ben.Yaw)));
 				// oyun kipi nesnesi gizlidir, ona bağlanan yazı çizilmez: sahneye bağlanır
@@ -3967,17 +4180,17 @@ void ATurOyun::Tick(float Dt)
 				Tx->SetText(FText::FromString(TEXT("ÇĞİÖŞÜ çğıöşü\nRÜZGÂR SAHASI · 1923"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
 				Tx->SetWorldSize(70.f); Tx->SetTextRenderColor(FColor(20, 20, 20)); break;
 			}
-			case 58: Foto(TEXT("k29_turkce_harfler")); break;
+			case 62: Foto(TEXT("k29_turkce_harfler")); break;
 			// tabela kontrastı (Issue #14): EDS levhası üç ışıkta, saha tabelası gecede (öğlesi k09, gün batımı k27)
-			case 59: Dur(H->KvEdsS.Num() ? H->KvEdsS[0] - 88.f - 12.f : 100.f); break;
-			case 60: Foto(TEXT("k30_eds_ogle")); FotoSonra([this]() { Saat = 1; H->SaatAyarla(1); if (Ben.A) Ben.A->FarAyar(1); }); break;
-			case 61: Foto(TEXT("k31_eds_gunbatimi")); FotoSonra([this]() { Saat = 2; H->SaatAyarla(2); if (Ben.A) Ben.A->FarAyar(2); }); break;
-			case 62: Foto(TEXT("k32_eds_gece")); FotoSonra([Dur, this]() { Dur(H->DugS.Last() - 30.f); }); break;
-			case 63: Foto(TEXT("k33_saha_gece")); break;
+			case 63: Dur(H->KvEdsS.Num() ? H->KvEdsS[0] - 88.f - 12.f : 100.f); break;
+			case 64: Foto(TEXT("k30_eds_ogle")); FotoSonra([this]() { Saat = 1; H->SaatAyarla(1); if (Ben.A) Ben.A->FarAyar(1); }); break;
+			case 65: Foto(TEXT("k31_eds_gunbatimi")); FotoSonra([this]() { Saat = 2; H->SaatAyarla(2); if (Ben.A) Ben.A->FarAyar(2); }); break;
+			case 66: Foto(TEXT("k32_eds_gece")); FotoSonra([Dur, this]() { Dur(H->DugS.Last() - 30.f); }); break;
+			case 67: Foto(TEXT("k33_saha_gece")); break;
 			// tır gecede: far gücü (45.000 lümen; 15.000 ve 5.000 denendi, yol karanlık kaldı)
-			case 64: Menuye(); AracDegis(2); Basla(); Git(Nd / 2); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); Saat = 2; H->SaatAyarla(2); Ben.A->FarAyar(2); break;
-			case 65: Foto(TEXT("k34_tir_gece")); break;
-			case 66: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
+			case 68: Menuye(); AracDegis(2); Basla(); Git(Nd / 2); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); Saat = 2; H->SaatAyarla(2); Ben.A->FarAyar(2); break;
+			case 69: Foto(TEXT("k34_tir_gece")); break;
+			case 70: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
 		}
@@ -4049,7 +4262,9 @@ void ATurOyun::Tick(float Dt)
 	if (Faz == ETurFaz::Oyun)
 	{
 		if (GeriSay > 0.f) { GeriSay -= Dt; Gaz = 0.f; } else Sure += Dt;
+		if (bKvDrone) { Gaz = 0.f; Dir = 0.f; bEl = true; }   // Klasik showCtl(false): drone sırasında tır park hâlinde
 		Sur(Ben, Dt, Gaz, Dir, bEl, GOz[AracBas + Arac]);
+		KvDroneTick(Dt);
 		Trafik(Dt); Yaya(Dt); Vapur(Dt); H->IsikGuncelle(GetWorld()->GetTimeSeconds());
 		Polisler(Dt);
 		if (Mod >= 1)
@@ -4731,6 +4946,35 @@ void ATurHUD::DrawHUD()
 			FLinearColor Tc = O->KvToastRenk; Tc.A = Ta;
 			Y(O->KvToast, W * 0.5f, By + 12.f * S, 0.62f, Tc, true, false);
 		}
+		// Klasik drone işaretleri (TEX.marker: turuncu ışıltı, beyaz halka ve artı; derinlik sınaması yok, hep önde). Taranınca TEX.soft
+		// ışıltısı: temiz yeşil #46ff7a, hasarlı kırmızı #ff3b2f, 1,3 m. Boyut dünyada sabit (0,95 m), ekranda uzaklıkla küçülür.
+		if (O->bKvDrone && GetOwningPlayerController())
+		{
+			APlayerController* Pc = GetOwningPlayerController();
+			const FVector Sg = Pc->PlayerCameraManager ? FRotationMatrix(Pc->PlayerCameraManager->GetCameraRotation()).GetScaledAxis(EAxis::Y) : FVector::RightVector;
+			for (const FKvIsaret& M : O->KvIsaret)
+			{
+				FVector2D A, B;
+				const float Ol = M.bTarandi ? 1.3f : O->KvIsaretOl;
+				if (!Pc->ProjectWorldLocationToScreen(M.P, A, true) || !Pc->ProjectWorldLocationToScreen(M.P + Sg * Ol * 50.f, B, true)) continue;
+				const float Rr = FMath::Max((B - A).Size(), 6.f * S);
+				auto Daire = [&](float K, FLinearColor C) { Canvas->K2_DrawPolygon(nullptr, A, FVector2D(Rr * K, Rr * K), 28, C); };
+				if (M.bTarandi)
+				{
+					const FLinearColor Ct = M.bKotu ? FLinearColor::FromSRGBColor(FColor(0xff, 0x3b, 0x2f)) : FLinearColor::FromSRGBColor(FColor(0x46, 0xff, 0x7a));
+					for (int32 q = 0; q < 4; ++q) { FLinearColor C = Ct; C.A = 0.16f + q * 0.16f; Daire(1.f - q * 0.22f, C); }
+					Daire(0.18f, FLinearColor(1.f, 1.f, 1.f, 0.85f));
+					continue;
+				}
+				Daire(1.f, FLinearColor(1.f, 0.67f, 0.16f, 0.12f));
+				Daire(0.5f, FLinearColor(1.f, 0.67f, 0.16f, 0.35f));
+				Daire(0.4f, FLinearColor(1.f, 0.75f, 0.24f, 0.9f));
+				Daire(0.383f, FLinearColor::White);                          // Klasik halka: yarıçap 22/64, kalınlık 5/64
+				Daire(0.305f, FLinearColor(1.f, 0.8f, 0.36f, 1.f));
+				const float Ar = Rr * 0.25f, Kl = FMath::Max(1.5f, Rr * 0.078f);
+				DrawLine(A.X - Ar, A.Y, A.X + Ar, A.Y, FLinearColor::White, Kl); DrawLine(A.X, A.Y - Ar, A.X, A.Y + Ar, FLinearColor::White, Kl);
+			}
+		}
 		// Klasik hitMark: çarpan aracın 3,6 m üstünde kırmızı daire + beyaz "!" (ekran boyunda sabit, 12 rad/sn yanıp söner)
 		if (Canvas && GetOwningPlayerController() && GetOwningPlayerController()->PlayerCameraManager)
 		{
@@ -4832,6 +5076,7 @@ void ATurHUD::DrawHUD()
 		const TCHAR* Et[7] = { TEXT("<"), TEXT(">"), TEXT("FREN"), TEXT("GAZ"), TEXT("EL"), TEXT("II"), TEXT("FM") };
 		for (int32 k = 0; k < (O->bRadyoVar ? 7 : 6); ++k)
 		{
+			if (O->bKvDrone && k < 5) continue;   // Klasik showCtl(false): drone sırasında sürüş düğmeleri yok
 			const FBox2D B = ATurOyun::DokunR(k, W, Hh);
 			DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.22f), B.Min.X, B.Min.Y, B.Max.X - B.Min.X, B.Max.Y - B.Min.Y);
 			if (k == 5)
