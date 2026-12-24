@@ -1,4 +1,5 @@
 """Generates the prototype's materials headlessly (run by CI through UnrealEditor-Cmd -run=pythonscript)."""
+import os
 import unreal
 
 at = unreal.AssetToolsHelpers.get_asset_tools()
@@ -96,6 +97,21 @@ mel.connect_material_expressions(mul, '', mul2, 'A')
 mel.connect_material_expressions(vc, 'R', mul2, 'B')
 mel.connect_material_property(mul2, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 done(m)
+
+# Tabela harf atlası (Tools/tabela_yazi_tipi.py): uzaklık alanı, motorun kendi yazı tipi dokusuyla aynı ayarlar
+tk = unreal.AssetImportTask()
+tk.set_editor_property('filename', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Art', 'Yazi', 'T_Tabela.png'))
+for k, v in (('destination_path', ROOT), ('automated', True), ('save', True), ('replace_existing', True)):
+    tk.set_editor_property(k, v)
+at.import_asset_tasks([tk])
+t = eal.load_asset(ROOT + '/T_Tabela')
+if not t:
+    raise RuntimeError('AYAZ T_Tabela aktarilamadi')
+for k, v in (('compression_settings', unreal.TextureCompressionSettings.TC_DISTANCE_FIELD_FONT), ('srgb', False),
+             ('mip_gen_settings', unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS), ('never_stream', True)):
+    t.set_editor_property(k, v)
+eal.save_asset(ROOT + '/T_Tabela', only_if_is_dirty=False)
+unreal.log('AYAZ tabela yazisi ok')
 
 unreal.log('AYAZ content ok')
 

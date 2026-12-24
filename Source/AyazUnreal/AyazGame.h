@@ -26,6 +26,9 @@ class UAnimSequence;
 class AAyazFighter;
 class AAyazGameMode;
 
+// Dünyadaki 3B yazılara Türkçe harfli yazı tipini verir (City.cpp). Motorun varsayılanında Ş ve İ yok; her yeni UTextRenderComponent bundan geçer.
+void TabelaYazisi(UTextRenderComponent* Tx);
+
 // ---------------------------------------------------------------- sound
 UCLASS()
 class USynthWave : public USoundWaveProcedural
