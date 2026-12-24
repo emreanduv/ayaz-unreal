@@ -410,7 +410,7 @@ void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, i
 			Tx->SetHorizontalAlignment(EHTA_Center);
 			Tx->SetVerticalAlignment(EVRTA_TextCenter);
 			Tx->SetWorldSize(55.f);
-			G->Box(OnY + F3 * 0.06f + FVector(0, 0, 3.75f), FVector(0.06f, FMath::Min(En * 0.7f, 7.f), 0.8f), Yaw, FLinearColor(0.01f, 0.013f, 0.03f), 0, 0.9f);
+			G->Box(OnY + F3 * 0.06f + FVector(0, 0, 3.75f), FVector(0.06f, FMath::Min(En * 0.7f, 7.f), 0.8f), Yaw, FLinearColor(0.004f, 0.005f, 0.012f), 0, 0.95f);
 		}
 	}
 }
@@ -1803,7 +1803,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 				};
 				Yazi(Zc + 0.23f, 11.f, FColor::White);           // üretici
 				Yazi(Zc + 0.07f, 13.f, FColor::Black);      // yük adı
-				Yazi(Zc - 0.23f, 8.f, FColor(27, 1, 1));      // KIRILACAK EŞYA
+				Yazi(Zc - 0.23f, 8.f, FColor(7, 0, 0));      // KIRILACAK EŞYA
 			}
 			// spanzet (Klasik world.straps): kasanın önünde ve arkasında birer kayış, üstten ve iki yandan güverteye
 			for (float dz : { -0.45f, 0.45f })

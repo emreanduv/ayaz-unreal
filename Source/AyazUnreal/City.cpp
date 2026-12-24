@@ -76,15 +76,15 @@ void ACity::IsikliYazi(UTextRenderComponent* Tx)
 {
 	LevhaYazisi(Tx);
 	if (!Tx) return;
-	Tx->SetTextRenderColor(FColor(204, 200, 188));
+	Tx->SetTextRenderColor(FColor(122, 120, 113));
 	IsikliYazilar.Add(Tx);
 }
 
 void ACity::YaziSaat(int32 Saat)
 {
-	for (UMaterialInstanceDynamic* M : LevhaMat) if (M) M->SetScalarParameterValue(TEXT("Power"), Saat == 2 ? 0.5f : (Saat == 1 ? 1.2f : 1.3f));
-	// M_LevhaYazi rengi 2,5 ile çarpar: öğle 2,0 · gün batımı 1,8 · gece 0,5
-	const FColor R = Saat == 2 ? FColor(51, 50, 47) : (Saat == 1 ? FColor(184, 180, 170) : FColor(204, 200, 188));
+	for (UMaterialInstanceDynamic* M : LevhaMat) if (M) M->SetScalarParameterValue(TEXT("Power"), Saat == 2 ? 0.6f : (Saat == 1 ? 0.8f : 1.1f));
+	// M_LevhaYazi rengi 2,5 ile çarpar: öğle 1,2 · gün batımı 0,9 · gece 0,6 (2,0 dükkânlarda neon gibi taşıyordu)
+	const FColor R = Saat == 2 ? FColor(61, 60, 56) : (Saat == 1 ? FColor(92, 90, 85) : FColor(122, 120, 113));
 	for (UTextRenderComponent* T : IsikliYazilar) if (IsValid(T)) T->SetTextRenderColor(R);
 }
 
