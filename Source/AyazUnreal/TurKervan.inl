@@ -429,6 +429,8 @@ void ATurHarita::KurKervan(ACity* InG)
 			return Tx;
 		};
 		const FLinearColor Celik(0.55f, 0.57f, 0.6f);
+		// levha zeminleri (aşağıda Box/Shape aynı renk ve güçle çizer): hız sınırı halkası, beyaz, saha sarısı
+		G->LevhaZemin(FLinearColor(0.82f, 0.06f, 0.07f)); G->LevhaZemin(FLinearColor(0.9f, 0.9f, 0.88f)); G->LevhaZemin(FLinearColor(1.f, 0.75f, 0.08f));
 		auto Levha = [&](float Sm, int32 Lim)
 		{
 			const int32 j = EkBul(Sm);
@@ -438,8 +440,8 @@ void ATurHarita::KurKervan(ACity* InG)
 			const float Zp = Z(P); G->ZOfs = Zp;
 			G->Shape(G->Cyl, FVector(P.X, P.Y, 1.2f), FVector(0.08f, 0.08f, 2.4f), FRotator::ZeroRotator, Celik, 0, 0.4f);
 			// yuvarlak levha: kırmızı halka + beyaz zemin + siyah rakam (TS EN 12899)
-			G->Shape(G->Cyl, FVector(P.X - F.X * 0.06f, P.Y - F.Y * 0.06f, 2.8f), FVector(0.9f, 0.9f, 0.04f), FRotator(90.f, Yaw, 0), FLinearColor(0.82f, 0.06f, 0.07f), 0, 0.5f);
-			G->Shape(G->Cyl, FVector(P.X - F.X * 0.085f, P.Y - F.Y * 0.085f, 2.8f), FVector(0.66f, 0.66f, 0.02f), FRotator(90.f, Yaw, 0), FLinearColor(0.95f, 0.95f, 0.93f), 0, 0.5f);
+			G->Shape(G->Cyl, FVector(P.X - F.X * 0.06f, P.Y - F.Y * 0.06f, 2.8f), FVector(0.9f, 0.9f, 0.04f), FRotator(90.f, Yaw, 0), FLinearColor(0.82f, 0.06f, 0.07f), 1, 0.5f, 1.3f);
+			G->Shape(G->Cyl, FVector(P.X - F.X * 0.085f, P.Y - F.Y * 0.085f, 2.8f), FVector(0.66f, 0.66f, 0.02f), FRotator(90.f, Yaw, 0), FLinearColor(0.9f, 0.9f, 0.88f), 1, 0.5f, 1.3f);
 			G->ZOfs = 0.f;
 			Yazi(FVector(P.X - F.X * 0.1f, P.Y - F.Y * 0.1f, Zp + 2.8f), Yaw + 180.f, FString::FromInt(Lim), 38.f, FColor::Black);
 			EngelDaire(P, 0.2f);
@@ -468,7 +470,7 @@ void ATurHarita::KurKervan(ACity* InG)
 				const float Zp = Z(P); G->ZOfs = Zp;
 				for (int32 s = -1; s <= 1; s += 2) G->Shape(G->Cyl, FVector(P.X + Sg[j].X * s * 1.3f, P.Y + Sg[j].Y * s * 1.3f, 1.3f), FVector(0.09f, 0.09f, 2.6f), FRotator::ZeroRotator, Celik, 0, 0.4f);
 				G->Box(FVector(P.X, P.Y, 2.6f), FVector(0.05f, 3.2f, 1.2f), Yaw, FLinearColor(0.02f, 0.08f, 0.3f), 0, 0.5f);   // mavi çerçeve, beyaz zemin, siyah yazı (Issue #14); lacivert gün batımı pozlamasında açık maviye dönüyordu
-				G->Box(FVector(P.X - F.X * 0.02f, P.Y - F.Y * 0.02f, 2.6f), FVector(0.03f, 3.0f, 1.0f), Yaw, FLinearColor(0.9f, 0.9f, 0.88f), 1, 0.5f, 1.3f);   // kendi ışığı: TabelaMat
+				G->Box(FVector(P.X - F.X * 0.02f, P.Y - F.Y * 0.02f, 2.6f), FVector(0.03f, 3.0f, 1.0f), Yaw, FLinearColor(0.9f, 0.9f, 0.88f), 1, 0.5f, 1.3f);   // kendi ışığı: LevhaZemin
 				G->ZOfs = 0.f;
 				KvEdsYazi.Add(Yazi(FVector(P.X - F.X * 0.05f, P.Y - F.Y * 0.05f, Zp + 2.6f), Yaw + 180.f, TEXT("EDS · Hız kontrolü"), 34.f, FColor::Black));
 				EngelDaire(P, 0.3f);
@@ -640,7 +642,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		const FVector2D Tb = P - D * 12.f + Rt * (HW + 3.f);
 		G->Box(FVector(Tb.X, Tb.Y, 1.f), FVector(0.12f, 0.12f, 2.f), Yaw, FLinearColor(0.5f, 0.5f, 0.52f), 0, 0.4f);
 		// açık zemin, koyu yazı (Issue #14): koyu yeşil zemin güneşte açılıp beyaz yazıyı yutuyordu (1,4:1)
-		G->Box(FVector(Tb.X, Tb.Y, 2.6f), FVector(0.1f, 3.2f, 1.4f), Yaw, FLinearColor(1.f, 0.75f, 0.08f), 1, 0.5f, 1.3f);   // kendi ışığı: TabelaMat
+		G->Box(FVector(Tb.X, Tb.Y, 2.6f), FVector(0.1f, 3.2f, 1.4f), Yaw, FLinearColor(1.f, 0.75f, 0.08f), 1, 0.5f, 1.3f);   // kendi ışığı: LevhaZemin
 		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); LevhaYazisi(Tx);
 		Tx->SetupAttachment(RootComponent); Tx->RegisterComponent();
 		Tx->SetWorldLocationAndRotation(FVector(Tb.X - D.X * 0.07f, Tb.Y - D.Y * 0.07f, G->ZOfs + 2.6f) * 100.f, FRotator(0, Yaw + 180.f, 0));
@@ -648,9 +650,6 @@ void ATurHarita::KurKervan(ACity* InG)
 		Tx->SetWorldSize(34.f); Tx->SetTextRenderColor(FColor::Black);
 	}
 	G->ZOfs = 0.f;
-	TabelaMat.Reset();
-	for (const FLinearColor& Zemin : { FLinearColor(1.f, 0.75f, 0.08f), FLinearColor(0.9f, 0.9f, 0.88f) })
-		if (UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(G->Mat(Zemin, 1, 0.5f, 1.3f))) TabelaMat.Add(M);
 	LambaMat = Cast<UMaterialInstanceDynamic>(G->Mat(FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f));
 	// performans (İstanbul ile aynı kural): uzak parçalar kırpılır, yassılar gölgesiz; türbinler ve kuleler her yerden görünür
 	const int32 Uzak = bMob ? 70000 : 140000;

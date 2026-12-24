@@ -165,16 +165,17 @@ void ACity::BuildArena()
 		Box(P(Rng.FRandRange(3.f, 53.f), Rng.FRandRange(-19.f, 19.f), 0.005f), FVector(Rng.FRandRange(0.8f, 2.4f), Rng.FRandRange(0.6f, 1.8f), 0.01f), Rng.FRandRange(0.f, 180.f), FLinearColor(0.01f, 0.01f, 0.012f), 0, 0.05f, 0.f);
 	// sign on the north wall: ANTREPO 1923
 	{
-		UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); TabelaYazisi(T);
+		Box(P(59.87f, 0.f, 6.2f), FVector(0.06f, 10.8f, 1.9f), 0, FLinearColor(0.012f, 0.01f, 0.01f), 0, 0.9f);   // koyu levha: lamba tuğlayı parlatınca yazı kayboluyordu
+		UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); LevhaYazisi(T);
 		T->SetupAttachment(Root);
 		T->RegisterComponent();
-		T->SetWorldLocation(P(59.9f, 0.f, 6.2f) * 100.f);
+		T->SetWorldLocation(P(59.8f, 0.f, 6.2f) * 100.f);
 		T->SetWorldRotation(FRotator(0, 180.f, 0));
 		T->SetText(FText::FromString(TEXT("ANTREPO 1923")));
 		T->SetHorizontalAlignment(EHTA_Center);
 		T->SetVerticalAlignment(EVRTA_TextCenter);
 		T->SetWorldSize(130.f);
-		T->SetTextRenderColor(FColor(190, 175, 150));
+		T->SetTextRenderColor(FColor(120, 111, 95));
 	}
 	// office partition with lit windows
 	Box(P(55, -12.5f, 1.6f), FVector(0.3f, 19, 3.2f), 0, Steel, 0, 0.6f);

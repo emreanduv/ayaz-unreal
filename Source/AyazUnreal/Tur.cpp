@@ -1,6 +1,7 @@
 // İSTANBUL TURU — açık şehir sürüşü (Midtown Madness 2 ruhu). Bir Mr. Anduv! yapımıdır.
 #include "Tur.h"
 #include "Titresim.h"
+#include "YaziTara.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -400,7 +401,7 @@ void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, i
 		G->Box(OnY + F3 * 0.8f + FVector(0, 0, 3.2f), FVector(1.6f, En * 0.82f, 0.08f), Yaw, Tente[Stil % 4], 0, 0.8f);
 		if (Rng.FRand() < 0.6f)
 		{
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G); TabelaYazisi(Tx);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G); G->IsikliYazi(Tx);
 			Tx->SetupAttachment(G->Root);
 			Tx->RegisterComponent();
 			Tx->SetWorldLocation((OnY + F3 * 0.12f + FVector(0, 0, 3.75f)) * 100.f);
@@ -409,8 +410,7 @@ void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, i
 			Tx->SetHorizontalAlignment(EHTA_Center);
 			Tx->SetVerticalAlignment(EVRTA_TextCenter);
 			Tx->SetWorldSize(55.f);
-			Tx->SetTextRenderColor(FColor(250, 246, 236));
-			G->Box(OnY + F3 * 0.06f + FVector(0, 0, 3.75f), FVector(0.06f, FMath::Min(En * 0.7f, 7.f), 0.8f), Yaw, FLinearColor(0.1f, 0.12f, 0.2f), 0, 0.6f);
+			G->Box(OnY + F3 * 0.06f + FVector(0, 0, 3.75f), FVector(0.06f, FMath::Min(En * 0.7f, 7.f), 0.8f), Yaw, FLinearColor(0.004f, 0.005f, 0.012f), 0, 0.95f);
 		}
 	}
 }
@@ -748,8 +748,7 @@ void ATurHarita::SaatAyarla(int32 Saat)
 		S.WhiteTemp = 6000.f; S.AutoExposureBias = bMob ? 0.3f : 0.6f;
 	}
 	if (LambaMat) LambaMat->SetScalarParameterValue(TEXT("Power"), Lamba);
-	// levha zemini her saatte aynı parlaklıkta görünür, yazı siyah kalır (Issue #14)
-	for (UMaterialInstanceDynamic* M : TabelaMat) if (M) M->SetScalarParameterValue(TEXT("Power"), Saat == 2 ? 0.5f : (Saat == 1 ? 1.2f : 1.3f));
+	G->YaziSaat(Saat);   // levha zeminleri ve beyaz yazılar her saatte okunur (Issue #14, #16)
 	// pencereler: gün batımında yer yer, gece çoğu yanar (cephe ve ofis dokularının alfa kanalı)
 	const float Pencere = Saat == 2 ? 0.7f : (Saat == 1 ? 0.25f : 0.f);
 	for (TPair<FString, UMaterialInstanceDynamic*>& KV : G->Mids)
@@ -1451,12 +1450,12 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			UMaterialInterface* Dama = G->Mat(FLinearColor(0.02f, 0.02f, 0.02f), 0, 0.4f, 0.f);
 			for (int32 s = -1; s <= 1; s += 2) for (int32 k = 0; k < 8; ++k)
 				Par(Cube, FVector(-1.6f + k * 0.42f, s * 0.86f, 0.62f + (k % 2) * 0.1f), FVector(0.21f, 0.02f, 0.1f), FRotator::ZeroRotator, Dama);
-			Par(Cube, FVector(-0.2f, 0, 1.58f), FVector(0.32f, 0.75f, 0.2f), FRotator::ZeroRotator, G->Mat(FLinearColor(1.f, 0.85f, 0.3f), 1, 0.5f, 4.f));
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
+			Par(Cube, FVector(-0.2f, 0, 1.58f), FVector(0.32f, 0.75f, 0.2f), FRotator::ZeroRotator, G->Mat(FLinearColor(1.f, 0.85f, 0.3f), 1, 0.5f, 1.5f));
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); LevhaYazisi(Tx);
 			Tx->SetupAttachment(Govde); Tx->RegisterComponent();
-			Tx->SetRelativeLocation(FVector(-4.f, 0, 158.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
+			Tx->SetRelativeLocation(FVector(-36.6f, 0, 158.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 			Tx->SetText(FText::FromString(TEXT("TAKSİ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
-			Tx->SetWorldSize(14.f); Tx->SetTextRenderColor(FColor(20, 16, 6));
+			Tx->SetWorldSize(14.f); Tx->SetTextRenderColor(FColor::Black);   // lambanın arka yüzünde (içinde kalıyordu, hiç görünmüyordu)
 		}
 		if (Model == 5)
 		{
@@ -1553,11 +1552,12 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			Par(Cube, FVector(2.22f, s * 0.62f, 1.02f), FVector(0.06f, 0.36f, 0.17f), FRotator::ZeroRotator, Far);
 			Par(Cube, FVector(-2.2f, s * 0.84f, 1.15f), FVector(0.05f, 0.1f, 0.44f), FRotator::ZeroRotator, Stop);
 			Par(Cube, FVector(-0.7f, s * 0.55f, 1.98f), FVector(2.6f, 0.05f, 0.05f), FRotator::ZeroRotator, Krom);    // merdiven
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
+			Par(Cube, FVector(-0.75f, s * 0.918f, 1.35f), FVector(1.3f, 0.008f, 0.24f), FRotator::ZeroRotator, G->LevhaZemin(FLinearColor(0.9f, 0.9f, 0.88f)));
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); LevhaYazisi(Tx);
 			Tx->SetupAttachment(Govde); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector(-75.f, s * 92.5f, 135.f)); Tx->SetRelativeRotation(FRotator(0, s > 0 ? 90.f : -90.f, 0));
 			Tx->SetText(FText::FromString(TEXT("SAHA SERVİS"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
-			Tx->SetWorldSize(17.f); Tx->SetTextRenderColor(FColor(20, 80, 52));
+			Tx->SetWorldSize(17.f); Tx->SetTextRenderColor(FColor::Black);
 		}
 		for (float Rx : { -1.5f, -1.0f, -0.5f, 0.f, 0.5f }) Par(Cube, FVector(Rx - 0.2f, 0, 1.98f), FVector(0.05f, 1.1f, 0.04f), FRotator::ZeroRotator, Krom);
 		for (int32 s = -1; s <= 1; s += 2) { Teker(1.48f, s * 0.8f, 0.66f, 0.22f, false); Teker(-1.42f, s * 0.8f, 0.66f, 0.22f, false); }
@@ -1617,11 +1617,11 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			K(0.12f, 0.55f, 0.08f, s * 1.42f, 3.4f, -5.0f, Siyah);          // ayna
 			Par(Cyl, FVector(-(-2.0f) - 1.5f, s * 0.95f, 1.0f), FVector(0.62f, 0.62f, 1.3f), FRotator(90.f, 0, 0), Krom);   // yakıt deposu
 			K(0.04f, 0.5f, 0.42f, s * 1.05f, 0.75f, 2.1f, Siyah);           // çamurluk lastiği
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); G->IsikliYazi(Tx);
 			Tx->SetupAttachment(Govde); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector((4.1f - 1.5f) * 100.f, s * 126.6f, 275.f)); Tx->SetRelativeRotation(FRotator(0, s > 0 ? 90.f : -90.f, 0));
 			Tx->SetText(FText::FromString(TEXT("KERVAN YOLU\nMr. Anduv! · 1923"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
-			Tx->SetWorldSize(28.f); Tx->SetTextRenderColor(FColor(255, 255, 255));
+			Tx->SetWorldSize(28.f);
 		}
 		Par(Cyl, FVector(-(-3.0f) - 1.5f + 0.1f, -1.0f, 3.6f), FVector(0.18f, 0.18f, 2.0f), FRotator::ZeroRotator, Krom);   // egzoz bacası
 		Par(Cyl, FVector(-1.5f, 0, 1.3f), FVector(1.4f, 1.4f, 0.1f), FRotator::ZeroRotator, Kasa);   // beşinci teker
@@ -1668,7 +1668,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			Tx->SetRelativeLocation(FVector(-205.f, 0, 215.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 			Tx->SetText(FText::FromString(TEXT("UZUN ARAÇ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
 			Tx->SetWorldSize(40.f); Tx->SetTextRenderColor(FColor::Black);
-			K(2.2f, 0.55f, 0.04f, 0, 2.15f, 2.0f, G->Mat(FLinearColor(1.f, 0.82f, 0.12f), 0, 0.5f));
+			K(2.2f, 0.55f, 0.04f, 0, 2.15f, 2.0f, G->LevhaZemin(FLinearColor(1.f, 0.75f, 0.08f)));
 		}
 		for (float Zt : { -1.3f, 0.f, 1.3f }) for (int32 s = -1; s <= 1; s += 2) Teker(-Zt, s * 1.0f, 1.0f, 0.6f, false);   // bojiye göre
 		ParKok = nullptr;
@@ -1748,7 +1748,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			Tx->SetRelativeLocation(FVector(-205.f, 0, 215.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 			Tx->SetText(FText::FromString(TEXT("UZUN ARAÇ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
 			Tx->SetWorldSize(40.f); Tx->SetTextRenderColor(FColor::Black);
-			K(2.2f, 0.55f, 0.04f, 0, 2.15f, 2.0f, G->Mat(FLinearColor(1.f, 0.82f, 0.12f), 0, 0.5f));
+			K(2.2f, 0.55f, 0.04f, 0, 2.15f, 2.0f, G->LevhaZemin(FLinearColor(1.f, 0.75f, 0.08f)));
 		}
 		for (float Zt : { -1.3f, 0.f, 1.3f }) for (int32 s = -1; s <= 1; s += 2)
 			if (bMdl) Glb(DTk, Boji, FVector(-Zt, s * 1.03f, 0.5f), s > 0 ? 0.f : 180.f);   // Klasik wheel(.5, .6, s·1,0, .5, z); sol yanda jant dışa
@@ -1756,7 +1756,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		ParKok = nullptr;
 		// kasalar: gerçek ahşap sandık modeli (Poly Haven wooden_crate_01, CC0) Klasik ölçüsünde (1,55 × 1,75 × 1,3 m), palet üstünde
 		UStaticMesh* Sandik = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Doga/SM_wooden_crate_01.SM_wooden_crate_01"));
-		UMaterialInterface* Kagit = G->Mat(FLinearColor::FromSRGBColor(FColor(0xe9, 0xdc, 0xbf)), 0, 0.85f);
+		UMaterialInterface* Kagit = G->LevhaZemin(FLinearColor::FromSRGBColor(FColor(0xe9, 0xdc, 0xbf)));
 		UMaterialInterface* Koyu = G->Mat(FLinearColor::FromSRGBColor(FColor(0x1d, 0x1a, 0x16)), 0, 0.8f);
 		const float Dk = 1.63f;   // güverte üstü (Klasik slot y)
 		for (int32 i = 0; i < 3; ++i)
@@ -1793,17 +1793,17 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 				}
 				auto Yazi = [&](float Z, float Boyut, FColor Renk)
 				{
-					UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
+					UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); if (Renk == FColor::White) G->IsikliYazi(Tx); else { LevhaYazisi(Tx); Tx->SetTextRenderColor(Renk); }
 					Tx->SetupAttachment(Govde); Tx->RegisterComponent();
 					Tx->SetRelativeLocation(FVector(-Zs * 100.f, (Yy + s * 0.012f) * 100.f, Z * 100.f));
 					Tx->SetRelativeRotation(FRotator(0, s * 90.f, 0));
 					Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
-					Tx->SetWorldSize(Boyut); Tx->SetTextRenderColor(Renk);
+					Tx->SetWorldSize(Boyut);
 					KasaYazi.Add(Tx);
 				};
 				Yazi(Zc + 0.23f, 11.f, FColor::White);           // üretici
-				Yazi(Zc + 0.07f, 13.f, FColor(29, 26, 22));      // yük adı
-				Yazi(Zc - 0.23f, 8.f, FColor(163, 36, 27));      // KIRILACAK EŞYA
+				Yazi(Zc + 0.07f, 13.f, FColor::Black);      // yük adı
+				Yazi(Zc - 0.23f, 8.f, FColor(7, 0, 0));      // KIRILACAK EŞYA
 			}
 			// spanzet (Klasik world.straps): kasanın önünde ve arkasında birer kayış, üstten ve iki yandan güverteye
 			for (float dz : { -0.45f, 0.45f })
@@ -1855,15 +1855,15 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 	if (bDetay) FarKur();
 	if (!Plaka.IsEmpty() && (Model <= 5 || Model == 9 || Model == 10))
 	{
-		UMaterialInterface* PlM = G->Mat(FLinearColor(0.9f, 0.9f, 0.88f), 0, 0.5f, 0.f);
+		UMaterialInterface* PlM = G->LevhaZemin(FLinearColor(0.9f, 0.9f, 0.88f));
 		const float Xa = Boy * 0.5f + 0.02f;
 		Par(Cube, FVector(-Xa, 0, 0.62f), FVector(0.02f, 0.52f, 0.12f), FRotator::ZeroRotator, PlM);
 		Par(Cube, FVector(-Xa - 0.005f, -0.22f, 0.62f), FVector(0.02f, 0.05f, 0.1f), FRotator::ZeroRotator, G->Mat(FLinearColor(0.05f, 0.15f, 0.6f), 0, 0.5f, 0.f));
-		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
+		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); LevhaYazisi(Tx);
 		Tx->SetupAttachment(Govde); Tx->RegisterComponent();
 		Tx->SetRelativeLocation(FVector(-Xa * 100.f - 1.5f, 0, 62.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 		Tx->SetText(FText::FromString(Plaka)); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
-		Tx->SetWorldSize(8.f); Tx->SetTextRenderColor(FColor(10, 10, 12));
+		Tx->SetWorldSize(8.f); Tx->SetTextRenderColor(FColor::Black);
 	}
 }
 
@@ -2116,6 +2116,24 @@ void ATurOyun::BeginPlay()
 	Menuye();
 	// bölüm değişince dil yeniden sorulmaz (uygulama açılışında soruldu)
 	Faz = UGameplayStatics::HasOption(OptionsString, TEXT("Menu")) ? ETurFaz::Menu : ETurFaz::Dil;
+
+	if (YaziTaraVar())   // yazı kontrastı taraması (Issue #16)
+	{
+		// yazılı araçlar yol kenarına iki yöne bakarak dizilir: taksi, servis, ekip, çekici, kasalı dorse
+		TSet<const AActor*> Vitrin;
+		const int32 k = H->Dug.Num() / 2;
+		const FVector2D D = (H->Dug[k + 1].P - H->Dug[k].P).GetSafeNormal(), Yan(-D.Y, D.X);
+		static const int32 Md[] = { 0, 4, 9, 10, 11, 13 };
+		for (int32 i = 0; i < (bKervan ? 12 : 0); ++i)   // İstanbul'da yol kenarı bina: araçlar içinde kalıyordu
+		{
+			ATurArac* A = Yap(Md[i / 2], i / 2 == 1 ? FLinearColor(0.9f, 0.68f, 0.04f) : (i / 2 == 4 ? FLinearColor(0.55f, 0.03f, 0.05f) : FLinearColor(0.86f, 0.86f, 0.84f)), i / 2 < 4 ? FString(TEXT("10 MA 1923")) : FString());
+			if (A->Model == 13) A->KasaEtiket(G, TEXT("DONREKS"), true);
+			A->SetActorLocationAndRotation(H->W(H->Dug[k].P + D * (i * 22.f) + Yan * 26.f), FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) + (i & 1 ? 180.f : 0.f), 0));
+			Vitrin.Add(A);
+		}
+		YaziTaraBaslat(Wd, bKervan ? TEXT("kervan") : TEXT("istanbul"), 3, [this](int32 S) { Saat = S; H->SaatAyarla(S); },
+			[Vitrin](const UTextRenderComponent* C) { return !Cast<ATurArac>(C->GetOwner()) || Vitrin.Contains(C->GetOwner()); });
+	}
 }
 
 void ATurOyun::BolumAc(bool bKv)

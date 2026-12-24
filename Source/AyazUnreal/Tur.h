@@ -107,7 +107,6 @@ public:
 	UPROPERTY() class UExponentialHeightFogComponent* SisI;
 	UPROPERTY() class UPostProcessComponent* PPI;
 	UPROPERTY() class UMaterialInstanceDynamic* LambaMat;
-	UPROPERTY() TArray<class UMaterialInstanceDynamic*> TabelaMat;   // yazılı levha zeminleri: kendi ışığı saate göre
 	UPROPERTY() class UMaterialInstanceDynamic* GokTavanM = nullptr;   // telefonda gök örtüsü (Kervan)
 	void GokTavanRenk(int32 Saat);
 private:
