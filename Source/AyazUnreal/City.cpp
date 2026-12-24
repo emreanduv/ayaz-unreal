@@ -65,6 +65,29 @@ ACity::ACity()
 	Rng.Initialize(1923);
 }
 
+UMaterialInterface* ACity::LevhaZemin(FLinearColor C)
+{
+	UMaterialInterface* M = Mat(C, 1, 0.5f, 1.3f);
+	if (UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(M)) LevhaMat.AddUnique(D);
+	return M;
+}
+
+void ACity::IsikliYazi(UTextRenderComponent* Tx)
+{
+	LevhaYazisi(Tx);
+	if (!Tx) return;
+	Tx->SetTextRenderColor(FColor(204, 200, 188));
+	IsikliYazilar.Add(Tx);
+}
+
+void ACity::YaziSaat(int32 Saat)
+{
+	for (UMaterialInstanceDynamic* M : LevhaMat) if (M) M->SetScalarParameterValue(TEXT("Power"), Saat == 2 ? 0.5f : (Saat == 1 ? 1.2f : 1.3f));
+	// M_LevhaYazi rengi 2,5 ile çarpar: öğle 2,0 · gün batımı 1,8 · gece 0,5
+	const FColor R = Saat == 2 ? FColor(51, 50, 47) : (Saat == 1 ? FColor(184, 180, 170) : FColor(204, 200, 188));
+	for (UTextRenderComponent* T : IsikliYazilar) if (IsValid(T)) T->SetTextRenderColor(R);
+}
+
 UMaterialInterface* ACity::Mat(FLinearColor C, int32 Kind, float Rough, float Power)
 {
 	const FString Key = FString::Printf(TEXT("%d|%.3f|%.3f|%.3f|%.2f|%.2f"), Kind, C.R, C.G, C.B, Rough, Power);
@@ -277,7 +300,7 @@ void ACity::Board(FVector BaseM, float Yaw, const FString& Text)
 		Shape(Cyl, BaseM + Rt * (s * 3.2f) + FVector(0, 0, 2.5f), FVector(0.25f, 0.25f, 5.f), FRotator::ZeroRotator, Pole, 0, 0.4f, 0.6f);
 	Box(BaseM + FVector(0, 0, 6.4f), FVector(0.3f, 9.f, 3.6f), Yaw, FLinearColor(0.95f, 0.9f, 0.78f), 1, 0.5f, 3.f);
 	Box(BaseM + FVector(0, 0, 8.3f), FVector(0.5f, 9.3f, 0.18f), Yaw, FLinearColor(0.8f, 0.82f, 0.86f), 0, 0.9f);
-	UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); TabelaYazisi(T);
+	UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); LevhaYazisi(T);
 	T->SetupAttachment(Root);
 	T->RegisterComponent();
 	T->SetWorldLocation((BaseM + FVector(0, 0, 6.4f) + F * 0.2f) * 100.f);
@@ -286,7 +309,7 @@ void ACity::Board(FVector BaseM, float Yaw, const FString& Text)
 	T->SetHorizontalAlignment(EHTA_Center);
 	T->SetVerticalAlignment(EVRTA_TextCenter);
 	T->SetWorldSize(110.f);
-	T->SetTextRenderColor(FColor(20, 14, 10));
+	T->SetTextRenderColor(FColor::Black);
 }
 
 void ACity::LoadBase()

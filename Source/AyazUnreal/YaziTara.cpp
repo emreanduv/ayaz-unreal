@@ -66,9 +66,9 @@ namespace
 		void Bak(const UTextRenderComponent* C) const
 		{
 			const FBox Kutu = C->CalcBounds(FTransform::Identity).GetBox();
-			const FVector Orta = C->GetComponentTransform().TransformPosition(Kutu.GetCenter()), On3 = C->GetForwardVector();
+			const FVector Orta = C->GetComponentLocation(), On3 = C->GetForwardVector();   // yazılar ortadan hizalı
 			const float En = Kutu.GetSize().Y * C->GetComponentScale().Y;
-			const FVector P = Orta + On3 * FMath::Clamp(En * 3.f, 120.f, 1400.f);   // yazı karenin ortasında, pozlamayı çevre belirler
+			const FVector P = Orta + On3 * En > 600.f ? En * 1.1f : FMath::Clamp(En * 3.f, 120.f, 900.f);   // yazı karenin ortasında, pozlamayı çevre belirler
 			Kam->SetActorLocationAndRotation(P, (Orta - P).Rotation());
 		}
 
@@ -79,7 +79,8 @@ namespace
 			for (int32 k = 0; k < 4; ++k)
 			{
 				FVector2D S;
-				const FVector Ks(Kutu.GetCenter().X, k & 1 ? Kutu.Max.Y : Kutu.Min.Y, k & 2 ? Kutu.Max.Z : Kutu.Min.Z);
+				// motorun kutusu dikeyde kayık: yazının merkezi bileşenin yeri, harf boyu satırın ~%72'si
+				const FVector Ks(0.f, (k & 1 ? 0.5f : -0.5f) * Kutu.GetSize().Y, (k & 2 ? 0.36f : -0.36f) * Kutu.GetSize().Z);
 				if (PC->ProjectWorldLocationToScreen(C->GetComponentTransform().TransformPosition(Ks), S)) E += S;
 			}
 			const FString Ad = FString::Printf(TEXT("%s_%02d_%d.png"), *On, I, Saat);

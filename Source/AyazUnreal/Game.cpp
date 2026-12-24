@@ -224,12 +224,12 @@ void ACarBody::Build(ACity* City, int32 InKind, FLinearColor Paint, const FStrin
 		Part(Cube, FVector(2.22f, s * 0.62f, 0.7f), FVector(0.06f, 0.3f, 0.18f), FRotator::ZeroRotator, Head);
 		Part(Cube, FVector(-2.22f, s * 0.62f, 0.72f), FVector(0.06f, 0.38f, 0.13f), FRotator::ZeroRotator, Tail);
 	}
-	UMaterialInterface* PlateM = City->Mat(FLinearColor(0.85f, 0.85f, 0.82f), 0, 0.5f, 0.f);
+	UMaterialInterface* PlateM = City->Mat(FLinearColor(0.85f, 0.85f, 0.82f), 1, 0.5f, 0.6f);   // plaka lambası
 	Part(Cube, FVector(2.31f, 0, 0.45f), FVector(0.02f, 0.52f, 0.12f), FRotator::ZeroRotator, PlateM);
 	Part(Cube, FVector(-2.31f, 0, 0.6f), FVector(0.02f, 0.52f, 0.12f), FRotator::ZeroRotator, PlateM);
 	if (!Plate.IsEmpty())
 	{
-		UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); TabelaYazisi(T);
+		UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); LevhaYazisi(T);
 		T->SetupAttachment(Body);
 		T->RegisterComponent();
 		T->SetRelativeLocation(FVector(-232.5f, 0, 60.f));
@@ -238,7 +238,7 @@ void ACarBody::Build(ACity* City, int32 InKind, FLinearColor Paint, const FStrin
 		T->SetHorizontalAlignment(EHTA_Center);
 		T->SetVerticalAlignment(EVRTA_TextCenter);
 		T->SetWorldSize(8.f);
-		T->SetTextRenderColor(FColor(10, 10, 12));
+		T->SetTextRenderColor(FColor::Black);
 	}
 
 	if (bPolice)

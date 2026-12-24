@@ -62,6 +62,12 @@ public:
 	void TickSnow(const FVector& Cam, float Dt);
 
 	UMaterialInterface* Mat(FLinearColor C, int32 Kind, float Rough = 0.6f, float Power = 0.f);
+	// okunur yazı (Issue #14, #16): zemin kendi ışığını verir, yazı ışık almaz; ikisinin gücü saate göre (0 öğle, 1 gün batımı, 2 gece)
+	UMaterialInterface* LevhaZemin(FLinearColor C);
+	void IsikliYazi(class UTextRenderComponent* Tx);   // koyu zeminde beyaz yazı
+	void YaziSaat(int32 Saat);
+	UPROPERTY() TArray<class UMaterialInstanceDynamic*> LevhaMat;
+	UPROPERTY() TArray<class UTextRenderComponent*> IsikliYazilar;
 	UInstancedStaticMeshComponent* Pool(UStaticMesh* M, FLinearColor C, int32 Kind, float Rough, float Power, bool bShadow = true);
 	UInstancedStaticMeshComponent* Dinamik(UStaticMesh* M, FLinearColor C, int32 Kind, float Rough, float Power, bool bShadow = true);   // her karede güncellenen örnekler (havuza girmez)
 	float ZOfs = 0.f;     // Box/Shape yüksekliğine eklenir (yamaçlı arazide gerçek kot)
