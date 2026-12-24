@@ -467,10 +467,10 @@ void ATurHarita::KurKervan(ACity* InG)
 				const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
 				const float Zp = Z(P); G->ZOfs = Zp;
 				for (int32 s = -1; s <= 1; s += 2) G->Shape(G->Cyl, FVector(P.X + Sg[j].X * s * 1.3f, P.Y + Sg[j].Y * s * 1.3f, 1.3f), FVector(0.09f, 0.09f, 2.6f), FRotator::ZeroRotator, Celik, 0, 0.4f);
-				G->Box(FVector(P.X, P.Y, 2.6f), FVector(0.05f, 3.2f, 1.2f), Yaw, FLinearColor(0.95f, 0.95f, 0.93f), 0, 0.5f);
-				G->Box(FVector(P.X - F.X * 0.02f, P.Y - F.Y * 0.02f, 2.6f), FVector(0.03f, 3.0f, 1.0f), Yaw, FLinearColor(0.12f, 0.36f, 0.61f), 0, 0.5f);
+				G->Box(FVector(P.X, P.Y, 2.6f), FVector(0.05f, 3.2f, 1.2f), Yaw, FLinearColor(0.02f, 0.08f, 0.3f), 0, 0.5f);   // mavi çerçeve, beyaz zemin, lacivert yazı (Issue #14)
+				G->Box(FVector(P.X - F.X * 0.02f, P.Y - F.Y * 0.02f, 2.6f), FVector(0.03f, 3.0f, 1.0f), Yaw, FLinearColor(0.9f, 0.9f, 0.88f), 0, 0.5f);
 				G->ZOfs = 0.f;
-				KvEdsYazi.Add(Yazi(FVector(P.X - F.X * 0.05f, P.Y - F.Y * 0.05f, Zp + 2.6f), Yaw + 180.f, TEXT("EDS · Hız kontrolü"), 30.f, FColor::White));
+				KvEdsYazi.Add(Yazi(FVector(P.X - F.X * 0.05f, P.Y - F.Y * 0.05f, Zp + 2.6f), Yaw + 180.f, TEXT("EDS · Hız kontrolü"), 30.f, FColor(8, 26, 80)));
 				EngelDaire(P, 0.3f);
 			}
 			{   // kamera direği: 6 m direk, yola uzanan kol, ucunda kamera kutusu (merceği gelen araca)
@@ -639,12 +639,13 @@ void ATurHarita::KurKervan(ACity* InG)
 		}
 		const FVector2D Tb = P - D * 12.f + Rt * (HW + 3.f);
 		G->Box(FVector(Tb.X, Tb.Y, 1.f), FVector(0.12f, 0.12f, 2.f), Yaw, FLinearColor(0.5f, 0.5f, 0.52f), 0, 0.4f);
-		G->Box(FVector(Tb.X, Tb.Y, 2.6f), FVector(0.1f, 3.2f, 1.4f), Yaw, FLinearColor(0.1f, 0.35f, 0.22f), 0, 0.5f);
+		// açık zemin, koyu yazı (Issue #14): koyu yeşil zemin güneşte açılıp beyaz yazıyı yutuyordu (1,4:1). İkisi aynı ışığı aldığı için kontrast her saatte korunur.
+		G->Box(FVector(Tb.X, Tb.Y, 2.6f), FVector(0.1f, 3.2f, 1.4f), Yaw, FLinearColor(1.f, 0.82f, 0.12f), 0, 0.5f);
 		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
 		Tx->SetupAttachment(RootComponent); Tx->RegisterComponent();
 		Tx->SetWorldLocationAndRotation(FVector(Tb.X - D.X * 0.07f, Tb.Y - D.Y * 0.07f, G->ZOfs + 2.6f) * 100.f, FRotator(0, Yaw + 180.f, 0));
 		Tx->SetText(FText::FromString(TEXT("RÜZGÂR SAHASI\nŞANTİYE GİRİŞİ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
-		Tx->SetWorldSize(34.f); Tx->SetTextRenderColor(FColor(240, 240, 232));
+		Tx->SetWorldSize(34.f); Tx->SetTextRenderColor(FColor(20, 20, 20));
 	}
 	G->ZOfs = 0.f;
 	LambaMat = Cast<UMaterialInstanceDynamic>(G->Mat(FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f));

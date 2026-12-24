@@ -3792,12 +3792,20 @@ void ATurOyun::Tick(float Dt)
 		auto FotoSonra = [this](TFunction<void()> Is) { FotoSonraIs = MoveTemp(Is); FotoSonraKare = GFrameCounter; };
 		auto FotoSonraKamera = [this, FotoSonra](int32 K) { FotoSonra([this, K]() { KameraK = K; }); };
 		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 67.f, 68.f, 69.f, 76.f, 90.f, 104.f, 106.f, 107.f, 110.f, 111.f, 114.f };
-		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f, 136.f, 140.f, 141.f };
+		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f, 136.f, 140.f, 141.f, 144.f, 147.f, 150.f, 153.f, 154.f };
 		auto Git = [this](int32 k)
 		{
 			k = FMath::Clamp(k, 0, H->Dug.Num() - 2);
 			const FVector2D D = (H->Dug[k + 1].P - H->Dug[k].P).GetSafeNormal();
 			Ben.P = H->Dug[k].P + Sag(D) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); Ben.V = D * 16.f; Ben.Ri = k + 1; DorseTh = FMath::Atan2(D.Y, D.X); EskortS = -1.f; KameraOtur();
+		};
+		// aracı rotanın Sm metresinde durdurur (düğümler seyrek olduğu için araları doldurulur)
+		auto Dur = [this](float Sm)
+		{
+			int32 k = 0; while (k + 2 < H->Dug.Num() && H->DugS[k + 1] < Sm) ++k;
+			const FVector2D D = (H->Dug[k + 1].P - H->Dug[k].P).GetSafeNormal();
+			Ben.P = H->Dug[k].P + D * FMath::Max(0.f, Sm - H->DugS[k]) + Sag(D) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+			Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); Ben.Ri = 0; KameraOtur();
 		};
 		const int32 Nd = H->Dug.Num();
 		static const float KzOn[] = { 0.8f, 1.2f, 1.7f, 2.1f };
@@ -3936,7 +3944,13 @@ void ATurOyun::Tick(float Dt)
 				Tx->SetWorldSize(70.f); Tx->SetTextRenderColor(FColor(20, 20, 20)); break;
 			}
 			case 58: Foto(TEXT("k29_turkce_harfler")); break;
-			case 59: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
+			// tabela kontrastı (Issue #14): EDS levhası üç ışıkta, saha tabelası gecede (öğlesi k09, gün batımı k27)
+			case 59: Dur(H->KvEdsS.Num() ? H->KvEdsS[0] - 88.f - 12.f : 100.f); break;
+			case 60: Foto(TEXT("k30_eds_ogle")); FotoSonra([this]() { Saat = 1; H->SaatAyarla(1); if (Ben.A) Ben.A->FarAyar(1); }); break;
+			case 61: Foto(TEXT("k31_eds_gunbatimi")); FotoSonra([this]() { Saat = 2; H->SaatAyarla(2); if (Ben.A) Ben.A->FarAyar(2); }); break;
+			case 62: Foto(TEXT("k32_eds_gece")); FotoSonra([Dur, this]() { Dur(H->DugS.Last() - 30.f); }); break;
+			case 63: Foto(TEXT("k33_saha_gece")); break;
+			case 64: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
 		}
