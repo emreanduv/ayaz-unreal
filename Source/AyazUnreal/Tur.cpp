@@ -29,6 +29,8 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Engine/Canvas.h"
+#include "CanvasItem.h"
+#include "TextureResource.h"
 #include "Engine/Font.h"
 #include "Engine/GameViewportClient.h"
 #include "Kismet/GameplayStatics.h"
@@ -2289,9 +2291,9 @@ void ATurOyun::KvDroneBasla()
 		if (KvDroneMdl)
 		{
 			USceneComponent* Kok = NewObject<USceneComponent>(KvDroneMdl); KvDroneMdl->SetRootComponent(Kok); Kok->RegisterComponent();
-			UMaterialInterface* Govde = G->Mat(FLinearColor::FromSRGBColor(FColor(0x2b, 0x2f, 0x33)), 0, 0.25f);
+			UMaterialInterface* Govde = G->Mat(FLinearColor::FromSRGBColor(FColor(0x2b, 0x2f, 0x33)), 0, 0.62f);
 			UMaterialInterface* Koyu = G->Mat(FLinearColor::FromSRGBColor(FColor(0x16, 0x18, 0x1a)), 0, 0.55f);
-			UMaterialInterface* Gri = G->Mat(FLinearColor::FromSRGBColor(FColor(0x9a, 0x9e, 0xa2)), 0, 0.4f);
+			UMaterialInterface* Gri = G->Mat(FLinearColor::FromSRGBColor(FColor(0x3a, 0x3d, 0x40)), 0, 0.5f);   // koyu pervane (dönerken göz yormasın)
 			auto P = [&](UStaticMesh* Ms, FVector L, FVector Sz, FRotator R, UMaterialInterface* Mt, USceneComponent* Ust = nullptr)
 			{
 				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(KvDroneMdl);
@@ -4855,10 +4857,11 @@ void ATurHUD::DrawHUD()
 		else if (O->Sonuc == 5)
 		{
 			const float Rek = O->KvEnIyi[FMath::Clamp(O->Arac, 0, 2)];
+			const float Sr = O->KvTeslimSure >= 0.f ? O->KvTeslimSure : O->Sure;   // Klasik r_time: G.deliverT (drone taraması süreye girmez)
 			A = O->Arac == 0 ? O->T(TEXT("Ekip sahada!"), TEXT("Crew on site!")) : O->Arac == 1 ? O->T(TEXT("Parça yetişti, türbin dönüyor!"), TEXT("Part delivered, the turbine spins!"))
 				: (O->KvSeferN > 0 && !O->KvKanat()) ? O->T(TEXT("Sefer Raporu"), TEXT("Job Report"))   // Klasik rTitle (kasa vb.: kanat yok)
 				: (O->KanatHasar == 0 ? O->T(TEXT("Kanat sahada, tek çizik yok!"), TEXT("Blade on site, not a scratch!")) : O->T(TEXT("Kanat sahada"), TEXT("Blade on site")));
-			B = FString::Printf(TEXT("%s %d:%02d · %s %d:%02d"), *O->T(TEXT("Süre"), TEXT("Time")), (int32)O->Sure / 60, (int32)O->Sure % 60, *O->T(TEXT("En iyi"), TEXT("Best")), (int32)Rek / 60, (int32)Rek % 60);
+			B = FString::Printf(TEXT("%s %d:%02d · %s %d:%02d"), *O->T(TEXT("Süre"), TEXT("Time")), (int32)Sr / 60, (int32)Sr % 60, *O->T(TEXT("En iyi"), TEXT("Best")), (int32)Rek / 60, (int32)Rek % 60);
 			if (O->Arac == 2 && O->KvKanat()) B += FString::Printf(TEXT(" · %s %d"), *O->T(TEXT("kanat ucu teması"), TEXT("blade tip hits")), O->KanatHasar);
 			if (O->Arac == 0)
 			{
@@ -4958,19 +4961,24 @@ void ATurHUD::DrawHUD()
 				const float Ol = M.bTarandi ? 1.3f : O->KvIsaretOl;
 				if (!Pc->ProjectWorldLocationToScreen(M.P, A, true) || !Pc->ProjectWorldLocationToScreen(M.P + Sg * Ol * 50.f, B, true)) continue;
 				const float Rr = FMath::Max((B - A).Size(), 6.f * S);
-				auto Daire = [&](float K, FLinearColor C) { Canvas->K2_DrawPolygon(nullptr, A, FVector2D(Rr * K, Rr * K), 28, C); };
+				auto Daire = [&](float K, FLinearColor C)   // yarı saydam (K2_DrawPolygon saydamlığı yok sayar)
+				{
+					FCanvasNGonItem It(A, FVector2D(Rr * K, Rr * K), 28, GWhiteTexture, C);
+					It.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(It);
+				};
 				if (M.bTarandi)
 				{
 					const FLinearColor Ct = M.bKotu ? FLinearColor::FromSRGBColor(FColor(0xff, 0x3b, 0x2f)) : FLinearColor::FromSRGBColor(FColor(0x46, 0xff, 0x7a));
-					for (int32 q = 0; q < 4; ++q) { FLinearColor C = Ct; C.A = 0.16f + q * 0.16f; Daire(1.f - q * 0.22f, C); }
-					Daire(0.18f, FLinearColor(1.f, 1.f, 1.f, 0.85f));
+					for (int32 q = 0; q < 5; ++q) { FLinearColor C = Ct; C.A = 0.14f + q * 0.1f; Daire(1.f - q * 0.18f, C); }   // Klasik TEX.soft: merkeze doğru koyulaşan ışıltı
+					Daire(0.14f, FLinearColor(1.f, 1.f, 1.f, 0.7f));
 					continue;
 				}
-				Daire(1.f, FLinearColor(1.f, 0.67f, 0.16f, 0.12f));
-				Daire(0.5f, FLinearColor(1.f, 0.67f, 0.16f, 0.35f));
-				Daire(0.4f, FLinearColor(1.f, 0.75f, 0.24f, 0.9f));
+				// Klasik TEX.marker: merkez (255,220,120) → %35'te (255,190,60,.9) → %50'de (255,170,40,.35) → kenarda saydam
+				Daire(1.f, FLinearColor(1.f, 0.67f, 0.16f, 0.1f));
+				Daire(0.75f, FLinearColor(1.f, 0.67f, 0.16f, 0.18f));
+				Daire(0.5f, FLinearColor(1.f, 0.7f, 0.2f, 0.35f));
 				Daire(0.383f, FLinearColor::White);                          // Klasik halka: yarıçap 22/64, kalınlık 5/64
-				Daire(0.305f, FLinearColor(1.f, 0.8f, 0.36f, 1.f));
+				Daire(0.305f, FLinearColor(1.f, 0.78f, 0.3f, 0.95f));
 				const float Ar = Rr * 0.25f, Kl = FMath::Max(1.5f, Rr * 0.078f);
 				DrawLine(A.X - Ar, A.Y, A.X + Ar, A.Y, FLinearColor::White, Kl); DrawLine(A.X, A.Y - Ar, A.X, A.Y + Ar, FLinearColor::White, Kl);
 			}
@@ -5009,7 +5017,7 @@ void ATurHUD::DrawHUD()
 		const float A = FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(O->Ben.Yaw, FMath::RadiansToDegrees(FMath::Atan2(Dd.Y, Dd.X))));
 		const FVector2D C(W * 0.5f, 120.f * S), U(FMath::Sin(A), -FMath::Cos(A)), Pp(-U.Y, U.X);
 		const FVector2D Uc = C + U * 50.f * S, L = C - U * 25.f * S + Pp * 30.f * S, Rr = C - U * 25.f * S - Pp * 30.f * S;
-		DrawLine(Uc.X, Uc.Y, L.X, L.Y, Kirmizi, 7.f * S); DrawLine(Uc.X, Uc.Y, Rr.X, Rr.Y, Kirmizi, 7.f * S); DrawLine(L.X, L.Y, Rr.X, Rr.Y, Kirmizi, 7.f * S);
+		if (!O->bKvDrone) { DrawLine(Uc.X, Uc.Y, L.X, L.Y, Kirmizi, 7.f * S); DrawLine(Uc.X, Uc.Y, Rr.X, Rr.Y, Kirmizi, 7.f * S); DrawLine(L.X, L.Y, Rr.X, Rr.Y, Kirmizi, 7.f * S); }   // drone sırasında yön oku yok
 	}
 	else if (O->Mod >= 1)
 	{
