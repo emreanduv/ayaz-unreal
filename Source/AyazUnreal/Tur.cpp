@@ -1,6 +1,7 @@
 // İSTANBUL TURU — açık şehir sürüşü (Midtown Madness 2 ruhu). Bir Mr. Anduv! yapımıdır.
 #include "Tur.h"
 #include "Titresim.h"
+#include "YaziTara.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -2116,6 +2117,24 @@ void ATurOyun::BeginPlay()
 	Menuye();
 	// bölüm değişince dil yeniden sorulmaz (uygulama açılışında soruldu)
 	Faz = UGameplayStatics::HasOption(OptionsString, TEXT("Menu")) ? ETurFaz::Menu : ETurFaz::Dil;
+
+	if (YaziTaraVar())   // yazı kontrastı taraması (Issue #16)
+	{
+		// yazılı araçlar yol kenarına iki yöne bakarak dizilir: taksi, servis, ekip, çekici, kasalı dorse
+		TSet<const AActor*> Vitrin;
+		const int32 k = H->Dug.Num() / 2;
+		const FVector2D D = (H->Dug[k + 1].P - H->Dug[k].P).GetSafeNormal(), Yan(-D.Y, D.X);
+		static const int32 Md[] = { 0, 4, 9, 10, 11, 13 };
+		for (int32 i = 0; i < 12; ++i)
+		{
+			ATurArac* A = Yap(Md[i / 2], i / 2 == 1 ? FLinearColor(0.9f, 0.68f, 0.04f) : (i / 2 == 4 ? FLinearColor(0.55f, 0.03f, 0.05f) : FLinearColor(0.86f, 0.86f, 0.84f)), i / 2 < 4 ? FString(TEXT("10 MA 1923")) : FString());
+			if (A->Model == 13) A->KasaEtiket(G, TEXT("DONREKS"), true);
+			A->SetActorLocationAndRotation(H->W(H->Dug[k].P + D * (i * 22.f) + Yan * 26.f), FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) + (i & 1 ? 180.f : 0.f), 0));
+			Vitrin.Add(A);
+		}
+		YaziTaraBaslat(Wd, bKervan ? TEXT("kervan") : TEXT("istanbul"), 3, [this](int32 S) { Saat = S; H->SaatAyarla(S); },
+			[Vitrin](const UTextRenderComponent* C) { return !Cast<ATurArac>(C->GetOwner()) || Vitrin.Contains(C->GetOwner()); });
+	}
 }
 
 void ATurOyun::BolumAc(bool bKv)

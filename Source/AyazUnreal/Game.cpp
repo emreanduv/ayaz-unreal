@@ -1,4 +1,5 @@
 #include "AyazGame.h"
+#include "YaziTara.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -436,6 +437,12 @@ void AAyazGameMode::BeginPlay()
 	if (bAuto) UE_LOG(LogTemp, Log, TEXT("AYAZ autoshot dir %s"), *ShotDir);
 	PlaceAtStart();
 	Phase = EAyazPhase::Lang;
+
+	if (YaziTaraVar())   // yazı kontrastı taraması (Issue #16): bölüm hep gece, tek ışık; antrepo da kurulur
+	{
+		City->BuildArena();
+		YaziTaraBaslat(W, TEXT("ayaz"), 1, nullptr, [this](const UTextRenderComponent* C) { return !Cast<ACarBody>(C->GetOwner()) || C->GetOwner() == Player; });
+	}
 }
 
 void AAyazGameMode::PlaceAtStart()
