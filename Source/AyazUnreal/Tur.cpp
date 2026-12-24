@@ -3920,8 +3920,9 @@ void ATurOyun::Tick(float Dt)
 			case 57:
 			{
 				const FVector2D D(FMath::Cos(FMath::DegreesToRadians(Ben.Yaw)), FMath::Sin(FMath::DegreesToRadians(Ben.Yaw)));
-				UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
-				Tx->RegisterComponent();
+				// oyun kipi nesnesi gizlidir, ona bağlanan yazı çizilmez: sahneye bağlanır
+				UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G); TabelaYazisi(Tx);
+				Tx->SetupAttachment(G->Root); Tx->RegisterComponent();
 				Tx->SetWorldLocationAndRotation(FVector((Ben.P + D * 9.f) * 100.f, (Ben.A ? Ben.A->GetActorLocation().Z : 0.f) + 330.f), FRotator(0, Ben.Yaw + 180.f, 0));
 				Tx->SetText(FText::FromString(TEXT("ÇĞİÖŞÜ çğıöşü\nRÜZGÂR SAHASI · 1923"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
 				Tx->SetWorldSize(70.f); Tx->SetTextRenderColor(FColor(20, 20, 20)); break;
