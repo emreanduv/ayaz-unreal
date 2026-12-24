@@ -68,7 +68,7 @@ namespace
 			const FBox Kutu = C->CalcBounds(FTransform::Identity).GetBox();
 			const FVector Orta = C->GetComponentLocation(), On3 = C->GetForwardVector();   // yazılar ortadan hizalı
 			const float En = Kutu.GetSize().Y * C->GetComponentScale().Y;
-			const FVector P = Orta + On3 * En > 600.f ? En * 1.1f : FMath::Clamp(En * 3.f, 120.f, 900.f);   // yazı karenin ortasında, pozlamayı çevre belirler
+			const FVector P = Orta + On3 * (En > 600.f ? En * 1.1f : FMath::Clamp(En * 3.f, 120.f, 900.f));   // yazı karenin ortasında, pozlamayı çevre belirler
 			Kam->SetActorLocationAndRotation(P, (Orta - P).Rotation());
 		}
 
