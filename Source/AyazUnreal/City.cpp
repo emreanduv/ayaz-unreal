@@ -12,6 +12,34 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture.h"
+#include "Engine/Texture2D.h"
+#include "Engine/Font.h"
+#include "TabelaYazi.inl"
+
+void TabelaYazisi(UTextRenderComponent* Tx)
+{
+	static TWeakObjectPtr<UFont> Yt;
+	if (!Yt.IsValid())
+	{
+		UTexture2D* Doku = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Gen/T_Tabela.T_Tabela"));
+		if (!Doku) { UE_LOG(LogTemp, Error, TEXT("TABELA dokusu yok, motorun yazi tipi kullaniliyor")); return; }
+		UFont* F = NewObject<UFont>(GetTransientPackage(), TEXT("F_Tabela"));
+		F->AddToRoot();   // bölüm değişince de kalsın
+		F->FontCacheType = EFontCacheType::Offline;
+		F->Textures.Add(Doku);
+		F->ImportOptions.bUseDistanceFieldAlpha = true;
+		F->Characters.SetNum(GTabela[UE_ARRAY_COUNT(GTabela) - 1].Kod + 1);   // sıra = karakter kodu; çizelgede olmayan harf sıfır genişlikte
+		for (const FTabelaHarf& H : GTabela)
+		{
+			FFontCharacter& C = F->Characters[H.Kod];
+			C.StartU = H.X; C.StartV = H.Y; C.USize = H.En; C.VSize = H.Boy; C.VerticalOffset = H.Ust; C.TextureIndex = 0;
+		}
+		F->NumCharacters = F->Characters.Num();
+		F->MaxCharHeight = { GTabelaBoy };
+		Yt = F;
+	}
+	if (Tx) Tx->SetFont(Yt.Get());
+}
 
 // Galata Köprüsü (south: Eminönü) → Karaköy → sahil yolu → Kabataş. X = north, Y = east, metres.
 static const FVector GRoute[] = {
@@ -241,7 +269,7 @@ void ACity::Board(FVector BaseM, float Yaw, const FString& Text)
 		Shape(Cyl, BaseM + Rt * (s * 3.2f) + FVector(0, 0, 2.5f), FVector(0.25f, 0.25f, 5.f), FRotator::ZeroRotator, Pole, 0, 0.4f, 0.6f);
 	Box(BaseM + FVector(0, 0, 6.4f), FVector(0.3f, 9.f, 3.6f), Yaw, FLinearColor(0.95f, 0.9f, 0.78f), 1, 0.5f, 3.f);
 	Box(BaseM + FVector(0, 0, 8.3f), FVector(0.5f, 9.3f, 0.18f), Yaw, FLinearColor(0.8f, 0.82f, 0.86f), 0, 0.9f);
-	UTextRenderComponent* T = NewObject<UTextRenderComponent>(this);
+	UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); TabelaYazisi(T);
 	T->SetupAttachment(Root);
 	T->RegisterComponent();
 	T->SetWorldLocation((BaseM + FVector(0, 0, 6.4f) + F * 0.2f) * 100.f);

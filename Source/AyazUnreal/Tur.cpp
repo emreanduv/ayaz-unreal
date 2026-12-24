@@ -400,7 +400,7 @@ void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, i
 		G->Box(OnY + F3 * 0.8f + FVector(0, 0, 3.2f), FVector(1.6f, En * 0.82f, 0.08f), Yaw, Tente[Stil % 4], 0, 0.8f);
 		if (Rng.FRand() < 0.6f)
 		{
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G); TabelaYazisi(Tx);
 			Tx->SetupAttachment(G->Root);
 			Tx->RegisterComponent();
 			Tx->SetWorldLocation((OnY + F3 * 0.12f + FVector(0, 0, 3.75f)) * 100.f);
@@ -1450,7 +1450,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			for (int32 s = -1; s <= 1; s += 2) for (int32 k = 0; k < 8; ++k)
 				Par(Cube, FVector(-1.6f + k * 0.42f, s * 0.86f, 0.62f + (k % 2) * 0.1f), FVector(0.21f, 0.02f, 0.1f), FRotator::ZeroRotator, Dama);
 			Par(Cube, FVector(-0.2f, 0, 1.58f), FVector(0.32f, 0.75f, 0.2f), FRotator::ZeroRotator, G->Mat(FLinearColor(1.f, 0.85f, 0.3f), 1, 0.5f, 4.f));
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
 			Tx->SetupAttachment(Govde); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector(-4.f, 0, 158.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 			Tx->SetText(FText::FromString(TEXT("TAKSİ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
@@ -1551,7 +1551,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			Par(Cube, FVector(2.22f, s * 0.62f, 1.02f), FVector(0.06f, 0.36f, 0.17f), FRotator::ZeroRotator, Far);
 			Par(Cube, FVector(-2.2f, s * 0.84f, 1.15f), FVector(0.05f, 0.1f, 0.44f), FRotator::ZeroRotator, Stop);
 			Par(Cube, FVector(-0.7f, s * 0.55f, 1.98f), FVector(2.6f, 0.05f, 0.05f), FRotator::ZeroRotator, Krom);    // merdiven
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
 			Tx->SetupAttachment(Govde); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector(-75.f, s * 92.5f, 135.f)); Tx->SetRelativeRotation(FRotator(0, s > 0 ? 90.f : -90.f, 0));
 			Tx->SetText(FText::FromString(TEXT("SAHA SERVİS"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
@@ -1615,7 +1615,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			K(0.12f, 0.55f, 0.08f, s * 1.42f, 3.4f, -5.0f, Siyah);          // ayna
 			Par(Cyl, FVector(-(-2.0f) - 1.5f, s * 0.95f, 1.0f), FVector(0.62f, 0.62f, 1.3f), FRotator(90.f, 0, 0), Krom);   // yakıt deposu
 			K(0.04f, 0.5f, 0.42f, s * 1.05f, 0.75f, 2.1f, Siyah);           // çamurluk lastiği
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
 			Tx->SetupAttachment(Govde); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector((4.1f - 1.5f) * 100.f, s * 126.6f, 275.f)); Tx->SetRelativeRotation(FRotator(0, s > 0 ? 90.f : -90.f, 0));
 			Tx->SetText(FText::FromString(TEXT("KERVAN YOLU\nMr. Anduv! · 1923"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
@@ -1661,7 +1661,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		K(2.62f, 0.24f, 1.32f, 0, 6.45f, 0, Cerceve);
 		K(2.4f, 0.5f, 1.2f, 0, 1.85f, 0, G->Mat(FLinearColor(0.45f, 0.32f, 0.2f), 5, 0.8f));
 		{
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
 			Tx->SetupAttachment(Boji); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector(-205.f, 0, 215.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 			Tx->SetText(FText::FromString(TEXT("UZUN ARAÇ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
@@ -1741,7 +1741,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		}
 		for (int32 s = -1; s <= 1; s += 2) { K(0.36f, 0.16f, 0.06f, s * 0.95f, 0.95f, 1.95f, Stop); K(0.14f, 0.14f, 0.06f, s * 0.62f, 0.95f, 1.95f, Amber); }
 		{
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
 			Tx->SetupAttachment(Boji); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector(-205.f, 0, 215.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 			Tx->SetText(FText::FromString(TEXT("UZUN ARAÇ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
@@ -1791,7 +1791,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 				}
 				auto Yazi = [&](float Z, float Boyut, FColor Renk)
 				{
-					UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this);
+					UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
 					Tx->SetupAttachment(Govde); Tx->RegisterComponent();
 					Tx->SetRelativeLocation(FVector(-Zs * 100.f, (Yy + s * 0.012f) * 100.f, Z * 100.f));
 					Tx->SetRelativeRotation(FRotator(0, s * 90.f, 0));
@@ -1871,7 +1871,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		const float Xa = Boy * 0.5f + 0.02f;
 		Par(Cube, FVector(-Xa, 0, 0.62f), FVector(0.02f, 0.52f, 0.12f), FRotator::ZeroRotator, PlM);
 		Par(Cube, FVector(-Xa - 0.005f, -0.22f, 0.62f), FVector(0.02f, 0.05f, 0.1f), FRotator::ZeroRotator, G->Mat(FLinearColor(0.05f, 0.15f, 0.6f), 0, 0.5f, 0.f));
-		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this);
+		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
 		Tx->SetupAttachment(Govde); Tx->RegisterComponent();
 		Tx->SetRelativeLocation(FVector(-Xa * 100.f - 1.5f, 0, 62.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 		Tx->SetText(FText::FromString(Plaka)); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
@@ -3792,7 +3792,7 @@ void ATurOyun::Tick(float Dt)
 		auto FotoSonra = [this](TFunction<void()> Is) { FotoSonraIs = MoveTemp(Is); FotoSonraKare = GFrameCounter; };
 		auto FotoSonraKamera = [this, FotoSonra](int32 K) { FotoSonra([this, K]() { KameraK = K; }); };
 		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 67.f, 68.f, 69.f, 76.f, 90.f, 104.f, 106.f, 107.f, 110.f, 111.f, 114.f };
-		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f };
+		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f, 136.f, 140.f, 141.f };
 		auto Git = [this](int32 k)
 		{
 			k = FMath::Clamp(k, 0, H->Dug.Num() - 2);
@@ -3923,7 +3923,20 @@ void ATurOyun::Tick(float Dt)
 			}
 			case 54: Foto(TEXT("k27_sefer1_teslim")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 teslim: uzaklik %.1f m, hiz %.2f m/s, dugme %d, gorev '%s'"), FVector2D::Distance(Ben.P, KvHedef), Ben.Hiz, KvTeslimDugme() ? 1 : 0, *KvGorev()); break;
 			case 55: Bas(101); Foto(TEXT("k28_sefer1_sonuc")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sonuc: faz %d (3 olmali), sonuc %d, teslim suresi %.1f sn"), (int32)Faz, Sonuc, KvTeslimSure); break;
-			case 56: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
+			// Türkçe harf sınaması (Issue #10): boş yolda, aracın 9 m önünde bütün Türkçe harfler
+			case 56: Menuye(); Mod = 0; AracDegis(0); Basla(); Git(1); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
+			case 57:
+			{
+				const FVector2D D(FMath::Cos(FMath::DegreesToRadians(Ben.Yaw)), FMath::Sin(FMath::DegreesToRadians(Ben.Yaw)));
+				// oyun kipi nesnesi gizlidir, ona bağlanan yazı çizilmez: sahneye bağlanır
+				UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G); TabelaYazisi(Tx);
+				Tx->SetupAttachment(G->Root); Tx->RegisterComponent();
+				Tx->SetWorldLocationAndRotation(FVector((Ben.P + D * 9.f) * 100.f, (Ben.A ? Ben.A->GetActorLocation().Z : 0.f) + 330.f), FRotator(0, Ben.Yaw + 180.f, 0));
+				Tx->SetText(FText::FromString(TEXT("ÇĞİÖŞÜ çğıöşü\nRÜZGÂR SAHASI · 1923"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
+				Tx->SetWorldSize(70.f); Tx->SetTextRenderColor(FColor(20, 20, 20)); break;
+			}
+			case 58: Foto(TEXT("k29_turkce_harfler")); break;
+			case 59: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
 		}
@@ -4418,8 +4431,8 @@ void ATurHUD::YardimPaneli(ATurOyun* O, float W, float Hh)
 		Kart(O->T(TEXT("Lisanslar ve kaynaklar"), TEXT("Licences and sources")), [&]()
 		{
 			Metin(O->T(
-				TEXT("Harita ve yol verisi: © OpenStreetMap katkıcıları (ODbL), rotalar OSRM ile. Yükseklik: SRTM 1\" (NASA/USGS, kamu malı). 3B motor: Unreal Engine (Epic Games); gökyüzü ve bulutlar motorun kendi gök sistemi. Yazı tipi: Roboto (Apache 2.0). Asfalt, zemin, beton ve sıva dokuları; ağaç, çalı ve ot modelleri, yük kasaları (wooden_crate_01): Poly Haven (CC0). Trafikteki otomobiller: comrade1280'in \"Generic passenger car pack\" modeli, Sketchfab (CC BY 4.0). Karşıdan gelen aracın kornası: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). EDS kamerasının bip sesi ve spanzet cırcırı: ElevenLabs ses efekti. Telsiz anonsları: yapımcının kendi sesi (ElevenLabs ses klonu). Müzik: Mr. Anduv! FM, yapımcının kendi şarkıları. Tır, dorse, kanat, eskort aracı ve diğer çizim ve modeller bizim."),
-				TEXT("Map and road data: © OpenStreetMap contributors (ODbL), routes via OSRM. Elevation: SRTM 1\" (NASA/USGS, public domain). 3D engine: Unreal Engine (Epic Games); sky and clouds from the engine's own sky system. Font: Roboto (Apache 2.0). Asphalt, ground, concrete and plaster textures; tree, shrub and grass models, cargo crates (wooden_crate_01): Poly Haven (CC0). Traffic cars: \"Generic passenger car pack\" by comrade1280, Sketchfab (CC BY 4.0). Oncoming car horn: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). Speed camera beep and strap ratchet: ElevenLabs sound effects. Radio calls: the developer's own voice (ElevenLabs voice clone). Music: Mr. Anduv! FM, the developer's own songs. The truck, trailer, blade, escort car and other drawings and models are our own.")));
+				TEXT("Harita ve yol verisi: © OpenStreetMap katkıcıları (ODbL), rotalar OSRM ile. Yükseklik: SRTM 1\" (NASA/USGS, kamu malı). 3B motor: Unreal Engine (Epic Games); gökyüzü ve bulutlar motorun kendi gök sistemi. Yazı tipleri: Roboto (Apache 2.0); tabelalarda Inter (© The Inter Project Authors, SIL OFL 1.1). Asfalt, zemin, beton ve sıva dokuları; ağaç, çalı ve ot modelleri, yük kasaları (wooden_crate_01): Poly Haven (CC0). Trafikteki otomobiller: comrade1280'in \"Generic passenger car pack\" modeli, Sketchfab (CC BY 4.0). Karşıdan gelen aracın kornası: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). EDS kamerasının bip sesi ve spanzet cırcırı: ElevenLabs ses efekti. Telsiz anonsları: yapımcının kendi sesi (ElevenLabs ses klonu). Müzik: Mr. Anduv! FM, yapımcının kendi şarkıları. Tır, dorse, kanat, eskort aracı ve diğer çizim ve modeller bizim."),
+				TEXT("Map and road data: © OpenStreetMap contributors (ODbL), routes via OSRM. Elevation: SRTM 1\" (NASA/USGS, public domain). 3D engine: Unreal Engine (Epic Games); sky and clouds from the engine's own sky system. Fonts: Roboto (Apache 2.0); Inter on signs (© The Inter Project Authors, SIL OFL 1.1). Asphalt, ground, concrete and plaster textures; tree, shrub and grass models, cargo crates (wooden_crate_01): Poly Haven (CC0). Traffic cars: \"Generic passenger car pack\" by comrade1280, Sketchfab (CC BY 4.0). Oncoming car horn: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). Speed camera beep and strap ratchet: ElevenLabs sound effects. Radio calls: the developer's own voice (ElevenLabs voice clone). Music: Mr. Anduv! FM, the developer's own songs. The truck, trailer, blade, escort car and other drawings and models are our own.")));
 		});
 		YrSatir.Add({ TEXT("Bir Mr. Anduv! yapımıdır."), FString(), Yk + 6.f * S, 3 }); Yk += Lt + 18.f * S;
 		YrBoy = Yk;

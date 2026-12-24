@@ -228,7 +228,7 @@ void ACarBody::Build(ACity* City, int32 InKind, FLinearColor Paint, const FStrin
 	Part(Cube, FVector(-2.31f, 0, 0.6f), FVector(0.02f, 0.52f, 0.12f), FRotator::ZeroRotator, PlateM);
 	if (!Plate.IsEmpty())
 	{
-		UTextRenderComponent* T = NewObject<UTextRenderComponent>(this);
+		UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); TabelaYazisi(T);
 		T->SetupAttachment(Body);
 		T->RegisterComponent();
 		T->SetRelativeLocation(FVector(-232.5f, 0, 60.f));

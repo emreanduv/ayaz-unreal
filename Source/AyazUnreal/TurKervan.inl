@@ -421,7 +421,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		};
 		auto Yazi = [&](const FVector& Pm, float YawD, const FString& Str, float Boy, FColor Renk) -> UTextRenderComponent*
 		{
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G); TabelaYazisi(Tx);
 			Tx->SetupAttachment(G->Root); Tx->RegisterComponent();
 			Tx->SetWorldLocation(Pm * 100.f); Tx->SetWorldRotation(FRotator(0, YawD, 0));
 			Tx->SetText(FText::FromString(Str)); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
@@ -640,7 +640,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		const FVector2D Tb = P - D * 12.f + Rt * (HW + 3.f);
 		G->Box(FVector(Tb.X, Tb.Y, 1.f), FVector(0.12f, 0.12f, 2.f), Yaw, FLinearColor(0.5f, 0.5f, 0.52f), 0, 0.4f);
 		G->Box(FVector(Tb.X, Tb.Y, 2.6f), FVector(0.1f, 3.2f, 1.4f), Yaw, FLinearColor(0.1f, 0.35f, 0.22f), 0, 0.5f);
-		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this);
+		UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
 		Tx->SetupAttachment(RootComponent); Tx->RegisterComponent();
 		Tx->SetWorldLocationAndRotation(FVector(Tb.X - D.X * 0.07f, Tb.Y - D.Y * 0.07f, G->ZOfs + 2.6f) * 100.f, FRotator(0, Yaw + 180.f, 0));
 		Tx->SetText(FText::FromString(TEXT("RÜZGÂR SAHASI\nŞANTİYE GİRİŞİ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);

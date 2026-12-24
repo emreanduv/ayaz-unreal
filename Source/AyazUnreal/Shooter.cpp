@@ -165,7 +165,7 @@ void ACity::BuildArena()
 		Box(P(Rng.FRandRange(3.f, 53.f), Rng.FRandRange(-19.f, 19.f), 0.005f), FVector(Rng.FRandRange(0.8f, 2.4f), Rng.FRandRange(0.6f, 1.8f), 0.01f), Rng.FRandRange(0.f, 180.f), FLinearColor(0.01f, 0.01f, 0.012f), 0, 0.05f, 0.f);
 	// sign on the north wall: ANTREPO 1923
 	{
-		UTextRenderComponent* T = NewObject<UTextRenderComponent>(this);
+		UTextRenderComponent* T = NewObject<UTextRenderComponent>(this); TabelaYazisi(T);
 		T->SetupAttachment(Root);
 		T->RegisterComponent();
 		T->SetWorldLocation(P(59.9f, 0.f, 6.2f) * 100.f);
