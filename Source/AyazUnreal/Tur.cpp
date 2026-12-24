@@ -748,6 +748,8 @@ void ATurHarita::SaatAyarla(int32 Saat)
 		S.WhiteTemp = 6000.f; S.AutoExposureBias = bMob ? 0.3f : 0.6f;
 	}
 	if (LambaMat) LambaMat->SetScalarParameterValue(TEXT("Power"), Lamba);
+	// levha zemini her saatte aynı parlaklıkta görünür, yazı siyah kalır (Issue #14)
+	for (UMaterialInstanceDynamic* M : TabelaMat) if (M) M->SetScalarParameterValue(TEXT("Power"), Saat == 2 ? 0.5f : (Saat == 1 ? 1.2f : 1.3f));
 	// pencereler: gün batımında yer yer, gece çoğu yanar (cephe ve ofis dokularının alfa kanalı)
 	const float Pencere = Saat == 2 ? 0.7f : (Saat == 1 ? 0.25f : 0.f);
 	for (TPair<FString, UMaterialInstanceDynamic*>& KV : G->Mids)
@@ -1661,11 +1663,11 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		K(2.62f, 0.24f, 1.32f, 0, 6.45f, 0, Cerceve);
 		K(2.4f, 0.5f, 1.2f, 0, 1.85f, 0, G->Mat(FLinearColor(0.45f, 0.32f, 0.2f), 5, 0.8f));
 		{
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); LevhaYazisi(Tx);
 			Tx->SetupAttachment(Boji); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector(-205.f, 0, 215.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 			Tx->SetText(FText::FromString(TEXT("UZUN ARAÇ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
-			Tx->SetWorldSize(40.f); Tx->SetTextRenderColor(FColor(20, 20, 20));
+			Tx->SetWorldSize(40.f); Tx->SetTextRenderColor(FColor::Black);
 			K(2.2f, 0.55f, 0.04f, 0, 2.15f, 2.0f, G->Mat(FLinearColor(1.f, 0.82f, 0.12f), 0, 0.5f));
 		}
 		for (float Zt : { -1.3f, 0.f, 1.3f }) for (int32 s = -1; s <= 1; s += 2) Teker(-Zt, s * 1.0f, 1.0f, 0.6f, false);   // bojiye göre
@@ -1741,11 +1743,11 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		}
 		for (int32 s = -1; s <= 1; s += 2) { K(0.36f, 0.16f, 0.06f, s * 0.95f, 0.95f, 1.95f, Stop); K(0.14f, 0.14f, 0.06f, s * 0.62f, 0.95f, 1.95f, Amber); }
 		{
-			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); TabelaYazisi(Tx);
+			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(this); LevhaYazisi(Tx);
 			Tx->SetupAttachment(Boji); Tx->RegisterComponent();
 			Tx->SetRelativeLocation(FVector(-205.f, 0, 215.f)); Tx->SetRelativeRotation(FRotator(0, 180.f, 0));
 			Tx->SetText(FText::FromString(TEXT("UZUN ARAÇ"))); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
-			Tx->SetWorldSize(40.f); Tx->SetTextRenderColor(FColor(20, 20, 20));
+			Tx->SetWorldSize(40.f); Tx->SetTextRenderColor(FColor::Black);
 			K(2.2f, 0.55f, 0.04f, 0, 2.15f, 2.0f, G->Mat(FLinearColor(1.f, 0.82f, 0.12f), 0, 0.5f));
 		}
 		for (float Zt : { -1.3f, 0.f, 1.3f }) for (int32 s = -1; s <= 1; s += 2)
@@ -1850,21 +1852,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		}
 		if (Model != 3 && Model != 10) Par(Cyl, FVector(-Boy * 0.5f + 0.05f, 0.48f, 0.32f), FVector(0.07f, 0.07f, 0.3f), FRotator(90.f, 0, 0), Krom);   // egzoz
 	}
-	if (bDetay)
-	{
-		FarL = NewObject<USpotLightComponent>(this);
-		FarL->SetMobility(EComponentMobility::Movable);
-		FarL->SetupAttachment(Govde);
-		FarL->SetIntensityUnits(ELightUnits::Lumens);
-		FarL->SetIntensity(45000.f);   // gece; gün batımı değeri FarAyar'da
-		FarL->SetAttenuationRadius(6500.f);
-		FarL->SetInnerConeAngle(14.f); FarL->SetOuterConeAngle(32.f);
-		FarL->SetLightColor(FLinearColor(1.f, 0.94f, 0.82f));
-		FarL->SetCastShadows(false);
-		FarL->SetRelativeLocationAndRotation(FVector(Boy * 50.f + 10.f, 0.f, 70.f), FRotator(-6.f, 0.f, 0.f));
-		FarL->SetVisibility(false);
-		FarL->RegisterComponent();
-	}
+	if (bDetay) FarKur();
 	if (!Plaka.IsEmpty() && (Model <= 5 || Model == 9 || Model == 10))
 	{
 		UMaterialInterface* PlM = G->Mat(FLinearColor(0.9f, 0.9f, 0.88f), 0, 0.5f, 0.f);
@@ -1877,6 +1865,23 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		Tx->SetText(FText::FromString(Plaka)); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
 		Tx->SetWorldSize(8.f); Tx->SetTextRenderColor(FColor(10, 10, 12));
 	}
+}
+
+void ATurArac::FarKur()
+{
+	if (FarL) return;
+	FarL = NewObject<USpotLightComponent>(this);
+	FarL->SetMobility(EComponentMobility::Movable);
+	FarL->SetupAttachment(Govde);
+	FarL->SetIntensityUnits(ELightUnits::Lumens);
+	FarL->SetIntensity(45000.f);   // gece; gün batımı değeri FarAyar'da
+	FarL->SetAttenuationRadius(6500.f);
+	FarL->SetInnerConeAngle(14.f); FarL->SetOuterConeAngle(32.f);
+	FarL->SetLightColor(FLinearColor(1.f, 0.94f, 0.82f));
+	FarL->SetCastShadows(false);
+	FarL->SetRelativeLocationAndRotation(FVector(Boy * 50.f + 10.f, 0.f, 70.f), FRotator(-6.f, 0.f, 0.f));
+	FarL->SetVisibility(false);
+	FarL->RegisterComponent();
 }
 
 // Far yalnız gün batımında ve gecede yanar. Gün batımında 45.000 lümen yolu bembeyaz yapıyordu (Issue #11): güneş alçakta da olsa zemin aydınlık.
@@ -1998,6 +2003,7 @@ void ATurOyun::BeginPlay()
 		{
 			ATurArac* A = Gercek(9 + i, i ? 5 : 4);
 			if (!A) A = Yap(9 + i, i ? FLinearColor(0.86f, 0.86f, 0.84f) : FLinearColor(0.8f, 0.81f, 0.8f), TEXT("10 MA 1923"));
+			A->FarKur();   // hazır modelle kurulan araçta (KurGercek) far yoktu, gece yol karanlıktı
 			KameraTak(A); Garaj.Add(A);
 		}
 		// Kervan Yolu'nun kırmızı kanat tırı, 70 m kanatlı uzayan dorse ve önde giden eskort aracı (sarı tepe lambalı)
@@ -3792,12 +3798,20 @@ void ATurOyun::Tick(float Dt)
 		auto FotoSonra = [this](TFunction<void()> Is) { FotoSonraIs = MoveTemp(Is); FotoSonraKare = GFrameCounter; };
 		auto FotoSonraKamera = [this, FotoSonra](int32 K) { FotoSonra([this, K]() { KameraK = K; }); };
 		static const float Iz[] = { 1.5f, 2.0f, 3.5f, 4.5f, 5.f, 12.f, 20.f, 28.f, 36.f, 38.f, 39.f, 46.f, 56.f, 66.f, 67.f, 68.f, 69.f, 76.f, 90.f, 104.f, 106.f, 107.f, 110.f, 111.f, 114.f };
-		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f, 136.f, 140.f, 141.f };
+		static const float Kz[] = { 2.5f, 3.5f, 8.f, 9.f, 14.f, 15.f, 20.f, 21.f, 26.f, 27.f, 32.f, 33.f, 34.f, 38.f, 39.f, 41.f, 42.f, 48.f, 50.f, 51.f, 53.f, 54.f, 62.f, 63.f, 69.f, 70.f, 71.f, 76.f, 78.f, 80.f, 81.f, 84.f, 85.f, 86.f, 87.f, 88.f, 89.f, 90.f, 92.f, 94.f, 96.f, 98.f, 99.f, 101.f, 103.f, 106.f, 110.f, 111.f, 113.f, 122.f, 124.f, 125.f, 127.f, 129.f, 131.f, 133.f, 135.f, 136.f, 140.f, 141.f, 144.f, 147.f, 150.f, 153.f, 154.f, 160.f, 161.f };
 		auto Git = [this](int32 k)
 		{
 			k = FMath::Clamp(k, 0, H->Dug.Num() - 2);
 			const FVector2D D = (H->Dug[k + 1].P - H->Dug[k].P).GetSafeNormal();
 			Ben.P = H->Dug[k].P + Sag(D) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); Ben.V = D * 16.f; Ben.Ri = k + 1; DorseTh = FMath::Atan2(D.Y, D.X); EskortS = -1.f; KameraOtur();
+		};
+		// aracı rotanın Sm metresinde durdurur (düğümler seyrek olduğu için araları doldurulur)
+		auto Dur = [this](float Sm)
+		{
+			int32 k = 0; while (k + 2 < H->Dug.Num() && H->DugS[k + 1] < Sm) ++k;
+			const FVector2D D = (H->Dug[k + 1].P - H->Dug[k].P).GetSafeNormal();
+			Ben.P = H->Dug[k].P + D * FMath::Max(0.f, Sm - H->DugS[k]) + Sag(D) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+			Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); Ben.Ri = 0; KameraOtur();
 		};
 		const int32 Nd = H->Dug.Num();
 		static const float KzOn[] = { 0.8f, 1.2f, 1.7f, 2.1f };
@@ -3936,7 +3950,16 @@ void ATurOyun::Tick(float Dt)
 				Tx->SetWorldSize(70.f); Tx->SetTextRenderColor(FColor(20, 20, 20)); break;
 			}
 			case 58: Foto(TEXT("k29_turkce_harfler")); break;
-			case 59: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
+			// tabela kontrastı (Issue #14): EDS levhası üç ışıkta, saha tabelası gecede (öğlesi k09, gün batımı k27)
+			case 59: Dur(H->KvEdsS.Num() ? H->KvEdsS[0] - 88.f - 12.f : 100.f); break;
+			case 60: Foto(TEXT("k30_eds_ogle")); FotoSonra([this]() { Saat = 1; H->SaatAyarla(1); if (Ben.A) Ben.A->FarAyar(1); }); break;
+			case 61: Foto(TEXT("k31_eds_gunbatimi")); FotoSonra([this]() { Saat = 2; H->SaatAyarla(2); if (Ben.A) Ben.A->FarAyar(2); }); break;
+			case 62: Foto(TEXT("k32_eds_gece")); FotoSonra([Dur, this]() { Dur(H->DugS.Last() - 30.f); }); break;
+			case 63: Foto(TEXT("k33_saha_gece")); break;
+			// tır gecede: far gücü (45.000 lümen; 15.000 ve 5.000 denendi, yol karanlık kaldı)
+			case 64: Menuye(); AracDegis(2); Basla(); Git(Nd / 2); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); Saat = 2; H->SaatAyarla(2); Ben.A->FarAyar(2); break;
+			case 65: Foto(TEXT("k34_tir_gece")); break;
+			case 66: Menuye(); FPlatformMisc::RequestExit(false, TEXT("autoshot")); break;
 			}
 			++OtoAdim;
 		}

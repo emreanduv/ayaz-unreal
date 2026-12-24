@@ -28,6 +28,7 @@ class AAyazGameMode;
 
 // Dünyadaki 3B yazılara Türkçe harfli yazı tipini verir (City.cpp). Motorun varsayılanında Ş ve İ yok; her yeni UTextRenderComponent bundan geçer.
 void TabelaYazisi(UTextRenderComponent* Tx);
+void LevhaYazisi(class UTextRenderComponent* Tx);   // TabelaYazisi + ışık almayan malzeme: koyu yazılı levhalar
 
 // ---------------------------------------------------------------- sound
 UCLASS()

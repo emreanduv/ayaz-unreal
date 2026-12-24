@@ -107,6 +107,7 @@ public:
 	UPROPERTY() class UExponentialHeightFogComponent* SisI;
 	UPROPERTY() class UPostProcessComponent* PPI;
 	UPROPERTY() class UMaterialInstanceDynamic* LambaMat;
+	UPROPERTY() TArray<class UMaterialInstanceDynamic*> TabelaMat;   // yazılı levha zeminleri: kendi ışığı saate göre
 	UPROPERTY() class UMaterialInstanceDynamic* GokTavanM = nullptr;   // telefonda gök örtüsü (Kervan)
 	void GokTavanRenk(int32 Saat);
 private:
@@ -129,6 +130,7 @@ public:
 	void KurGercek(int32 InModel, UStaticMesh* M);
 	static constexpr float GercekYaw = 90.f;   // glTF: ön −Y → UE +X
 	void Isik(float T);
+	void FarKur();              // oyuncu aracına far takar (boy kurulduktan sonra)
 	void FarAyar(int32 Saat);   // 0 öğle: kapalı, 1 gün batımı: kısık, 2 gece: tam güç
 	UStaticMeshComponent* Par(UStaticMesh* M, FVector LocM, FVector SizeM, FRotator R, UMaterialInterface* Mt);
 	UPROPERTY() USceneComponent* Kok;
