@@ -129,6 +129,7 @@ public:
 	void KurGercek(int32 InModel, UStaticMesh* M);
 	static constexpr float GercekYaw = 90.f;   // glTF: ön −Y → UE +X
 	void Isik(float T);
+	void FarAyar(int32 Saat);   // 0 öğle: kapalı, 1 gün batımı: kısık, 2 gece: tam güç
 	UStaticMeshComponent* Par(UStaticMesh* M, FVector LocM, FVector SizeM, FRotator R, UMaterialInterface* Mt);
 	UPROPERTY() USceneComponent* Kok;
 	UPROPERTY() USceneComponent* Govde;

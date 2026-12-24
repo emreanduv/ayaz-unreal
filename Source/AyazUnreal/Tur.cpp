@@ -1855,7 +1855,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		FarL->SetMobility(EComponentMobility::Movable);
 		FarL->SetupAttachment(Govde);
 		FarL->SetIntensityUnits(ELightUnits::Lumens);
-		FarL->SetIntensity(45000.f);
+		FarL->SetIntensity(45000.f);   // gece; gün batımı değeri FarAyar'da
 		FarL->SetAttenuationRadius(6500.f);
 		FarL->SetInnerConeAngle(14.f); FarL->SetOuterConeAngle(32.f);
 		FarL->SetLightColor(FLinearColor(1.f, 0.94f, 0.82f));
@@ -1876,6 +1876,14 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		Tx->SetText(FText::FromString(Plaka)); Tx->SetHorizontalAlignment(EHTA_Center); Tx->SetVerticalAlignment(EVRTA_TextCenter);
 		Tx->SetWorldSize(8.f); Tx->SetTextRenderColor(FColor(10, 10, 12));
 	}
+}
+
+// Far yalnız gün batımında ve gecede yanar. Gün batımında 45.000 lümen yolu bembeyaz yapıyordu (Issue #11): güneş alçakta da olsa zemin aydınlık.
+void ATurArac::FarAyar(int32 Saat)
+{
+	if (!FarL) return;
+	FarL->SetIntensity(Saat == 1 ? 1500.f : 45000.f);
+	FarL->SetVisibility(Saat != 0);
 }
 
 void ATurArac::Isik(float T)
@@ -2150,7 +2158,7 @@ void ATurOyun::KvSeferBaslat(int32 N)
 	static const int32 SaatEs[4] = { 0, 0, 1, 2 };
 	if (KvSerbestSaat < 0) KvSerbestSaat = Saat;
 	Saat = SaatEs[FMath::Clamp((int32)Sf.Saat, 0, 3)]; H->SaatAyarla(Saat);
-	for (ATurArac* A : Garaj) if (A && A->FarL) A->FarL->SetVisibility(Saat != 0);
+	for (ATurArac* A : Garaj) if (A) A->FarAyar(Saat);
 	if (Arac != 2) AracDegis(2);   // dorseli tır
 	if (DorseKasa) DorseKasa->KasaEtiket(G, KvOem, bTr);
 	Mod = 0;
@@ -2315,7 +2323,7 @@ void ATurOyun::Menuye()
 		KvSeferN = 0; KvIs = TEXT("kanat"); bKvBagli = true;
 		if (DorseKasa) { DorseKasa->SetActorHiddenInGame(true); DorseKasa->SetActorLocation(FVector(0, 0, -5000.f)); }
 		if (DorseKanat) Dorse = DorseKanat;
-		if (KvSerbestSaat >= 0) { Saat = KvSerbestSaat; KvSerbestSaat = -1; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A && A->FarL) A->FarL->SetVisibility(Saat != 0); }
+		if (KvSerbestSaat >= 0) { Saat = KvSerbestSaat; KvSerbestSaat = -1; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A) A->FarAyar(Saat); }
 	}
 	// vitrin: Galata Köprüsü'nün Eminönü ucu, Yeni Cami arkada
 	if (bKervan)
@@ -2349,7 +2357,7 @@ void ATurOyun::KameraOtur()
 void ATurOyun::Basla()
 {
 	// gün batımı ve gecede oyuncunun farları yolu aydınlatır
-	if (Ben.A && Ben.A->FarL) Ben.A->FarL->SetVisibility(Saat != 0);
+	if (Ben.A) Ben.A->FarAyar(Saat);
 	Mola = 0; MolaMenuT = -1.0;
 	Sonuc = 0; Sure = 0.f; Kn = 1; Aranma = 0.f; KacisT = 0.f; YakalanmaT = 0.f; Kazalar = 0; GeriSay = Mod >= 1 ? 3.f : 0.f; Limit = 0.f; SonSimge = -1;
 	for (FTurSurucu& P : Polis) { P.Durum = 0; P.Sersem = 0.f; }
@@ -2432,7 +2440,7 @@ void ATurOyun::Bas(int32 Id)
 	case 60: BolumAc(true); break;
 	case 61: BolumAc(false); break;
 	case 62: Kaydet(); UGameplayStatics::OpenLevel(this, FName(TEXT("/Engine/Maps/Entry")), true, TEXT("game=/Script/AyazUnreal.AyazGameMode")); return;
-	case 21: Saat = (Saat + 1) % 3; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A && A->FarL) A->FarL->SetVisibility(Saat != 0); break;
+	case 21: Saat = (Saat + 1) % 3; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A) A->FarAyar(Saat); break;
 	case 31: Menuye(); break;
 	// mola (Klasik #pause): Devam · Yeniden Başla · Aracı yola çıkar · Ayarlar · Ana Menü
 	case 85: MolaAc(); break;
@@ -3643,7 +3651,7 @@ void ATurOyun::TanTick(float Dt)
 		Menuye();
 		if (K.Yuk == 1) { KvSeferBaslat(1); KvSpanzet(); }
 		else { Mod = 0; AracDegis(2); Basla(); }
-		Saat = K.Saat; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A && A->FarL) A->FarL->SetVisibility(Saat != 0);
+		Saat = K.Saat; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A) A->FarAyar(Saat);
 		TanGit(FMath::RoundToInt(K.Konum * (H->Dug.Num() - 1)));
 		TanYaw = K.Yaw; TanYawHiz = K.YawHiz; TanPitch = K.Pitch; TanArm = K.Arm; TanZ = K.Z; TanFov = K.Fov;
 		TanAd = K.Ad; TanKare = 0; bTanKayit = false;
@@ -3927,9 +3935,9 @@ void ATurOyun::Tick(float Dt)
 			case 17: Foto(TEXT("13_sureli_sisane")); break;
 			case 18: Foto(TEXT("14_sureli_taksim")); break;
 			case 19: Foto(TEXT("15_sureli_macka")); break;
-			case 20: UE_LOG(LogTemp, Warning, TEXT("TUR performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); Saat = 1; H->SaatAyarla(1); if (Ben.A && Ben.A->FarL) Ben.A->FarL->SetVisibility(true); break;
+			case 20: UE_LOG(LogTemp, Warning, TEXT("TUR performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); Saat = 1; H->SaatAyarla(1); if (Ben.A) Ben.A->FarAyar(1); break;
 			case 21: Foto(TEXT("16_gunbatimi")); break;
-			case 22: Saat = 2; H->SaatAyarla(2); break;
+			case 22: Saat = 2; H->SaatAyarla(2); if (Ben.A) Ben.A->FarAyar(2); break;
 			case 23: Foto(TEXT("17_gece")); break;
 			case 24: BolumAc(true); break;   // ardından Kervan Yolu bölümünün görüntüleri
 			}
