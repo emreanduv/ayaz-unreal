@@ -4,7 +4,7 @@ public class AyazUnreal : ModuleRules
 	public AyazUnreal(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "AudioExtensions", "AudioMixer", "AssetRegistry", "ProceduralMeshComponent" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "AudioExtensions", "AudioMixer", "AssetRegistry", "ProceduralMeshComponent", "RenderCore" });   // RenderCore: GWhiteTexture (HUD yarı saydam daire)
 		if (Target.Platform == UnrealTargetPlatform.IOS) PublicFrameworks.Add("UIKit");   // Titresim.cpp: UIImpactFeedbackGenerator
 	}
 }
