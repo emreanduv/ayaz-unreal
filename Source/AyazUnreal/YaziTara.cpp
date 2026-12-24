@@ -61,6 +61,7 @@ namespace
 				Yazilar.Add(A); if (B) Yazilar.Add(B);
 			}
 			UE_LOG(LogTemp, Warning, TEXT("YAZITARA %s: %d yazi, %d cesit"), *On, Yazilar.Num(), Kume.Num());
+			UE_LOG(LogTemp, Warning, TEXT("YAZITARA PLAN %s|%d"), *On, SaatN);   // yazi_kontrast.py beklenen saatleri buradan okur
 		}
 
 		void Bak(const UTextRenderComponent* C) const

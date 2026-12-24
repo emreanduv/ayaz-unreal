@@ -32,9 +32,15 @@ def olc(im):
     return max((oran(a, z), 'koyu'), (oran(b, z), 'açık'))
 
 
+plan_re = re.compile(r'YAZITARA PLAN ([\w.]+)\|(\d+)')
+plan = {}
 satir = re.compile(r'YAZITARA ([\w.]+\.png)\|(\d)\|(-?\d+),(-?\d+),(-?\d+),(-?\d+)\|(.*)')
 sonuc, kup = {}, []
 for ln in open(sys.argv[1], encoding='utf-8', errors='replace'):
+    p = plan_re.search(ln)
+    if p:
+        plan[p[1]] = int(p[2])
+        continue
     m = satir.search(ln)
     if not m:
         continue
@@ -46,12 +52,20 @@ for ln in open(sys.argv[1], encoding='utf-8', errors='replace'):
     sonuc.setdefault((kod, yazi), {})[saat] = (o, yon)
     mx, my = (k[2] - k[0]) // 3 + 20, (k[3] - k[1]) // 2 + 30
     kup.append((kod, saat, o, im.crop((k[0] - mx, k[1] - my, k[2] + mx, k[3] + my))))
-hata = 0
 if not sonuc:
-    print('HATA: günlükte YAZITARA satırı yok'); hata = 1
-saatler = {i for s in sonuc.values() for i in s}
+    print('HATA: günlükte YAZITARA satırı yok')
+    sys.exit(1)
+hata = 0
+gorulen = {}
 for (kod, yazi), s in sonuc.items():
-    if any(i not in s for i in saatler) or any(v[0] < 4.5 for v in s.values()):
+    gorulen.setdefault(kod.rsplit('_', 1)[0], set()).update(s)
+for on, sa in gorulen.items():
+    if on not in plan:
+        print(f'UYARI: {on} için PLAN satırı yok; beklenen saatler bilinmiyor, eksik saat sayıldı'); hata = 1
+for (kod, yazi), s in sonuc.items():
+    on = kod.rsplit('_', 1)[0]
+    beklenen = range(plan[on]) if on in plan else gorulen[on]
+    if any(i not in s for i in beklenen) or any(v[0] < 4.5 for v in s.values()):
         hata = 1
     print(f'{kod:14} {yazi[:34]:34}', *(f'{s[i][0]:5.1f}{" " if s[i][0] >= 4.5 else "!"}' if i in s else '    - ' for i in range(3)), s[min(s)][1])
 if len(sys.argv) > 3:
