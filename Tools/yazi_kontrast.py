@@ -46,7 +46,13 @@ for ln in open(sys.argv[1], encoding='utf-8', errors='replace'):
     sonuc.setdefault((kod, yazi), {})[saat] = (o, yon)
     mx, my = (k[2] - k[0]) // 3 + 20, (k[3] - k[1]) // 2 + 30
     kup.append((kod, saat, o, im.crop((k[0] - mx, k[1] - my, k[2] + mx, k[3] + my))))
+hata = 0
+if not sonuc:
+    print('HATA: günlükte YAZITARA satırı yok'); hata = 1
+saatler = {i for s in sonuc.values() for i in s}
 for (kod, yazi), s in sonuc.items():
+    if any(i not in s for i in saatler) or any(v[0] < 4.5 for v in s.values()):
+        hata = 1
     print(f'{kod:14} {yazi[:34]:34}', *(f'{s[i][0]:5.1f}{" " if s[i][0] >= 4.5 else "!"}' if i in s else '    - ' for i in range(3)), s[min(s)][1])
 if len(sys.argv) > 3:
     kodlar = list(dict.fromkeys(k[0] for k in kup))
@@ -59,3 +65,6 @@ if len(sys.argv) > 3:
         t.paste(im, (x, y + 16))
         c.text((x + 4, y + 2), f'{kod} s{saat} {o:.1f}', fill='white')
     t.save(sys.argv[3], quality=88)
+if hata:
+    print('SONUÇ: eksik ölçüm ya da 4,5:1 altında yazı var')
+sys.exit(hata)

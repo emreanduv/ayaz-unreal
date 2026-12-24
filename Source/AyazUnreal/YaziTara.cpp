@@ -99,6 +99,11 @@ namespace
 				if (T < 4.f) return true;   // sahne ve dokular otursun
 				Topla();
 				Kam = Wd->SpawnActor<ACameraActor>();
+				if (Yazilar.Num() == 0 || !Kam.Get())
+				{
+					UE_LOG(LogTemp, Error, TEXT("YAZITARA hata: %s"), Yazilar.Num() == 0 ? TEXT("yazi yok") : TEXT("kamera kurulamadi"));
+					FPlatformMisc::RequestExit(false, TEXT("yazitara")); return false;
+				}
 				Kam->GetCameraComponent()->SetFieldOfView(60.f); Kam->GetCameraComponent()->bConstrainAspectRatio = false;
 				if (SaatAyar) SaatAyar(0);
 				I = 0; T = -2.f;
@@ -108,7 +113,9 @@ namespace
 				if (++Saat >= SaatN) { UE_LOG(LogTemp, Warning, TEXT("YAZITARA bitti")); FPlatformMisc::RequestExit(false, TEXT("yazitara")); return false; }
 				if (SaatAyar) SaatAyar(Saat);
 				I = 0; T = -2.f;   // pozlama yeni saate alışsın
+				return true;
 			}
+			if (!Kam.Get()) { FPlatformMisc::RequestExit(false, TEXT("yazitara")); return false; }
 			UTextRenderComponent* C = Yazilar[I].Get();
 			if (!C) { ++I; T = 0.f; return true; }
 			Bak(C); PC->SetViewTarget(Kam.Get());
