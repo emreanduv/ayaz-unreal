@@ -4635,7 +4635,7 @@ void ATurHUD::DrawHUD()
 		if (!Gorev.IsEmpty() && O->Mola == 0)
 		{
 			const float Gw = FMath::Min(W * 0.62f, 900.f * S), Gx = (W - Gw) * 0.5f, Gy = 206.f * S;
-			DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.72f), Gx, Gy, Gw, 52.f * S);
+			DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.78f), Gx, Gy, Gw, 52.f * S);
 			DrawRect(FLinearColor::FromSRGBColor(FColor(242, 182, 50)), Gx, Gy, 6.f * S, 52.f * S);
 			Y(Gorev, W * 0.5f, Gy + 10.f * S, 0.55f, FLinearColor::White, true, false);
 		}
@@ -4665,7 +4665,7 @@ void ATurHUD::DrawHUD()
 			const float Ta = FMath::Clamp(O->KvToastT * 3.f, 0.f, 1.f);
 			const bool bAlt = O->AltyaziT > 0.f && !O->Altyazi.IsEmpty() && !Gorev.IsEmpty();   // altyazı görev çubuğunun altındaysa uyarı kartı bir sıra aşağı
 			const float Bw = FMath::Min(W * 0.62f, 900.f * S), Bx = (W - Bw) * 0.5f, By = (bAlt ? 346.f : 280.f) * S;
-			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.6f * Ta), Bx, By, Bw, 60.f * S);
+			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.78f * Ta), Bx, By, Bw, 60.f * S);
 			FLinearColor Tc = O->KvToastRenk; Tc.A = Ta;
 			Y(O->KvToast, W * 0.5f, By + 12.f * S, 0.62f, Tc, true, false);
 		}
@@ -4695,7 +4695,7 @@ void ATurHUD::DrawHUD()
 			// Kariyer'de görev çubuğu (206–258 px) açıksa altyazı onun altına iner, üst üste binmez
 			const bool bGorevVar = O->bKervan && O->Mola == 0 && !O->KvGorev().IsEmpty();
 			const float Bw = FMath::Min(W * 0.7f, 1100.f * S), Bx = (W - Bw) * 0.5f, By = (bGorevVar ? 266.f : 190.f) * S;
-			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), Bx, By, Bw, 70.f * S);
+			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.78f), Bx, By, Bw, 70.f * S);
 			DrawRect(FLinearColor(1.f, 0.7f, 0.1f), Bx, By, 6.f * S, 70.f * S);
 			Y(TEXT("TELSİZ · ") + O->Altyazi, Bx + 24.f * S, By + 18.f * S, 0.62f, Beyaz, false, false);
 		}
