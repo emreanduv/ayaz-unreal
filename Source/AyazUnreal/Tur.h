@@ -59,6 +59,7 @@ public:
 	TArray<uint8> PaftaAd; int32 PaftaNI = 0, PaftaNJ = 0;   // 1 km paftaların örgü adımı (1: 25 m, 4: 100 m)
 	float MkX0 = 0.f, MkY0 = 0.f, MkH = 10.f; int32 MkNI = 0, MkNJ = 0;   // kara maskesi ızgarası
 	FVector2D KvHedef = FVector2D::ZeroVector, KvTurbin = FVector2D::ZeroVector;
+	FVector2D VincP = FVector2D::ZeroVector; bool bVincVar = false;   // sahadaki paletli vinç
 	TArray<float> KvEdsS;                                   // EDS kameralarının rota üstündeki yeri (m)
 	TArray<FVector2D> KvLimS;                               // hız sınırı değişimleri (rota S m, km/sa); Klasik baseLimit + kent kesimi
 	UPROPERTY() TArray<class UTextRenderComponent*> KvEdsYazi;   // "EDS · Hız kontrolü" tabela yazıları (dil seçilince)
@@ -159,6 +160,7 @@ public:
 	UPROPERTY() TArray<UStaticMeshComponent*> KasaBant;         // etiketin üretici şeridi (Klasik OEM_COL)
 	UPROPERTY() TArray<class UTextRenderComponent*> KasaYazi;   // kasa başına 2 yan × (üretici, yük, KIRILACAK EŞYA)
 	void KasaEtiket(ACity* G, const FString& Oem, bool bTr);
+	UPROPERTY() USceneComponent* KasaKok = nullptr;             // üç kasa ve spanzetleri (vinç birlikte kaldırır)
 	void SpanzetGoster(bool bVar);
 };
 
@@ -371,6 +373,18 @@ public:
 	void KvDroneTara(int32 I);
 	bool KvDroneDokun(const FVector2D& Ekran);
 	void KvDroneBitir();
+	// Sahada vinçle indirme (Klasik santiye.js montajBasla ind = true, mtAdim): GAZ'a basılı tut, rüzgâr 12 m/s üstündeyse bırak
+	UPROPERTY() class AKvVinc* KvVinc = nullptr;
+	UPROPERTY() TArray<UStaticMeshComponent*> KvTakoz;
+	bool bKvIndir = false, bKvIndirOto = false, bKvIndirPrim = false, bKvIndirDur = false;
+	float KvIndirP = 0.f, KvIndirT = 0.f, KvIndirSonT = -1.f, KvRuz = 7.f, KvRuzT = 0.f, KvInYaw0 = 0.f, KvInYaw1 = 0.f, KvInH = 0.f;
+	FVector KvInA = FVector::ZeroVector, KvInB = FVector::ZeroVector;
+	int32 KvIndirDurN = 0; bool KvDeneOp = false; float KvDeneP = 0.f;   // CI
+	int32 KvTasiN = 0; float KvTasiOnEn = 1e9f;   // CI: taşınan aynı yönlü araç, tırın önünde en yakın taşıma
+	void KvIndirBasla();
+	void KvIndirTick(float Dt, bool bGaz);
+	void KvIndirSifirla();
+	void KvSonuc();
 	void KvDroneSifirla();
 	UPROPERTY() class UProceduralMeshComponent* KvHalka = nullptr;
 	UPROPERTY() class UProceduralMeshComponent* KvSutun = nullptr;

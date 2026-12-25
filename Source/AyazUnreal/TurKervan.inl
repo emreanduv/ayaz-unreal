@@ -628,6 +628,8 @@ void ATurHarita::KurKervan(ACity* InG)
 		// tesviye edilmiş şantiye sekisi: üstü düz, kenarları dolgu (araç üstünde yürür, içinden geçmez)
 		G->Box(FVector(P.X + D.X * 25.f, P.Y + D.Y * 25.f, -5.85f), FVector(60.f, 45.f, 12.f), Yaw, FLinearColor(0.7f, 0.66f, 0.6f), 9, 0.95f);
 		SekiC = P + D * 25.f; SekiF = D; SekiZ = G->ZOfs + 0.15f;
+		// paletli vincin yeri (Klasik SAHA_VINC): sekinin sol yanı; tır yolu ve istif yeri 36 m bomun erişiminde. Paletler katı.
+		VincP = P + D * 10.f - Rt * 14.5f; bVincVar = true; EngelDaire(VincP, 5.f);
 		for (int32 k = 0; k < 2; ++k)
 		{
 			const FVector2D C = P + D * (18.f + k * 7.f) + Rt * 17.f;
