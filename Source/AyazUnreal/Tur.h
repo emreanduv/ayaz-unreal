@@ -70,6 +70,7 @@ public:
 	UPROPERTY() TMap<FString, class UHierarchicalInstancedStaticMeshComponent*> DogaHavuz;
 	TMap<FString, bool> DogaYok;
 
+	FVector2D EgriNokta(int32 Yi, float T, FVector2D* OutDir = nullptr) const;   // Kervan: çizilen (yumuşatılmış) yol ekseni; T = yolun başından m
 	TArray<FTurDugum> Dug;
 	TArray<FTurYol> Yol;
 	TArray<TArray<int32>> Kom;                 // düğüm → yol indeksleri
@@ -417,6 +418,7 @@ public:
 	int32 KvIndirDurN = 0; bool KvDeneOp = false; float KvDeneP = 0.f;   // CI
 	float KvTrT = 3.f;   // Klasik G.trT: sıradaki trafik doğumuna kalan süre (sefer başında 3 sn)
 	int32 KvDoganN = 0, KvAktifEnCok = 0, KvAyniN = 0;   // CI: doğan araç, aynı anda en çok yoldaki, aynı yönde doğan (0 olmalı)
+	float KvTrDis[2] = { 0.f, 0.f }, KvTrDisS[2] = { 0.f, 0.f }, KvTrIc = 1e9f, KvTrIcS = 0.f; int32 KvTrOrn = 0, KvTrDisarda = 0, KvTrOrta = 0;   // otomatik sınama: karşı aracın yoldaki yeri
 	void KvTrafikAkis(float Dt);   // Klasik trafficStep doğum/silinme: en çok 4 (telefon) / 5 araç, yalnız karşıdan
 	void KvTrafikKapat(FTurSurucu& S);
 	int32 KvTasiN = 0; float KvTasiOnEn = 1e9f;   // CI: taşınan aynı yönlü araç, tırın önünde en yakın taşıma
