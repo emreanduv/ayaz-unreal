@@ -182,6 +182,7 @@ struct FTurSurucu
 	bool bYolVer = false; float YolVer = 0.f, YolVerV = 0.f;   // Kervan: dorseli tıra yol verme (sağa çekilme payı ve hızı)
 	bool bKaza = false; float KazaT = 0.f;
 	bool bFren = false, bKorna = false;   // Kervan: Klasik c.brake / c.honk (oyuncu karşı şeride taşınca araç durur, bir kez korna çalar)   // Kervan: Klasik c.hit / c.crashT (tıra ya da yüküne çarpan araç 3 sn durur, üstünde kırmızı "!")
+	bool bOn = true;  // Kervan: Klasik c.on (yolda mı; değilse gizli, sürülmez). Klasik trafficStep araçları 4–11 sn'de bir önde doğurur
 	int32 Vir = -1;   // Klasik c.vir: yol vermeye başlarken önündeki viraj (-1 bakılmadı, 0 yok, 1 ileride, 2 aracın dibinde)
 	// yarış/kovalama: rota
 	TArray<FVector2D> Rota; int32 Ri = 0; int32 Kn = 0; float Ilerleme = 0.f; bool bBitti = false; float Sure = 0.f;
@@ -393,6 +394,10 @@ public:
 	float KvIndirP = 0.f, KvIndirT = 0.f, KvIndirSonT = -1.f, KvRuz = 7.f, KvRuzT = 0.f, KvInYaw0 = 0.f, KvInYaw1 = 0.f, KvInH = 0.f;
 	FVector KvInA = FVector::ZeroVector, KvInB = FVector::ZeroVector;
 	int32 KvIndirDurN = 0; bool KvDeneOp = false; float KvDeneP = 0.f;   // CI
+	float KvTrT = 3.f;   // Klasik G.trT: sıradaki trafik doğumuna kalan süre (sefer başında 3 sn)
+	int32 KvDoganN = 0, KvAktifEnCok = 0, KvAyniN = 0;   // CI: doğan araç, aynı anda en çok yoldaki, aynı yönde doğan (0 olmalı)
+	void KvTrafikAkis(float Dt);   // Klasik trafficStep doğum/silinme: en çok 4 (telefon) / 5 araç, yalnız karşıdan
+	void KvTrafikKapat(FTurSurucu& S);
 	int32 KvTasiN = 0; float KvTasiOnEn = 1e9f;   // CI: taşınan aynı yönlü araç, tırın önünde en yakın taşıma
 	void KvIndirBasla();
 	void KvIndirTick(float Dt, bool bGaz);
@@ -415,6 +420,7 @@ public:
 	bool bArkaIstek = false;   // uygulama arka plana gitti (bildirim, arama, kilit ekranı): sonraki karede mola açılır
 	bool bSes = true, bTelsiz = true;   // Klasik SAVE.muted (tersi) ve SAVE.telsiz
 	int32 MolaN = 0;           // CI: açılan mola sayısı
+	int32 OtoMolaTr = 0;   // CI: mola denetiminde izlenen (yoldaki) trafik aracı
 	float OtoMola[3] = { 0.f, 0.f, 0.f };   // CI: molaya girerken süre ve trafik konumu
 	FDelegateHandle ArkaH[2];
 	void MolaAc();

@@ -2970,7 +2970,7 @@ void ATurOyun::Basla()
 			KvHedef = Arac == 1 ? H->KvTurbin : H->KvHedef;
 			KvSabit = 0.f; bKvSeritBekle = false; KvLimit = 30; KvMHizT = KvHizSn = KvMerkezBek = 0.f; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; KvYol = 0.f; KvLitre = 0.0; KvCarpBek = 0.f; KvYildiz = 0; KvRaporS.Reset();
 			KvSureSinir = H->DugS.Num() ? (float)KvRapor::SureSiniri(H->DugS.Last(), FTCHARToUTF8(*KvIs).Get()) : 0.f;   // Klasik G.deadline
-			 for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; } KvKornaN = 0; KvTitreN = 0; KvEdsN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
+			 for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; KvTrafikKapat(Tf); } KvTrT = 3.f; KvDoganN = KvAktifEnCok = KvAyniN = 0; /* Klasik resetGame: TRAF.forEach(c.on = false), G.trT = 3 */ KvKornaN = 0; KvTitreN = 0; KvEdsN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
 			for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
 			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = -1.f; bKvVardi = false; KvTeslimSure = -1.f; KvDroneSifirla();
 			// yük: Kariyer'de seferin yükü (KvSeferBaslat), Serbest'te tır kanat taşır; Kariyer'de yük spanzetle bağlanmadan yola çıkılmaz
@@ -4013,7 +4013,7 @@ bool ATurOyun::KvAyniYon(const FTurSurucu& S) const
 {
 	// Kariyer seferinde araç yükün gittiği yöne mi gidiyor? Klasik trafficStep: Marmara'nın iki yönlü yolunda trafik yalnız
 	// karşıdan gelir (c.dir = -sgn; aynı yön yalnız bölünmüş yolda, sol şeritte)
-	// Klasik'te Serbest'te de böyledir; Modern'de Serbest henüz iki yönlü: araç sayısı (10–16) Klasik'in en çok 4–5'ine inmeden açılırsa kanat sürekli değiyor
+	// Oyunda (Serbest ve Kariyer) araçlar KvTrafikAkis ile hep karşıdan doğar; bu yalnız menü ve sonuç ekranındaki taşımada kullanılır
 	if (!bKervan || KvSeferN <= 0 || H->DugS.Num() < 2) return false;
 	FVector2D D; RotaNokta(RotaS(H->Dug[H->Yol[S.Yol].A].P + H->Yol[S.Yol].Dir * S.T), &D);
 	return FVector2D::DotProduct(H->Yol[S.Yol].Dir * (float)S.Yon, D) > 0.f;
@@ -4047,8 +4047,74 @@ void ATurOyun::SonrakiYol(FTurSurucu& S)
 	S.Serit = NY.bTek ? FMath::Clamp(S.Serit, -NY.HW * 0.5f, NY.HW * 0.5f) : FMath::Clamp(FMath::Abs(S.Serit), NY.HW * 0.3f, NY.HW * 0.6f);
 }
 
+void ATurOyun::KvTrafikKapat(FTurSurucu& S)
+{
+	// Klasik c.on = false; c.g.visible = false: araç yoldan kalkar, sürülmez ve hiçbir denetime girmez (uzakta, hızsız)
+	S.bOn = false; S.Hiz = 0.f; S.V = FVector2D::ZeroVector; S.P = FVector2D(-1e6f, -1e6f);
+	S.bYolVer = false; S.YolVer = S.YolVerV = 0.f; S.Vir = -1; S.bFren = S.bKorna = false; S.Sersem = 0.f;
+	if (S.A) { S.A->DortluYak(false); S.A->SetActorHiddenInGame(true); S.A->SetActorLocation(FVector(0, 0, -5000.f)); }
+}
+
+void ATurOyun::KvTrafikAkis(float Dt)
+{
+	// Klasik trafficStep (doğum ve silinme), Serbest ve Kariyer'de aynı: aynı anda en çok 4 (telefon) / 5 araç; tır 2 m/s'den
+	// hızlıyken 4–11 sn'de bir, tırın gittiği yönde 130–219 rota adımı (2,2 m) önde, karşıdan gelen şeritte bir araç doğar
+	// (yol uçlarına 50 adımdan, başka araca 35 adımdan yakın değilse). Marmara'nın iki yönlü yolunda aynı yönde trafik yoktur
+	// (aynı yön Klasik'te yalnız bölünmüş yolda, RG().cift). Araç tırın 60 m gerisinde kalınca ya da yol ucuna 40 adım kalınca kalkar.
+	if (!bKervan || Faz != ETurFaz::Oyun || !Ben.A || H->DugS.Num() < 2 || H->Yol.Num() < 1) return;
+	constexpr float Ad = 2.2f;   // Klasik NS = uzunluk / 2,2 + 1
+	const float Len = H->DugS.Last();
+	FVector2D Dr; const float Sp = RotaS(Ben.P); RotaNokta(Sp, &Dr);
+	const float YR = FMath::DegreesToRadians(Ben.Yaw);
+	const FVector2D Ft(FMath::Cos(YR), FMath::Sin(YR));
+	const float Sgn = FVector2D::DotProduct(Dr, Ft) >= 0.f ? 1.f : -1.f;   // Klasik G.trSgn
+	auto AracS = [&](const FTurSurucu& S) { return H->DugS[H->Yol[S.Yol].A] + S.T; };
+	int32 Akt = 0;
+	for (FTurSurucu& S : Trafikler)
+	{
+		if (!S.bOn) continue;
+		const float Sx = AracS(S);
+		if (Sx < 40.f * Ad || Sx > Len - 40.f * Ad || (Sx - Sp) * Sgn < -60.f) { KvTrafikKapat(S); continue; }
+		++Akt;
+	}
+	const int32 Mx = (PLATFORM_IOS || PLATFORM_ANDROID) ? 4 : 5;   // Klasik MOBILE ? 4 : 5
+	KvTrT -= Dt;
+	if (KvTrT <= 0.f && FMath::Abs(Ben.Hiz) > 2.f)
+	{
+		KvTrT = 4.f + G->Rng.FRand() * 7.f;
+		if (Akt < Mx)
+		{
+			TArray<int32, TInlineAllocator<16>> Bos;
+			for (int32 k = 0; k < Trafikler.Num(); ++k) if (!Trafikler[k].bOn && Trafikler[k].A) Bos.Add(k);
+			const float S0 = Sp + Sgn * (130 + G->Rng.RandRange(0, 89)) * Ad;
+			bool bYer = Bos.Num() > 0 && S0 > 50.f * Ad && S0 < Len - 50.f * Ad;
+			for (const FTurSurucu& O : Trafikler) if (bYer && O.bOn && FMath::Abs(AracS(O) - S0) < 35.f * Ad) bYer = false;
+			if (bYer)
+			{
+				FTurSurucu& S = Trafikler[Bos[G->Rng.RandRange(0, Bos.Num() - 1)]];
+				const int32 Yi = FMath::Clamp((int32)Algo::UpperBound(H->DugS, S0) - 1, 0, H->Yol.Num() - 1);
+				const FTurYol& Y = H->Yol[Yi];
+				S.Yol = Yi; S.T = FMath::Clamp(S0 - H->DugS[Y.A], 0.5f, FMath::Max(0.5f, Y.Len - 0.5f));
+				S.Yon = Sgn > 0.f ? -1 : 1;   // Klasik c.dir = -sgn: karşıdan gelir
+				S.Serit = Y.HW * G->Rng.FRandRange(0.3f, 0.6f);
+				S.bOn = true; S.bKaza = false; S.KazaT = 0.f; S.bFren = S.bKorna = false; S.bYolVer = false; S.YolVer = S.YolVerV = 0.f; S.Vir = -1; S.Sersem = 0.f;
+				S.Hiz = S.Hedef;   // Klasik c.cur tanımsız: araç kendi hızıyla başlar
+				const FVector2D D = Y.Dir * (float)S.Yon;
+				S.P = H->Dug[Y.A].P + Y.Dir * S.T + Sag(D) * S.Serit; S.V = D * S.Hiz;
+				S.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
+				S.A->SetActorHiddenInGame(false);
+				S.A->SetActorLocationAndRotation(H->W(S.P), H->Duz(S.P, S.Yaw));
+				++KvDoganN; ++Akt;
+				if (FVector2D::DotProduct(D, Ft) > 0.f) ++KvAyniN;
+			}
+		}
+	}
+	KvAktifEnCok = FMath::Max(KvAktifEnCok, Akt);
+}
+
 void ATurOyun::Trafik(float Dt)
 {
+	KvTrafikAkis(Dt);
 	// trafiğin içinden geçmeyeceği gövdeler: oyuncunun aracı, kanat dorsesi (şahmerdandan arka bojiye ≈58 m, dorse açısıyla)
 	// ve eskort. Eskiden yalnız çekici bakılıyordu; dorse ve eskort trafiğe görünmüyordu (Emre 7 Ara: "arabalar içimizden geçiyor").
 	TArray<FKvEngel, TInlineAllocator<72>> Govdeler;
@@ -4114,6 +4180,7 @@ void ATurOyun::Trafik(float Dt)
 	};
 	for (FTurSurucu& S : Trafikler)
 	{
+		if (bKervan && !S.bOn) continue;   // Klasik c.on: yolda olmayan araç sürülmez
 		// Klasik trafficStep birebir: karşıdan gelen araç dorseli tırı 170 m'de görünce sağa çekilir (şerit + 1,9 m) ve yavaşlar;
 		// ağır yükte (kanat, HEAVY) 130 m'den yakında durmadan 2,5 / 2,8 m/s ile geçer, öbür durumda hızının %45'i; tır 25 m
 		// geride kalınca bırakır. Yana kayma ileri hızla sınırlı (en çok hızın %30'u, 2,5 m/s; 1,2 m/s² yumuşak). Yalnız
@@ -4188,7 +4255,7 @@ void ATurOyun::Trafik(float Dt)
 			const FVector2D D = Y.Dir * (float)S.Yon;
 			for (const FTurSurucu& O : Trafikler)
 			{
-				if (&O == &S) continue;
+				if (&O == &S || !O.bOn) continue;
 				const FVector2D R = O.P - S.P;
 				const float On = FVector2D::DotProduct(R, D), Yn = FMath::Abs(FVector2D::DotProduct(R, Sag(D)));
 				if (On > 0.f && On < 14.f && Yn < 2.2f) Hedef = FMath::Min(Hedef, (On - 6.f) * 1.2f);
@@ -4217,8 +4284,9 @@ void ATurOyun::Trafik(float Dt)
 		// (Kariyer'de aynı yöne kalan araç da: sefer başında ya da yol ucunda geri dönünce, oyuncunun yanında değilken)
 		const float Ouz = FVector2D::Distance(S.P, Ben.P);
 		// sefer başında (Sure ilk an, kamera kesmesi) hepsi; sonra yalnız uzakta ya da tırın arkasındaysa: gözün önünde kaybolmaz
-		bool bTasi = Ouz > 650.f;
-		if (!bTasi && KvSeferN > 0 && KvAyniYon(S))
+		const bool bKvAkis = bKervan && Faz == ETurFaz::Oyun;   // oyunda Klasik doğum/silinme (KvTrafikAkis) geçerli, taşıma yok
+		bool bTasi = !bKvAkis && Ouz > 650.f;
+		if (!bKvAkis && !bTasi && KvSeferN > 0 && KvAyniYon(S))
 		{
 			const float YrB = FMath::DegreesToRadians(Ben.Yaw);
 			const bool bArkada = FVector2D::DotProduct(S.P - Ben.P, FVector2D(FMath::Cos(YrB), FMath::Sin(YrB))) < 0.f;
@@ -4648,7 +4716,7 @@ void ATurOyun::Tick(float Dt)
 			{
 				if (KvTeslimDugme()) KvTeslim();
 				const float Sm = RotaS(Ben.P);
-				if (Sm > KvTamYaz) { UE_LOG(LogTemp, Warning, TEXT("KERVAN tam yol: S %.0f, sure %.0f, hiz %.0f km/sa (sinir %d), hasar %%%.2f, motorin %.1f L, ceza %d, kaza %d/%d, yanal %.2f, yol disi %.1f, uyari '%s'"), Sm, Sure, Ben.Hiz * 3.6f, KvLimit, KvHasar, KvLitre, KvCeza, KvKazaN[0], KvKazaN[1], KvLatS, H->YolUzakligi(Ben.P), *KvToast); UE_LOG(LogTemp, Warning, TEXT("KERVAN tam trafik: tasinan %d, onde en yakin tasima %.0f m"), KvTasiN, KvTasiOnEn > 1e8f ? -1.f : KvTasiOnEn); KvTamYaz += 1000.f; }
+				if (Sm > KvTamYaz) { UE_LOG(LogTemp, Warning, TEXT("KERVAN tam yol: S %.0f, sure %.0f, hiz %.0f km/sa (sinir %d), hasar %%%.2f, motorin %.1f L, ceza %d, kaza %d/%d, yanal %.2f, yol disi %.1f, uyari '%s'"), Sm, Sure, Ben.Hiz * 3.6f, KvLimit, KvHasar, KvLitre, KvCeza, KvKazaN[0], KvKazaN[1], KvLatS, H->YolUzakligi(Ben.P), *KvToast); UE_LOG(LogTemp, Warning, TEXT("KERVAN tam trafik: dogan %d, en cok yolda %d (sinir %d), ayni yon dogan %d (0 olmali)"), KvDoganN, KvAktifEnCok, (PLATFORM_IOS || PLATFORM_ANDROID) ? 4 : 5, KvAyniN); KvTamYaz += 1000.f; }
 				if (Sure > 2400.f) { UE_LOG(LogTemp, Warning, TEXT("KERVAN tam: bitmedi, S %.0f"), Sm); FPlatformMisc::RequestExit(false, TEXT("kvtam")); }
 			}
 		}
@@ -4738,7 +4806,7 @@ void ATurOyun::Tick(float Dt)
 			case 8: Foto(TEXT("k05_koy")); break;
 			case 9: Git(Nd - 40); break;
 			case 10: Foto(TEXT("k06_turbinler")); break;
-			case 11: KvSesYukle(); UE_LOG(LogTemp, Warning, TEXT("KERVAN ses: korna %d kayit, eds %d kayit"), KvKornaS.Num(), KvEdsSes.Num()); if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d, korna %d, titresim %d, eds bip %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1], KvKornaN, KvTitreN, KvEdsN);
+			case 11: KvSesYukle(); UE_LOG(LogTemp, Warning, TEXT("KERVAN ses: korna %d kayit, eds %d kayit"), KvKornaS.Num(), KvEdsSes.Num()); UE_LOG(LogTemp, Warning, TEXT("KERVAN trafik akisi: dogan %d, en cok yolda %d (sinir %d), ayni yon dogan %d (0 olmali)"), KvDoganN, KvAktifEnCok, (PLATFORM_IOS || PLATFORM_ANDROID) ? 4 : 5, KvAyniN); if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d, korna %d, titresim %d, eds bip %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1], KvKornaN, KvTitreN, KvEdsN);
 				if (bKervan) UE_LOG(LogTemp, Warning, TEXT("KERVAN yolver: viraj yok %d, ileride %d, dibinde %d (6,6 m)"), KvVirSay[0], KvVirSay[1], KvVirSay[2]);
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); KameraK = 1; break;
 			case 12: Git(Nd - 12); break;
@@ -4772,7 +4840,7 @@ void ATurOyun::Tick(float Dt)
 			case 27: Foto(TEXT("k14_vitrin_yakin")); FotoSonraKamera(0); break;
 			case 28: Foto(TEXT("k15_vitrin")); break;
 			// mola denetimi (G128): arka plan taklidi → mola ekranı; molada süre ve trafik ilerlememeli; ayarlar; devam
-			case 29: OtoMola[0] = Sure; OtoMola[1] = Trafikler.Num() ? Trafikler[0].T : 0.f; OtoMola[2] = Trafikler.Num() ? Trafikler[0].P.X : 0.f; KV_ARKA1.Broadcast(); break;
+			case 29: OtoMolaTr = 0; for (int32 k = 0; k < Trafikler.Num(); ++k) if (Trafikler[k].bOn) { OtoMolaTr = k; break; } OtoMola[0] = Sure; OtoMola[1] = Trafikler.IsValidIndex(OtoMolaTr) ? Trafikler[OtoMolaTr].T : 0.f; OtoMola[2] = Trafikler.IsValidIndex(OtoMolaTr) ? Trafikler[OtoMolaTr].P.X : 0.f; KV_ARKA1.Broadcast(); break;
 			case 30: Foto(TEXT("k16_mola")); break;
 			case 31: Bas(84); break;
 			case 32: Foto(TEXT("k17_ayarlar")); break;   // ekran görüntüsü kare sonunda alınır: ayarlar bir sonraki adımda kapanır
@@ -4790,7 +4858,7 @@ void ATurOyun::Tick(float Dt)
 				break;
 			}
 			case 38:
-				UE_LOG(LogTemp, Warning, TEXT("KERVAN mola: acilan %d, ekran %d, sure %.3f -> %.3f, trafik x %.3f -> %.3f (8 sn molada ilerleme olmamali)"), MolaN, Mola, OtoMola[0], Sure, OtoMola[2], Trafikler.Num() ? Trafikler[0].P.X : 0.f);
+				UE_LOG(LogTemp, Warning, TEXT("KERVAN mola: acilan %d, ekran %d, sure %.3f -> %.3f, trafik x %.3f -> %.3f (8 sn molada ilerleme olmamali; arac %d yolda %d)"), MolaN, Mola, OtoMola[0], Sure, OtoMola[2], Trafikler.IsValidIndex(OtoMolaTr) ? Trafikler[OtoMolaTr].P.X : 0.f, OtoMolaTr, Trafikler.IsValidIndex(OtoMolaTr) ? (int32)Trafikler[OtoMolaTr].bOn : 0);
 				Bas(91); Bas(80); OtoMola[0] = Sure; break;
 			case 39: UE_LOG(LogTemp, Warning, TEXT("KERVAN mola: devamdan sonra sure %.3f -> %.3f, ekran %d"), OtoMola[0], Sure, Mola);
 				// Kariyer sefer 1 (kasa): kasalar dorsede, spanzet bağlanmadan gaz kilitli (Klasik resetGame + lockGas + doStrap)
