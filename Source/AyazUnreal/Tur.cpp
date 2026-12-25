@@ -343,8 +343,9 @@ FVector2D ATurHarita::DirekYeri(const FVector2D& K, const FVector2D& Yon, bool b
 		for (int32 Y = 0; Y < (bIkiYon ? 2 : 1); ++Y)
 		{
 			const FVector2D P = K + Yon * (Y ? -S : S);
-			if (Karada(P) && !IcindeMi(P, 0.3f) && !TabelaOnu(P)) return P;
+			if (Karada(P) && !IcindeMi(P, 0.3f) && !TabelaOnu(P)) { ++DirekKayan; return P; }
 		}
+	++DirekKalan;
 	return K;
 }
 
@@ -1025,6 +1026,7 @@ void ATurHarita::Kur(ACity* InG)
 	G = InG;
 	G->bHier = true;   // büyük gerçek harita: kümeli kırpma
 	const double KurBas = FPlatformTime::Seconds();
+	Tabelalar.Reset(); DirekKayan = DirekKalan = 0;
 	// ---- gerçek yol ağı (OSM)
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(GOsmDug) / 2; ++i) Dug.Add({ FVector2D(GOsmDug[i * 2], GOsmDug[i * 2 + 1]), FString() });
 	Kom.SetNum(Dug.Num());
@@ -1273,6 +1275,8 @@ void ATurHarita::Kur(ACity* InG)
 			}
 		}
 	}
+	UE_LOG(LogTemp, Log, TEXT("TABELA: %d dukkan yazisi, onunden kayan direk %d, yer bulamayip kalan %d"), Tabelalar.Num(), DirekKayan, DirekKalan);
+	const double PanoBas = FPlatformTime::Seconds();
 	// ---- reklam panoları: yalnız Mr. Anduv! ve oyunları
 	const TCHAR* Pano[] = { TEXT("Mr. Anduv!"), TEXT("Kaptan Mecit"), TEXT("Kervan Yolu"), TEXT("Tamga Yolu"), TEXT("Mr. Anduv! FM"), TEXT("Tulpar") };
 	int32 Pi = 0;
@@ -1285,7 +1289,6 @@ void ATurHarita::Kur(ACity* InG)
 			for (int32 n : { Yol[Aday[a]].A, Yol[Aday[a]].B }) for (int32 o : Kom[n]) Aday.AddUnique(o);
 		const FTurYol& Y0 = Yol[Aday[0]];
 		FVector2D C = Dug[Y0.A].P + Y0.Dir * (Y0.Len * 0.5f) + Sag(Y0.Dir) * (Y0.HW + 3.5f), Yuz = -Sag(Y0.Dir);
-		if (!Karada(C)) continue;
 		bool bAcik = false;
 		for (int32 a = 0; a < Aday.Num() && !bAcik; ++a)
 		{
@@ -1300,9 +1303,11 @@ void ATurHarita::Kur(ACity* InG)
 				if (bAcik) break;
 			}
 		}
+		if (!bAcik && !Karada(C)) continue;   // açık yer de yok, eski yer de denizde
 		UE_LOG(LogTemp, Log, TEXT("PANO %s: %s (%.0f, %.0f)"), Pano[Pi % 6], bAcik ? TEXT("onu acik") : TEXT("acik yer yok, eski yerinde"), C.X, C.Y);
 		G->Board(FVector(C.X, C.Y, 0.f), FMath::RadiansToDegrees(FMath::Atan2(Yuz.Y, Yuz.X)), Pano[Pi++ % 6]);
 	}
+	UE_LOG(LogTemp, Log, TEXT("PANO: yer arama %.1f ms"), (FPlatformTime::Seconds() - PanoBas) * 1000.);
 	LambaMat = Cast<UMaterialInstanceDynamic>(G->Mat(FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f));
 	// performans: uzaktaki parçalar kümeler hâlinde çizilmez (kubbe/minare silüeti hariç);
 	// yassı parçalar (çizgi, asfalt, kaldırım, cam, zemin) gölge hesabına girmez
