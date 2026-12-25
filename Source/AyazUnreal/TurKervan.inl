@@ -59,6 +59,17 @@ FRotator ATurHarita::Duz(const FVector2D& P, float Yaw) const
 	return FRotationMatrix::MakeFromXY(Fw, Sg).Rotator();
 }
 
+FVector2D ATurHarita::EgriNokta(int32 Yi, float T, FVector2D* OutDir) const
+{
+	// KurKervan'da çizilen eksenle aynı Catmull-Rom; düğüm zincirinin düz kirişi virajda ondan ayrılır
+	const FTurYol& Y = Yol[Yi];
+	const FVector2D P0 = Dug[FMath::Max(Y.A - 1, 0)].P, P1 = Dug[Y.A].P, P2 = Dug[Y.B].P, P3 = Dug[FMath::Min(Y.B + 1, Dug.Num() - 1)].P;
+	const float t = FMath::Clamp(T / FMath::Max(Y.Len, 0.01f), 0.f, 1.f), t2 = t * t, t3 = t2 * t;
+	const FVector2D C1 = P2 - P0, C2 = P0 * 2.f - P1 * 5.f + P2 * 4.f - P3, C3 = P1 * 3.f - P0 - P2 * 3.f + P3;
+	if (OutDir) *OutDir = (C1 + C2 * (2.f * t) + C3 * (3.f * t2)).GetSafeNormal();
+	return (P1 * 2.f + C1 * t + C2 * t2 + C3 * t3) * 0.5f;
+}
+
 bool ATurHarita::Doga(const TCHAR* Ad, const FVector2D& P, float Zz, float Yaw, float Olc, float Uzak, bool bGolge)
 {
 	const FString K(Ad);
