@@ -483,7 +483,7 @@ void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, i
 			float YaziEn = (float)Tx->GetTextLocalSize().Y;
 			const float Sigan = LvEn * 100.f * 0.88f;   // dar cephede yazı levhaya sığacak kadar küçülür
 			if (YaziEn > Sigan) { Tx->SetWorldSize(55.f * Sigan / YaziEn); YaziEn = Sigan; }
-			G->Box(Lv, FVector(0.06f, LvEn, 0.8f), Yaw, FLinearColor(0.004f, 0.005f, 0.012f), 0, 0.95f);
+			G->Box(Lv, FVector(0.06f, LvEn, 0.8f), Yaw, FLinearColor(0.004f, 0.005f, 0.012f), 0, 0.95f, 1.f);   // metal 1: koyu zemin güneşi yansıtıp griye dönmesin
 			Tabelalar.Add({ FVector2D(Lv.X, Lv.Y), F, YaziEn * 0.005f });
 		}
 	}
