@@ -4042,7 +4042,7 @@ void ATurOyun::Yaya(float Dt)
 			{
 				// köşeye geldi: aynı kaldırım kenarından başka sokağa döner
 				const int32 Dn = Y.T < 0.f ? E->A : E->B;
-				TArray<int32> Sec; for (int32 yi : H->Kom[Dn]) if (yi != Y.Yol && H->Yol[yi].Len > 6.f) Sec.Add(yi);
+				TArray<int32> Sec; for (int32 yi : H->Kom[Dn]) if (yi != Y.Yol && H->Yol[yi].Len > (bKervan ? 1.f : 6.f)) Sec.Add(yi);   // Kervan'da virajda parçalar 2 m'ye iner
 				if (Sec.Num()) Y.Yol = Sec[G->Rng.RandRange(0, Sec.Num() - 1)];
 				E = &H->Yol[Y.Yol];
 				if (E->A == Dn) { Y.Yon = 1; Y.T = 0.3f; } else { Y.Yon = -1; Y.T = E->Len - 0.3f; }
