@@ -5573,7 +5573,7 @@ void ATurHUD::DrawHUD()
 			DrawRect(FLinearColor(1.f, 0.7f, 0.1f), Bx, By, 6.f * S, 70.f * S);
 			Y(TEXT("TELSİZ · ") + O->Altyazi, Bx + 24.f * S, By + 18.f * S, 0.62f, Beyaz, false, false);
 		}
-		YZ(FString::Printf(TEXT("%.1f km"), Dd.Size() / 1000.f), 40.f * S, 150.f * S, 0.9f, Beyaz, false, false);
+		if (!bVinc) YZ(FString::Printf(TEXT("%.1f km"), Dd.Size() / 1000.f), 40.f * S, 150.f * S, 0.9f, Beyaz, false, false);
 		const float A = FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(O->Ben.Yaw, FMath::RadiansToDegrees(FMath::Atan2(Dd.Y, Dd.X))));
 		const FVector2D C(W * 0.5f, 120.f * S), U(FMath::Sin(A), -FMath::Cos(A)), Pp(-U.Y, U.X);
 		const FVector2D Uc = C + U * 50.f * S, L = C - U * 25.f * S + Pp * 30.f * S, Rr = C - U * 25.f * S - Pp * 30.f * S;
