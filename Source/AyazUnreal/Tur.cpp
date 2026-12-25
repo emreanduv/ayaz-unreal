@@ -1306,8 +1306,8 @@ void ATurHarita::Kur(ACity* InG)
 		if (!bAcik && !Karada(C)) continue;   // açık yer de yok, eski yer de denizde
 		UE_LOG(LogTemp, Log, TEXT("PANO %s: %s (%.0f, %.0f)"), Pano[Pi % 6], bAcik ? TEXT("onu acik") : TEXT("acik yer yok, eski yerinde"), C.X, C.Y);
 		G->Board(FVector(C.X, C.Y, 0.f), FMath::RadiansToDegrees(FMath::Atan2(Yuz.Y, Yuz.X)), Pano[Pi++ % 6]);
-	}	UE_LOG(LogTemp, Log, TEXT("PANO: yer arama %.1f ms"), (FPlatformTime::Seconds() - PanoBas) * 1000.);
-
+	}
+	UE_LOG(LogTemp, Log, TEXT("PANO: yer arama %.1f ms"), (FPlatformTime::Seconds() - PanoBas) * 1000.);
 	LambaMat = Cast<UMaterialInstanceDynamic>(G->Mat(FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f));
 	// performans: uzaktaki parçalar kümeler hâlinde çizilmez (kubbe/minare silüeti hariç);
 	// yassı parçalar (çizgi, asfalt, kaldırım, cam, zemin) gölge hesabına girmez
