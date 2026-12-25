@@ -59,6 +59,8 @@ namespace
 					if (N < En) { En = N; B = C; }
 				}
 				Yazilar.Add(A); if (B) Yazilar.Add(B);
+				// özel yerleşen yazılar (ör. cephe değiştiren dükkân) örnekleme dışında kalmasın
+				for (UTextRenderComponent* C : K.Value) if (C->ComponentHasTag(TEXT("HepTara"))) Yazilar.AddUnique(C);
 			}
 			UE_LOG(LogTemp, Warning, TEXT("YAZITARA %s: %d yazi, %d cesit"), *On, Yazilar.Num(), Kume.Num());
 			UE_LOG(LogTemp, Warning, TEXT("YAZITARA PLAN %s|%d"), *On, SaatN);   // yazi_kontrast.py beklenen saatleri buradan okur
@@ -86,6 +88,7 @@ namespace
 			}
 			const FString Ad = FString::Printf(TEXT("%s_%02d_%d.png"), *On, I, Saat);
 			FScreenshotRequest::RequestScreenshot(FPaths::Combine(Dizin, Ad), false, false);
+			if (C->ComponentHasTag(TEXT("HepTara"))) UE_LOG(LogTemp, Warning, TEXT("TABELA OZEL %s"), *Ad);
 			UE_LOG(LogTemp, Warning, TEXT("YAZITARA %s|%d|%.0f,%.0f,%.0f,%.0f|%s"), *Ad, Saat, E.Min.X, E.Min.Y, E.Max.X, E.Max.Y, *C->Text.ToString().Replace(TEXT("\n"), TEXT(" / ")));
 		}
 
