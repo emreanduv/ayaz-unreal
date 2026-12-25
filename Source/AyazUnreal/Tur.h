@@ -295,7 +295,7 @@ public:
 	// Klasik titre() / his.js: tek titreşim kapısı (ayar kapalıysa titretmez, 140 ms içinde ikinci istek gitmez)
 	void KvTitre(int32 Ms);
 	// sürüş destekleri (Klasik js/surucu.js): şerit takip (L), hız sabitleyici (K), hız limitleyici (J)
-	bool bKvSerit = false, bKvLimitle = false, bKvSeritBekle = false, bKvDestekIpucu = false;
+	bool bKvSerit = false, bKvLimitle = false, bKvSeritBekle = false, bKvSeritTuttu = false, bKvDestekIpucu = false;
 	float KvSabit = 0.f;    // sabitlenen hız (m/s), 0 kapalı; kaydedilmez
 	float KvSeritYan = 2.3f; // tırın şeritteki yan konumu (keskin sol virajda geniş)
 	void KvDestekBas(int32 K);                              // 0 şerit, 1 sabit, 2 limit

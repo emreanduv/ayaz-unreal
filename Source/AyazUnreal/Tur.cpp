@@ -3617,7 +3617,8 @@ float ATurOyun::KvSabitHedef(float Sp, float Yon) const
 	const float Lat = Arac == 0 ? 3.f : Arac == 1 ? 6.f : (KvIs == TEXT("kule") || KvIs == TEXT("aktarma")) ? 3.f : (KvIs == TEXT("kanat") || KvIs == TEXT("hub")) ? 3.2f : KvIs == TEXT("nasel") ? 2.8f : 3.6f;
 	// Modern rotası köşeli (düğüm arası 40 m'ye varır): eğrilik 16 m'lik kirişlerle ölçülür, uzaktaki viraja 1,2 m/s² ile yavaşlayacak kadar pay bırakılır
 	const float Bak = FMath::Max(60.f, V * V / 2.4f + 40.f), Ad = 16.f;
-	for (float k = -Ad; k < Bak; k += Ad * 0.5f)
+	// tırda az önceki köşe de sayılır (dorse hâlâ virajda); kısa araçta köşeyi geçince hızlanır
+	for (float k = Arac == 2 ? -Ad : -Ad * 0.5f; k < Bak; k += Ad * 0.5f)
 	{
 		const FVector2D A = RotaNokta(Sp + Yon * k), B = RotaNokta(Sp + Yon * (k + Ad)), C = RotaNokta(Sp + Yon * (k + 2.f * Ad));
 		const FVector2D Ab = B - A, Bc = C - B; const float L = (C - A).Size() * 0.5f;
@@ -3657,7 +3658,7 @@ float ATurOyun::KvSabitHedef(float Sp, float Yon) const
 
 void ATurOyun::KvDestek(float Dt, float& Gaz, float& Dir, bool& bEl)
 {
-	const bool bBekledi = bKvSeritBekle; bKvSeritBekle = false;
+	const bool bTuttu = bKvSeritTuttu; bKvSeritBekle = bKvSeritTuttu = false;
 	if (!bKervan || H->DugS.Num() < 3 || Dt <= 0.f) return;
 	// ilk sürüşte bir kez tanıtılır (Klasik SAVE.tips.adas)
 	if (!bKvDestekIpucu && Sure > 6.f && KvToastT <= 0.f && !bKvTam && bKvBagli)
@@ -3678,16 +3679,18 @@ void ATurOyun::KvDestek(float Dt, float& Gaz, float& Dir, bool& bEl)
 		{
 			const float Hd = KvSabitHedef(Sp, Yon);
 			// fren Klasik tır freninden sert olmaz (7 m/s²; Modern'in tam freni 26) ve fazlalık arttıkça büyür
+			// ikinci terim Sur()'daki yuvarlanma direncini karşılar: hız hedefin altında dengelenmesin
 			// gaz hedefe yaklaştıkça azalır (aç-kapa gaz yolcuyu sallıyordu); ekipte ivme konfor sınırının (2,6 m/s²) altında kalır
-			Gaz = V < Hd ? FMath::Clamp(Hd - V, 0.f, Arac == 2 ? 1.f : 2.4f / O.Ivme) : V > Hd + 1.6f ? -FMath::Min(7.f, (Arac == 0 ? 1.f : 2.f) + (V - Hd - 1.6f) * 2.f) / O.Fren : 0.f;
+			Gaz = V < Hd ? FMath::Clamp(Hd - V + 0.05f * V / (O.Ivme * FMath::Max(0.08f, 1.f - V / O.MaxS)), 0.f, Arac == 2 ? 1.f : 2.4f / O.Ivme) : V > Hd + 1.6f ? -FMath::Min(7.f, (Arac == 0 ? 1.f : 2.f) + (V - Hd - 1.6f) * 2.f) / O.Fren : 0.f;
 		}
 	}
 	if (bKvLimitle && Gaz > 0.f && V > KvLimit / 3.6f + 0.15f) Gaz = 0.f;
 	if (!bKvSerit || FMath::Abs(Dir) > 0.04f) return;
 	const float Kal = FVector2D::Distance(Ben.P, KvHedef);
 	// Klasik LANE + 3,2 m'de devreye girer; girdikten sonra 9 m'ye kadar bırakmaz (geniş alınan virajda ortada kalmasın)
-	if (FVector2D::Distance(Ben.P, Pn) > (bBekledi ? 5.5f : 9.f) || Kal < 6.f || V < 1.5f) { bKvSeritBekle = true; return; }   // yol dışı, halka, duruş
+	if (FVector2D::Distance(Ben.P, Pn) > (bTuttu ? 9.f : 5.5f) || Kal < 6.f || V < 1.5f) { bKvSeritBekle = true; return; }   // yol dışı, halka, duruş
 	// geniş alırken bakış kısalır: uzak nokta virajı içeriden kestirir
+	bKvSeritTuttu = true;
 	const float Ld = FMath::Max(Arac == 2 ? (KvSeritYan > 2.8f ? 8.f : 11.f) : 7.f, V * (Arac == 2 ? 1.1f : 0.8f));
 	FVector2D Hy; FVector2D Hn = RotaNokta(Sp + Yon * Ld, &Hy); 
 	// tır keskin sola dönüşü geniş alır: dorse içeri savrulup karşı şeride taşmasın (Klasik uyarısı: "Virajı geniş al")
@@ -3696,7 +3699,8 @@ void ATurOyun::KvDestek(float Dt, float& Gaz, float& Dir, bool& bEl)
 	{
 		FVector2D D0, D2, D3; RotaNokta(Sp + Yon * 5.f, &D0); RotaNokta(Sp + Yon * 25.f, &D2); RotaNokta(FMath::Max(0.f, Sp - Yon * 14.f), &D3);
 		const float Sola = -FMath::Min((float)FVector2D::DotProduct(D2, Sag(D0)), (float)FVector2D::DotProduct(D0, Sag(D3)));
-		KvSeritYan = FMath::FInterpTo(KvSeritYan, Sola > 0.4f ? 4.2f : 2.3f, Dt, 2.f); Yan = KvSeritYan;
+		KvSeritYan = FMath::FInterpTo(KvSeritYan, Sola > 0.4f ? 4.2f : 2.3f, Dt, 2.f); 
+		int32 Yi = 0; H->YolUzakligi(Pn, &Yi); Yan = FMath::Min(KvSeritYan, FMath::Max(2.3f, H->Yol[Yi].HW - 0.4f));   // dar yolda bankete taşmaz
 	}
 	Hn = Kal < 30.f ? KvHedef : Hn + Sag(Hy) * Yan * Yon;
 	const FVector2D R = Hn - Ben.P; const float L2 = FMath::Max(1.f, (float)R.Size());
@@ -4687,6 +4691,12 @@ void ATurOyun::Tick(float Dt)
 				Gz = 1.f; Dr = 0.f; bKvLimitle = false; KvDestek(0.03f, Gz, Dr, bE); Yaz(TEXT("gaz_ustun"), Gz == 1.f && KvSabit > 0.f);
 				Gz = -1.f; KvDestek(0.03f, Gz, Dr, bE); Yaz(TEXT("fren_kapatir"), KvSabit == 0.f && Gz == -1.f);
 				bKvSerit = false; Bas(110); Gz = 0.f; Dr = 0.6f; KvDestek(0.03f, Gz, Dr, bE); Yaz(TEXT("direksiyon_ustun"), bKvSerit && Dr == 0.6f);
+				{
+					// direksiyon bırakılınca yakalama 5,5 m (Klasik LANE + 3,2); tutarken 9 m'ye kadar bırakmaz
+					const FVector2D P0 = Ben.P; FVector2D Dq; const FVector2D Pq = RotaNokta(RotaS(Ben.P), &Dq);
+					Ben.P = Pq + Sag(Dq) * 7.f; Gz = 0.f; Dr = 0.f; KvDestek(0.03f, Gz, Dr, bE); Yaz(TEXT("uzaktan_yakalamaz"), Dr == 0.f && bKvSeritBekle);
+					Ben.P = Pq + Sag(Dq) * 4.f; KvDestek(0.03f, Gz, Dr, bE); const bool bY = Dr != 0.f; Ben.P = Pq + Sag(Dq) * 7.f; Dr = 0.f; KvDestek(0.03f, Gz, Dr, bE); Yaz(TEXT("tutarken_birakmaz"), bY && Dr != 0.f); Ben.P = P0;
+				}
 				Bas(112); KvLimit = 30; Gz = 1.f; Dr = 0.f; KvDestek(0.03f, Gz, Dr, bE); Yaz(TEXT("limit_gazi_keser"), bKvLimitle && Gz == 0.f);
 				bKvSerit = bKvLimitle = false; AyarYukle(); Yaz(TEXT("kayit"), bKvSerit && bKvLimitle);
 				Bas(110); Bas(112); Yaz(TEXT("kapanir"), !bKvSerit && !bKvLimitle);

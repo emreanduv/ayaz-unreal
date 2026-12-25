@@ -109,8 +109,8 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 - [ ] Hemzemin geçit, manevra alanı.
 - [ ] Güzergâh etüdü engelleri (4 renk), deneme sürüşü seferi.
 - [x] Sürüş destekleri (Klasik `js/surucu.js`), 25 Ara; Emre telefonda oynarken "ne şerit takip sistemi gelmiş ne hız sabitleme ne hız limitleme" dedi: sol altta ŞERİT / SABİT / LİMİT düğmeleri (klavye L, K, J), Klasik'in kuralları ve metinleri. Şerit takip direksiyona dokununca bırakır, yol dışında ve halkada bekler (sarı nokta); sabitleyici en az 20 km/sa'te açılır, 5'e yuvarlar, viraj, öndeki araç, varış halkası ve hız sınırına göre yavaşlar, frende kapanır; limitleyici sınırda gazı keser. Şerit ve limit seçimi `ayar.sav`'da kalır, ilk sürüşte bir kez tanıtılır.
-  - Klasik'ten farklar: rota köşeli olduğu için viraj 16 m'lik kirişle ölçülür ve uzaklığına göre pay verilir; tır keskin sola dönüşü geniş alır; ekipte viraj hızı konfor sınırına göre; düğme sesi yok, titreşim var. Hemzemin geçit ve liman durakları Modern'e gelince bağlanacak.
-  - Deneme: `-KvTam -KvDestek` (sefer 1'i yalnız destekler sürer: hasarsız, cezasız, 18:59 / 19:40), `-KvArac=0..2` (Serbest), `-KvArayuz` düğme kurallarını da sınar.
+  - Klasik'ten farklar: rota köşeli olduğu için viraj 16 m'lik kirişle ölçülür ve uzaklığına göre pay verilir; tır keskin sola dönüşü geniş alır; ekipte viraj hızı konfor sınırına göre; düğme sesi yok, titreşim var. Modern'e gelince `KvSabitHedef`'e bağlanacaklar: polis ve ikinci eskort (öndeki araç sayılır), hemzemin geçit (`GECIT`), liman durakları (gümrük, belge, kapı), kar koridoru (`seritCarpan`).
+  - Deneme: `-KvTam -KvDestek` (sefer 1'i yalnız destekler sürer: hasarsız, cezasız, 18:48 / 19:40), `-KvArac=0..2` (Serbest), `-KvArayuz` düğme kurallarını da sınar.
 - [ ] Trafik yoğunluğu ve yönü: Klasik'te aynı anda en çok 4 (telefon) / 5 araç, 4–11 sn'de bir, Marmara'da Serbest'te de yalnız karşıdan. Modern'de 10 / 16 araç var, Serbest'te iki yönlü; kanat dorsesi tam seferde 7–60 kez araca değiyor (şerit takipli ve takipsiz).
 - [ ] Takograf ve mola.
 - [~] Kanat ucu süpürme hasarı.
