@@ -503,6 +503,7 @@ void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, i
 				if (Uz < 0.3f || Uz >= EnIyi || Aciklik(C, Y2, Yr, Ge) < 6.f) continue;
 				EnIyi = Uz; DYaw = A; DYari = Yr; DEn = Ge; bOn = false;
 			}
+			if (bLevha) UE_LOG(LogTemp, Log, TEXT("TABELA %s: %s (%.0f, %.0f)"), bOn ? TEXT("kaldirildi") : TEXT("dondu"), Dukkan[Ad], C.X, C.Y);
 			if (bOn) { ++DukkanKalkan; return; }
 			++DukkanDonen;
 		}
@@ -522,6 +523,7 @@ void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, i
 			Tx->SetWorldLocation((Lv + D3 * 0.06f) * 100.f);
 			Tx->SetWorldRotation(FRotator(0, DYaw, 0));
 			Tx->SetText(FText::FromString(Dukkan[Ad]));
+			if (!bOn) Tx->ComponentTags.Add(TEXT("HepTara"));
 			Tx->SetHorizontalAlignment(EHTA_Center);
 			Tx->SetVerticalAlignment(EVRTA_TextCenter);
 			Tx->SetWorldSize(55.f);
