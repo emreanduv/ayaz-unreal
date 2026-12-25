@@ -14,10 +14,11 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 def hx(s):
     c = [int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     return tuple(((v + .055) / 1.055) ** 2.4 if v > .04045 else v / 12.92 for v in c)
-def mat(ad, renk, purz, metal=0., resim=None):
+def mat(ad, renk, purz, metal=0., resim=None, isima=None):
     m = bpy.data.materials.new(ad); m.use_nodes = True; m.use_backface_culling = True
     b = m.node_tree.nodes.get('Principled BSDF')
     b.inputs['Base Color'].default_value = (*hx(renk), 1); b.inputs['Roughness'].default_value = purz; b.inputs['Metallic'].default_value = metal
+    if isima: b.inputs['Emission Color'].default_value = (*hx(isima), 1); b.inputs['Emission Strength'].default_value = 1.
     if resim:
         t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = resim
         m.node_tree.links.new(t.outputs['Color'], b.inputs['Base Color'])
@@ -93,7 +94,7 @@ for z in (-7.5, 7.5):
     for s in (-1, 1): kutu('yanak', .9, 1.3, 1.2, s * 1.35, -r + .55, z, EY, rz=s * .55)
 yaz('kule_eyer')
 
-KY = mat('kuleKayis', '#ff8c1a', .6)
+KY = mat('kuleKayis', '#ff8c1a', .6, isima='#331400')  # Klasik stM: emissive 0x331400
 for z in (-7.5, -2.5, 2.5, 7.5):
     r = (R0 + R1) / 2 + .06 + (.05 if z < 0 else -.02)
     simit('kayis', r, .035, z, KY, seg=64, k2=6, yay=math.pi)
