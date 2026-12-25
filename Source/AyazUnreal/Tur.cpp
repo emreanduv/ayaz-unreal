@@ -2288,7 +2288,7 @@ int32 ATurOyun::KvSiradaki() const
 bool ATurOyun::KvOynanir(int32 N) const
 {
 	// Modern'de birebir kurulmuş seferler (KERVAN-ESLIK.md). Kurulmayan sefer başlatılmaz: kafadan eşleme yok.
-	return false;
+	return N == 1;   // Emre açtı, 25 Ara 2026
 }
 
 void ATurOyun::KvSeferBaslat(int32 N)
@@ -4438,7 +4438,13 @@ void ATurOyun::Tick(float Dt)
 			}
 		}
 		else if (KvTamCik > 0.f) { KvTamCik -= Dt; if (KvTamCik <= 0.f) FPlatformMisc::RequestExit(false, TEXT("kvtam")); }
-		else if (!bTan && bKervan && KvOtoOn >= 4 && KvAdimBas > 0) { OtoAdim = FMath::Clamp(KvAdimBas, 0, (int32)UE_ARRAY_COUNT(Kz) - 1); if (KvAdimBas > 40) { KvSeferBaslat(1); KvSpanzet(); } KvAdimBas = 0; OtoT = Kz[OtoAdim] - 1.f; }
+		else if (!bTan && bKervan && KvOtoOn >= 4 && KvAdimBas > 0) { OtoAdim = FMath::Clamp(KvAdimBas, 0, (int32)UE_ARRAY_COUNT(Kz) - 1); if (KvAdimBas > 40)
+			{
+				// oyuncunun yolu: Kariyer sekmesi, kartın başlat düğmesi
+				Bas(71); Bas(20); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 menuden: faz %d (2 olmali), sefer %d, yuk %s, spanzet dugmesi %d"), (int32)Faz, KvSeferN, *KvIs, KvSpanzetDugme() ? 1 : 0);
+				KvSpanzet();
+			}
+			 KvAdimBas = 0; OtoT = Kz[OtoAdim] - 1.f; }
 		else if (!bTan && bKervan && KvOtoOn >= 4 && OtoAdim < (int32)UE_ARRAY_COUNT(Kz) && OtoT >= Kz[OtoAdim])
 		{
 			switch (OtoAdim)
@@ -4602,7 +4608,10 @@ void ATurOyun::Tick(float Dt)
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN kayit: %lld TL %.2f km %d sefer yildiz %d -> okunan %lld TL %.2f km %d sefer yildiz %d, siradaki %d"), Pr, Km, Bn, Yl, KvPara, KvKm, KvBitti.Num(), (int32)KvBitti.FindRef(1), KvSiradaki()); break;
 			}
 			// Türkçe harf sınaması (Issue #10): boş yolda, aracın 9 m önünde bütün Türkçe harfler
-			case 71: Menuye(); Mod = 0; AracDegis(0); Basla(); Git(1); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
+			case 71:
+				// Sonraki Sefer: 2 henüz kurulmadı, kariyer kartına döner ve başlat düğmesi sefer açmaz
+				Bas(102); Bas(20); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sonraki: faz %d (1 olmali), siradaki %d, oynanir %d, sefer %d"), (int32)Faz, KvSiradaki(), KvOynanir(KvSiradaki()) ? 1 : 0, KvSeferN);
+				Menuye(); KvSekme = 0; Mod = 0; AracDegis(0); Basla(); Git(1); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
 			case 72:
 			{
 				const FVector2D D(FMath::Cos(FMath::DegreesToRadians(Ben.Yaw)), FMath::Sin(FMath::DegreesToRadians(Ben.Yaw)));

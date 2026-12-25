@@ -134,7 +134,7 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 0. Bölüm 0'daki test notları: her çalışma önce buradaki açık maddeleri kapatır.
 1. Menü + kariyer iskeleti: dil, sekmeler, sefer kartı; `seferler.json` → Unreal.
 2. Marmara'da sefer 1–3'ü uçtan uca Klasik'le aynı kur: kasa, kule, kanat; drone → yükleme → sürüş → tahliye → montaj → sonuç.
-   - Sefer 1 (kasa): [x] başlangıç ve spanzet (21 Ara) · [x] tırın hız sınırı ve m_hiz (22 Ara) · [x] teslim halkası ve TESLİM ET (23 Ara) · [x] drone taraması (24 Ara; ipucu kartı ipucu katmanıyla gelecek) · [x] sahada vinçle indirme (+1.000, `santiye.js`; 25 Ara) · [x] sefer sonu raporu (25 Ara) · [ ] KvOynanir(1).
+   - Sefer 1 (kasa): [x] başlangıç ve spanzet (21 Ara) · [x] tırın hız sınırı ve m_hiz (22 Ara) · [x] teslim halkası ve TESLİM ET (23 Ara) · [x] drone taraması (24 Ara; ipucu kartı ipucu katmanıyla gelecek) · [x] sahada vinçle indirme (+1.000, `santiye.js`; 25 Ara) · [x] sefer sonu raporu (25 Ara) · [x] KvOynanir(1) (Emre açtı, 25 Ara).
 3. Kalan yük türleri.
 4. Acil görevler.
 5. Bölgeler, birer birer.
