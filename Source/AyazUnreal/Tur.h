@@ -70,7 +70,8 @@ public:
 	UPROPERTY() TMap<FString, class UHierarchicalInstancedStaticMeshComponent*> DogaHavuz;
 	TMap<FString, bool> DogaYok;
 
-	FVector2D EgriNokta(int32 Yi, float T, FVector2D* OutDir = nullptr) const;   // Kervan: çizilen (yumuşatılmış) yol ekseni; T = yolun başından m
+	TArray<int32> KvVeriDug;                   // Kervan: rota verisindeki (40 m) düğüm → sık zincirdeki düğüm
+	int32 KvDug(int32 K) const { return KvVeriDug.Num() ? KvVeriDug[FMath::Clamp(K, 0, KvVeriDug.Num() - 1)] : K; }
 	TArray<FTurDugum> Dug;
 	TArray<FTurYol> Yol;
 	TArray<TArray<int32>> Kom;                 // düğüm → yol indeksleri

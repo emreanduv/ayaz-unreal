@@ -2962,7 +2962,7 @@ void ATurOyun::Menuye()
 	if (bKervan)
 	{
 		// Kervan: araç yol kenarındaki banketde park eder; trafik şeritten geçer, araca girmez (Emre 7 Ara: "arabalar içimizden geçiyor")
-		const int32 k = FMath::Min(6, H->Dug.Num() - 2);
+		const int32 k = FMath::Min(H->KvDug(6), H->Dug.Num() - 2);
 		const FVector2D D = (H->Dug[k + 1].P - H->Dug[k].P).GetSafeNormal();
 		Ben.P = H->Dug[k].P + Sag(D) * 7.5f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)) - 12.f; Ben.V = FVector2D::ZeroVector; Ben.Hiz = 0.f;
 	}
@@ -4013,7 +4013,7 @@ void ATurOyun::YayaYerlestir(FTurYaya& Y, bool bYakin)
 	{
 		const int32 Yi = G->Rng.RandRange(0, H->Yol.Num() - 1);
 		const FTurYol& E = H->Yol[Yi];
-		if (E.Len < 12.f || !H->Karada(H->Dug[E.A].P) || (bKervan && !E.bAra && d < 70)) continue;
+		if (E.Len < (bKervan ? 5.f : 12.f) || !H->Karada(H->Dug[E.A].P) || (bKervan && !E.bAra && d < 70)) continue;
 		const float Uz = FVector2D::Distance(H->Dug[E.A].P, Mrk);
 		if (bYakin ? (Uz < 45.f || Uz > 140.f) : Uz > 150.f) continue;
 		Y.Yol = Yi; Y.T = G->Rng.FRandRange(2.f, E.Len - 2.f); Y.Yon = G->Rng.FRand() < 0.5f ? 1 : -1; Y.Yan = G->Rng.FRand() < 0.5f ? 1 : -1;
@@ -4261,7 +4261,9 @@ void ATurOyun::SonrakiYol(FTurSurucu& S)
 	const int32 Yeni = Sec.Num() ? Sec[G->Rng.RandRange(0, Sec.Num() - 1)] : S.Yol;
 	const FTurYol& NY = H->Yol[Yeni];
 	S.Yol = Yeni;
-	if (NY.A == Dn) { S.Yon = 1; S.T = 0.5f; } else { S.Yon = -1; S.T = NY.Len - 0.5f; }
+	// Kervan'da parçalar 10 m: taşan yol yeni parçaya geçer, araç her düğümde ileri atlamaz
+	const float Art = bKervan ? FMath::Clamp(S.T < 0.f ? -S.T : S.T - Y.Len, 0.01f, NY.Len * 0.5f) : 0.5f;
+	if (NY.A == Dn) { S.Yon = 1; S.T = Art; } else { S.Yon = -1; S.T = NY.Len - Art; }
 	S.Serit = NY.bTek ? FMath::Clamp(S.Serit, -NY.HW * 0.5f, NY.HW * 0.5f) : FMath::Clamp(FMath::Abs(S.Serit), NY.HW * 0.3f, NY.HW * 0.6f);
 }
 
@@ -4525,11 +4527,8 @@ void ATurOyun::Trafik(float Dt)
 				if (Uz > 150.f && Uz < 450.f) { S.Yol = Yi; YolaKoy(S, G->Rng); break; }
 			}
 		const FTurYol& Y2 = H->Yol[S.Yol];
-		// Kervan'da araç görünen yol eğrisini izler; düz kirişi izlerken keskin virajda kenar çizgisinin dışına çıkıyordu
-		FVector2D Yd = Y2.Dir, Ye = H->Dug[Y2.A].P + Y2.Dir * S.T;
-		if (bKervan) Ye = H->EgriNokta(S.Yol, S.T, &Yd);
-		const FVector2D D2 = Yd * (float)S.Yon;
-		const FVector2D Hd = Ye + Sag(D2) * (S.Serit + S.YolVer);
+		const FVector2D D2 = Y2.Dir * (float)S.Yon;
+		const FVector2D Hd = H->Dug[Y2.A].P + Y2.Dir * S.T + Sag(D2) * (S.Serit + S.YolVer);
 		S.V = D2 * S.Hiz;
 		S.P = FMath::Lerp(S.P, Hd, FMath::Min(1.f, Dt * 6.f));
 		const float HY = FMath::RadiansToDegrees(FMath::Atan2(D2.Y, D2.X));
@@ -4539,9 +4538,9 @@ void ATurOyun::Trafik(float Dt)
 		{
 			// denetim: aracın dış yanı görünen eksenden ne kadar uzak (yol yarı eni 4,6 m, banketle 6,4 m), iç yanı orta çizgiyi geçiyor mu
 			float En = 1e9f, Yn = 0.f;
-			for (int32 y = FMath::Max(0, S.Yol - 1); y <= FMath::Min(H->Yol.Num() - 1, S.Yol + 1); ++y) for (float t = 0.f; t <= H->Yol[y].Len; t += 1.f)
+			for (int32 y = FMath::Max(0, S.Yol - 3); y <= FMath::Min(H->Yol.Num() - 1, S.Yol + 3); ++y) for (float t = 0.f; t <= H->Yol[y].Len; t += 1.f)
 			{
-				FVector2D Dq; const FVector2D Q = H->EgriNokta(y, t, &Dq); const float D = FVector2D::Distance(Q, S.P);
+				const FVector2D Dq = H->Yol[y].Dir, Q = H->Dug[H->Yol[y].A].P + Dq * t; const float D = FVector2D::Distance(Q, S.P);
 				if (D < En) { En = D; Yn = FVector2D::DotProduct(S.P - Q, Sag(Dq * (float)S.Yon)); }
 			}
 			const float Dis = Yn + S.A->Genis * 0.5f, Ic = Yn - S.A->Genis * 0.5f; const int32 v = S.YolVer > 0.1f ? 1 : 0;
@@ -4931,6 +4930,7 @@ void ATurOyun::Tick(float Dt)
 			Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); Ben.Ri = 0; KameraOtur();
 		};
 		const int32 Nd = H->Dug.Num();
+		auto SonD = [this, Nd](int32 n) { return H->KvVeriDug.Num() ? H->KvDug(H->KvVeriDug.Num() - n) : Nd - n; };   // sondan n. veri düğümü (40 m)
 		static const float KzOn[] = { 0.8f, 1.2f, 1.7f, 2.1f };
 		if (bTan) TanTick(Dt);
 		else if (bKervan && KvOtoOn < 4 && OtoT >= KzOn[KvOtoOn])
@@ -5053,31 +5053,31 @@ void ATurOyun::Tick(float Dt)
 			case 0: Foto(TEXT("k01_menu_ekip")); break;
 			case 1: Arac = 0; AracDegis(0); Mod = 0; Basla(); break;
 			case 2: Foto(TEXT("k02_liman")); break;
-			case 3: Git(60); break;
+			case 3: Git(H->KvDug(60)); break;
 			case 4: Foto(TEXT("k03_yol")); break;
-			case 5: Git(130); break;
+			case 5: Git(H->KvDug(130)); break;
 			case 6: Foto(TEXT("k04_yokus")); break;
-			case 7: Git(200); break;
+			case 7: Git(H->KvDug(200)); break;
 			case 8: Foto(TEXT("k05_koy")); break;
-			case 9: Git(Nd - 40); break;
+			case 9: Git(SonD(40)); break;
 			case 10: Foto(TEXT("k06_turbinler")); break;
 			case 11: KvSesYukle(); UE_LOG(LogTemp, Warning, TEXT("KERVAN ses: korna %d kayit, eds %d kayit"), KvKornaS.Num(), KvEdsSes.Num()); UE_LOG(LogTemp, Warning, TEXT("KERVAN trafik akisi: dogan %d, en cok yolda %d (sinir %d), ayni yon dogan %d (0 olmali)"), KvDoganN, KvAktifEnCok, (PLATFORM_IOS || PLATFORM_ANDROID) ? 4 : 5, KvAyniN); if (Trafikler.Num() && Trafikler[0].A) UE_LOG(LogTemp, Warning, TEXT("KERVAN carpisma: en yakin trafik %.2f m (trafik boy %.2f en %.2f, ben en %.2f); govdeye (cekici+dorse+eskort) en kisa bosluk %.2f m; kaza cekici %d, yuk temasi %d, korna %d, titresim %d, eds bip %d"), KvEnYakin, Trafikler[0].A->Boy, Trafikler[0].A->Genis, Ben.A->Genis, KvDorseYakin, KvKazaN[0], KvKazaN[1], KvKornaN, KvTitreN, KvEdsN);
 				if (bKervan) UE_LOG(LogTemp, Warning, TEXT("KERVAN yolver: viraj yok %d, ileride %d, dibinde %d (6,6 m)"), KvVirSay[0], KvVirSay[1], KvVirSay[2]);
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN performans: ortalama %.1f FPS (%d kare)"), (float)OtoKare / FMath::Max(0.01f, OtoT - 5.f), OtoKare); KameraK = 1; break;
-			case 12: Git(Nd - 12); break;
+			case 12: Git(SonD(12)); break;
 			case 13: Foto(TEXT("k07_saha")); FotoSonraKamera(0); break;
 			case 14: Menuye(); Bas(41); break;
 			case 15: Foto(TEXT("k08_menu_servis")); break;
-			case 16: Basla(); Git(Nd - 4); Ben.Rota.Reset(); Ben.Rota.Add(H->Dug[Nd - 2].P); Ben.Rota.Add(KvHedef); Ben.Ri = 0; break;
+			case 16: Basla(); Git(SonD(4)); Ben.Rota.Reset(); Ben.Rota.Add(H->Dug[SonD(2)].P); Ben.Rota.Add(KvHedef); Ben.Ri = 0; break;
 			case 17:
 			{
 				Foto(TEXT("k09_tarla"));
 				// sahne bir kare sonra değişir: k09 tarlada çekilsin (Issue #7, PR 8 incelemesi)
 				FotoSonra([this, Git]()
 				{
-					Menuye(); Bas(40); Basla(); Git(40); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset();
+					Menuye(); Bas(40); Basla(); Git(H->KvDug(40)); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset();
 					// yakın doğa kontrolü: kameranın önünde yol kenarına bir ağaç ve çalı öbeği (yaprak maskesi yakından görülsün)
-					const FVector2D D = (H->Dug[41].P - H->Dug[40].P).GetSafeNormal(), A = H->Dug[40].P + D * 24.f + Sag(D) * 12.f;
+					const FVector2D D = (H->Dug[H->KvDug(40) + 1].P - H->Dug[H->KvDug(40)].P).GetSafeNormal(), A = H->Dug[H->KvDug(40)].P + D * 24.f + Sag(D) * 12.f;
 					H->Doga(TEXT("island_tree_02"), A, H->Arazi(A) - 0.2f, 30.f, 1.f);
 					for (int32 j = 0; j < 4; ++j) { const FVector2D B = A + D * (j * 2.5f - 6.f) - Sag(D) * 4.5f; H->Doga(j % 2 ? TEXT("shrub_02") : TEXT("shrub_04"), B, H->Arazi(B) - 0.05f, j * 70.f, j % 2 ? 1.f : 2.2f, 0.f, false); }
 				});
@@ -5086,12 +5086,12 @@ void ATurOyun::Tick(float Dt)
 			case 18: Foto(TEXT("k10_doga_yakin")); break;
 			case 19: Menuye(); AracDegis(2); break;
 			case 20: Foto(TEXT("k11_menu_tir")); break;
-			case 21: Basla(); Git(25); break;
+			case 21: Basla(); Git(H->KvDug(25)); break;
 			case 22: Foto(TEXT("k12_tir_konvoy")); break;
-			case 23: Git(150); KameraK = 1; break;
+			case 23: Git(H->KvDug(150)); KameraK = 1; break;
 			case 24: Foto(TEXT("k13_tir_yukaridan")); FotoSonraKamera(0); break;
 			case 25: UE_LOG(LogTemp, Warning, TEXT("KERVAN tir: kanat ucu temasi %d, altyazi '%s'"), KanatHasar, *Altyazi); Menuye(); AracDegis(0); break;
-			case 26: Basla(); Git(8); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); KameraK = 2; break;
+			case 26: Basla(); Git(H->KvDug(8)); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); KameraK = 2; break;
 			case 27: Foto(TEXT("k14_vitrin_yakin")); FotoSonraKamera(0); break;
 			case 28: Foto(TEXT("k15_vitrin")); break;
 			// mola denetimi (G128): arka plan taklidi → mola ekranı; molada süre ve trafik ilerlememeli; ayarlar; devam
@@ -5123,9 +5123,9 @@ void ATurOyun::Tick(float Dt)
 				UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 kilit: pilot gaz verdi, tir %.2f m kipirdadi (0'a yakin olmali), dugme %d, gorev '%s', uyari '%s', eskort %s, dorse kasa %s"), FVector2D::Distance(Ben.P, FVector2D(OtoMola[0], OtoMola[1])), KvSpanzetDugme() ? 1 : 0, *KvGorev(), *KvToast, (EskortA && !EskortA->IsHidden()) ? TEXT("gorunur") : TEXT("gizli"), (Dorse == DorseKasa && DorseKasa && !DorseKasa->IsHidden()) ? TEXT("evet") : TEXT("hayir"));
 				Bas(100); break;
 			case 42: Foto(TEXT("k21_sefer1_bagli")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 spanzet: bagli %d, sayi %d, ses %d kayit, gorev '%s', uyari '%s'"), bKvBagli ? 1 : 0, KvSpanzetN, KvSpanzetS.Num(), *KvGorev(), *KvToast); break;
-			case 43: Git(40); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); KameraK = 1; break;
+			case 43: Git(H->KvDug(40)); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); KameraK = 1; break;
 			case 44: Foto(TEXT("k22_sefer1_yukaridan")); FotoSonraKamera(0); break;
-			case 45: Git(150); Ben.Rota.Reset(); for (int32 k = 150; k < H->Dug.Num(); ++k) Ben.Rota.Add(H->Dug[k].P); Ben.Ri = 1; break;
+			case 45: Git(H->KvDug(150)); Ben.Rota.Reset(); for (int32 k = H->KvDug(150); k < H->Dug.Num(); ++k) Ben.Rota.Add(H->Dug[k].P); Ben.Ri = 1; break;
 			case 46: Foto(TEXT("k23_sefer1_yolda")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 yolda: hiz %.1f km/sa, telsiz '%s', govdeye en kisa bosluk %.2f m, yuk temasi %d"), Ben.Hiz * 3.6f, *Altyazi, KvDorseYakin, KvKazaN[1]); break;
 			// tırın hız sınırı (Klasik curLimit + trafficRules): HUD levhası o anki sınırı gösterir; EDS'den geçiş (kasa ağır değil: kent 50)
 			case 47: Foto(TEXT("k24_sefer1_sinir")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sinir: S %.0f m, sinir %d km/sa (KvSinir %d), hiz %.1f km/sa, levha tablosu %d degisim"), RotaS(Ben.P), KvLimit, KvSinir(RotaS(Ben.P)), Ben.Hiz * 3.6f, H->KvLimS.Num()); break;
@@ -5151,7 +5151,7 @@ void ATurOyun::Tick(float Dt)
 			case 53:
 			{
 				// son düğüm aralığı uzun (≈40 m): tır hedefin 4 m gerisine, son kesimin doğrultusunda konur
-				Git(Nd - 2); const FVector2D D = (KvHedef - H->Dug[Nd - 2].P).GetSafeNormal();
+				Git(SonD(2)); const FVector2D D = (KvHedef - H->Dug[SonD(2)].P).GetSafeNormal();
 				Ben.P = KvHedef - D * 4.f; Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
 			}
 			case 54: Foto(TEXT("k27_sefer1_teslim")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 teslim: uzaklik %.1f m, hiz %.2f m/s, dugme %d, gorev '%s'"), FVector2D::Distance(Ben.P, KvHedef), Ben.Hiz, KvTeslimDugme() ? 1 : 0, *KvGorev()); break;
@@ -5192,11 +5192,11 @@ void ATurOyun::Tick(float Dt)
 						DorseKasa->KasaKok->GetAttachParent() == DorseKasa->Govde ? 1 : 0, GetWorld()->GetFirstPlayerController()->GetViewTarget() == Ben.A ? 1 : 0);
 				}
 				KvSeferBaslat(1);
-				Bas(30); KvSpanzet(); Git(150); { const FVector2D D(FMath::Cos(FMath::DegreesToRadians(Ben.Yaw)), FMath::Sin(FMath::DegreesToRadians(Ben.Yaw))); Ben.P += Sag(D) * 9.f; Ben.V = D * 14.f; } Ben.Rota.Reset(); break;
+				Bas(30); KvSpanzet(); Git(H->KvDug(150)); { const FVector2D D(FMath::Cos(FMath::DegreesToRadians(Ben.Yaw)), FMath::Sin(FMath::DegreesToRadians(Ben.Yaw))); Ben.P += Sag(D) * 9.f; Ben.V = D * 14.f; } Ben.Rota.Reset(); break;
 			case 67: UE_LOG(LogTemp, Warning, TEXT("KERVAN yuk hasari: yol disi %.2f m, hiz %.1f, hasar %%%.2f (0'dan buyuk olmali), motorin %.2f L, yol %.0f m, uyari '%s'"), H->YolUzakligi(Ben.P), Ben.Hiz, KvHasar, KvLitre, KvYol, *KvToast); Foto(TEXT("k28c_sefer1_yoldisi")); break;
 			case 68:
 			{
-				Git(Nd - 2); const FVector2D D = (KvHedef - H->Dug[Nd - 2].P).GetSafeNormal();
+				Git(SonD(2)); const FVector2D D = (KvHedef - H->Dug[SonD(2)].P).GetSafeNormal();
 				Ben.P = KvHedef - D * 4.f; Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset();
 				KvHasar = 60.f; KvCeza = 6500; KvTiket = 2; Sure = KvSureSinir + 35.f; break;
 			}
@@ -5212,7 +5212,7 @@ void ATurOyun::Tick(float Dt)
 			case 71:
 				// Sonraki Sefer: 2 henüz kurulmadı, kariyer kartına döner ve başlat düğmesi sefer açmaz
 				Bas(102); Bas(20); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sonraki: faz %d (1 olmali), siradaki %d, oynanir %d, sefer %d"), (int32)Faz, KvSiradaki(), KvOynanir(KvSiradaki()) ? 1 : 0, KvSeferN);
-				Menuye(); KvSekme = 0; Mod = 0; AracDegis(0); Basla(); Git(1); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
+				Menuye(); KvSekme = 0; Mod = 0; AracDegis(0); Basla(); Git(H->KvDug(1)); Ben.V = FVector2D::ZeroVector; Ben.Rota.Reset(); break;
 			case 72:
 			{
 				const FVector2D D(FMath::Cos(FMath::DegreesToRadians(Ben.Yaw)), FMath::Sin(FMath::DegreesToRadians(Ben.Yaw)));
