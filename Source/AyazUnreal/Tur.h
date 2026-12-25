@@ -294,6 +294,13 @@ public:
 	void KvKaza(FTurSurucu& S, bool bCekici);
 	// Klasik titre() / his.js: tek titreşim kapısı (ayar kapalıysa titretmez, 140 ms içinde ikinci istek gitmez)
 	void KvTitre(int32 Ms);
+	// sürüş destekleri (Klasik js/surucu.js): şerit takip (L), hız sabitleyici (K), hız limitleyici (J)
+	bool bKvSerit = false, bKvLimitle = false, bKvSeritBekle = false, bKvDestekIpucu = false;
+	float KvSabit = 0.f;    // sabitlenen hız (m/s), 0 kapalı; kaydedilmez
+	float KvSeritYan = 2.3f; // tırın şeritteki yan konumu (keskin sol virajda geniş)
+	void KvDestekBas(int32 K);                              // 0 şerit, 1 sabit, 2 limit
+	void KvDestek(float Dt, float& Gaz, float& Dir, bool& bEl);
+	float KvSabitHedef(float Sp, float Yon) const;          // Klasik hedefHiz: viraj, öndeki araç, varış, hız sınırı
 	int32 YaziB = 0;    // Yazı boyutu: 0 Otomatik, 1 Küçük, 2 Normal, 3 Büyük, 4 Çok büyük
 	int32 YaziOto() const;
 	bool bHis = true;   // Klasik SAVE.his ("Sarsıntı ve titreşim"); Ayarlar ekranı gelince oradan açılıp kapanacak

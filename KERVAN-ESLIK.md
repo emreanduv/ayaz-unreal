@@ -6,6 +6,8 @@ Klasik = web (emreanduv/kervan-yolu `www/`, 1.3.3). Modern = Unreal (bu repo).
 - `Tools/kervan_seferler.js`: 1923 seferin tablosu, web oyunu çalıştırılıp dökülür → `Tools/Data/kervan/seferler.json`.
 - `Tools/kervan_hazirla.py`: rota, DEM, bina ve RES verisi → `KervanVeri.h`.
 
+Oyuncuya açma kuralı (Emre, 25 Ara 2026: "birebir aynı özelliklerinin unreal engine versiyonu olarak konuşmuştuk"): bir sefer ya da sürüm test ekibine açılmadan önce bu listede o seferde oyuncunun göreceği [ ] ve [~] maddeler Emre'ye tek tek söylenir; söylenmeden "hazır" denmez.
+
 Birleştirme (tek uygulama; açılışta dil, sonra Klasik/Modern; Klasik WebBrowser içinde açılır) en son yapılır, liste dolunca.
 İşaretler: [x] Modern'de var · [~] kısmen var · [ ] yok.
 
@@ -106,7 +108,10 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 - [ ] Yol üstü tesisler.
 - [ ] Hemzemin geçit, manevra alanı.
 - [ ] Güzergâh etüdü engelleri (4 renk), deneme sürüşü seferi.
-- [ ] Sürüş destekleri: şerit takip, hız sabitleyici, hız limitleyici.
+- [x] Sürüş destekleri (Klasik `js/surucu.js`), 25 Ara; Emre telefonda oynarken "ne şerit takip sistemi gelmiş ne hız sabitleme ne hız limitleme" dedi: sol altta ŞERİT / SABİT / LİMİT düğmeleri (klavye L, K, J), Klasik'in kuralları ve metinleri. Şerit takip direksiyona dokununca bırakır, yol dışında ve halkada bekler (sarı nokta); sabitleyici en az 20 km/sa'te açılır, 5'e yuvarlar, viraj, öndeki araç, varış halkası ve hız sınırına göre yavaşlar, frende kapanır; limitleyici sınırda gazı keser. Şerit ve limit seçimi `ayar.sav`'da kalır, ilk sürüşte bir kez tanıtılır.
+  - Klasik'ten farklar: rota köşeli olduğu için viraj 16 m'lik kirişle ölçülür ve uzaklığına göre pay verilir; tır keskin sola dönüşü geniş alır; ekipte viraj hızı konfor sınırına göre; düğme sesi yok, titreşim var. Hemzemin geçit ve liman durakları Modern'e gelince bağlanacak.
+  - Deneme: `-KvTam -KvDestek` (sefer 1'i yalnız destekler sürer: hasarsız, cezasız, 18:59 / 19:40), `-KvArac=0..2` (Serbest), `-KvArayuz` düğme kurallarını da sınar.
+- [ ] Trafik yoğunluğu ve yönü: Klasik'te aynı anda en çok 4 (telefon) / 5 araç, 4–11 sn'de bir, Marmara'da Serbest'te de yalnız karşıdan. Modern'de 10 / 16 araç var, Serbest'te iki yönlü; kanat dorsesi tam seferde 7–60 kez araca değiyor (şerit takipli ve takipsiz).
 - [ ] Takograf ve mola.
 - [~] Kanat ucu süpürme hasarı.
 - [ ] Ses katmanı: havalı fren, park freni, kabin içi sesler.
