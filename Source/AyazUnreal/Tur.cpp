@@ -3498,7 +3498,7 @@ int32 ATurOyun::KvViraj(const FVector2D& P, const FVector2D& Dk) const
 void ATurOyun::KvFirketeBul()
 {
 	KvFk.Reset();
-	const float Son = H->DugS.Last(), Kr = 22.f;   // Klasik egri(i): ±10 örnek × 2,2 m
+	const float Son = H->DugS.Last(), Kr = 22.f;   // Klasik egri(i): ±10 örnek; gerçek rotalarda NS = boy / 2,2 + 1, yani aralık her bölgede 2,2 m
 	for (float S0 = Kr; S0 < Son - Kr; S0 += 4.4f)
 	{
 		const FVector2D A = RotaNokta(S0 - Kr), B = RotaNokta(S0), C = RotaNokta(S0 + Kr);
@@ -3522,7 +3522,9 @@ void ATurOyun::KvLifter(float Dt)
 		return;
 	}
 	if (!KvFk.Num() && !bKvFkBak) { bKvFkBak = true; KvFirketeBul(); }
-	const float Sp = RotaS(Ben.P), Son = H->DugS.Last(), Kalan = FMath::Abs(RotaS(KvHedef) - Sp);
+	// Klasik ilerleme(): hedefe göre ölçülür, başlangıç rotanın öbür ucudur (dönüş yönünde de doğru)
+	const float Sp = RotaS(Ben.P), Son = H->DugS.Last(), HedS = RotaS(KvHedef), Kalan = FMath::Abs(HedS - Sp);
+	const float Iler = 1.f - Kalan / FMath::Max(1.f, FMath::Abs(HedS - (HedS > Son * 0.5f ? 0.f : Son)));
 	bool bIci = false; for (const FVector2D& Q : KvFk) bIci |= Sp >= Q.X && Sp <= Q.Y;
 	const FLinearColor Sr = FLinearColor::FromSRGBColor(FColor(255, 224, 138)), Ye = FLinearColor::FromSRGBColor(FColor(143, 240, 164));
 	auto Kaldir = [&](const FString& Y, float Sn)
@@ -3537,7 +3539,7 @@ void ATurOyun::KvLifter(float Dt)
 		if ((bKvFkOto || bKvFkKalici) && KvBlT > 0.5f) Indir(T(TEXT("Sahaya yaklaştın: kanat iniyor."), TEXT("Nearing the site: blade coming down.")));
 		bKvFkOto = bKvFkKalici = false; bKvFkSaha = true;
 	}
-	else if (!bKvFkKalici && !bKvFkSaha && KvFk.Num() && Sp >= Son * 0.5f)
+	else if (!bKvFkKalici && !bKvFkSaha && KvFk.Num() && Iler >= 0.5f)
 	{
 		bKvFkKalici = true; bKvFkOto = true;
 		if (KvBlT < 0.5f) Kaldir(T(TEXT("Yolun yarısı: kanat sahaya kadar lifterde, kalkık gidiyor. Açık yolda en çok 30 km/sa."), TEXT("Halfway: the blade stays raised on the lifter until the site. Max 30 km/h on open road.")), 3.2f);
