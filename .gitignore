@@ -13,3 +13,5 @@ Tools/Art/Muzik/wav/
 Tools/Art/Telsiz/wav/
 Tools/Art/Sketchfab/
 Tools/Art/Mixamo/
+__pycache__/
+*.pyc
