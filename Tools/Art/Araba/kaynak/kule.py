@@ -79,8 +79,9 @@ def yaz(ad):
 DIS = mat('kuleBoya', '#dde0dc', .42); IC = mat('kuleIc', '#8c918f', .75); LIP = mat('kuleFlansKenar', '#c3c8c8', .3, .5)
 FL = mat('kuleFlans', '#ffffff', .45, .5, doku('kule_flans')); BR = mat('kuleBranda', '#ffffff', .8, 0., doku('kule_branda'))
 boru('govde', R1, R0, DIS); boru('ic', R1 - .06, R0 - .06, IC, ic=True)
-# Klasik'te flanş ve branda yarıçapları uçlara ters dağıtılmış (arkada R1, önde R0); birebir korunur.
-for yon, r in ((1, R1), (-1, R0)):
+# Klasik'te flanş ve branda yarıçapları uçlara ters dağıtılmış (arkada R1, önde R0). Emre'nin kararı (25 Aralık 2026): burada düzeltildi,
+# her flanş kendi ucunun çapında.
+for yon, r in ((1, R0), (-1, R1)):
     halka('flans', r - .42, r + .08, yon * KL / 2, yon, FL); simit('kenar', r + .02, .09, yon * KL / 2, LIP)
     halka('branda', 0, r - .42, yon * (KL / 2 - .25), yon, BR)
 yaz('kule_segment')
