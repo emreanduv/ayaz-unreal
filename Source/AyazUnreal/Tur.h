@@ -15,6 +15,7 @@
 struct FTurDugum { FVector2D P; FString Ad; float R = 0.f; };   // R: kavşak yarıçapı (0 = düz geçiş)
 struct FTurSimge { FString Tr, En; FVector2D P; float R; };
 struct FTurEngel { FVector2D C, F; float HD = 1.f, HE = -1.f; };   // döndürülmüş dikdörtgen (HE<0: daire, yarıçap HD)
+struct FTurTabela { FVector2D P, F; float Yari = 1.f; };   // dükkân yazısı: yeri, baktığı yön, yarı eni
 struct FTurIsik { int32 Dug = 0, Yol = 0; int32 Ik[3] = { -1, -1, -1 }; FTransform T[3]; int32 Durum = -1; };   // trafik lambası başı (kırmızı/sarı/yeşil yanan örnekler)
 // yaya: Quaternius iskeletli insan (gövde + kıyafet + saç, ortak poz), gerçek yürüme/duruş/kaçış hareketleri
 // (Kaptan Mecit 3 kuralı: kutudan adam yok, iskelet + gerçek hareket; adım hızı yürüme hızına bağlı, ayak kaymaz)
@@ -84,6 +85,10 @@ public:
 	// trafik ışıkları: her kavşakta iki faz (kuzey-güney / doğu-batı), 24 sn döngü
 	TArray<float> IsikOfset;                    // düğüm başına (<0: ışık yok)
 	TArray<FTurIsik> Isiklar;
+	TArray<FTurTabela> Tabelalar;
+	bool TabelaOnu(const FVector2D& P) const;                  // direk buraya dikilirse bir dükkân yazısını keser mi
+	FVector2D DirekYeri(const FVector2D& K, const FVector2D& Yon, bool bIkiYon) const;   // yazıyı kesiyorsa yol boyunca en çok 3 m kaydır
+	bool PanoSigar(const FVector2D& C, const FVector2D& Yuz, int32 YolId) const;
 	UPROPERTY() TArray<class UInstancedStaticMeshComponent*> IsikHavuz;   // 0 kırmızı, 1 sarı, 2 yeşil (yanan)
 	int32 IsikRengi(int32 Dn, int32 Yi, float Zaman) const;   // 0 kırmızı, 1 sarı, 2 yeşil, -1 ışık yok
 	void IsikGuncelle(float Zaman);   // engelden it, hızı yansıt; çarpma hızını döndürür
