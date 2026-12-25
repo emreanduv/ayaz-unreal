@@ -160,6 +160,11 @@ public:
 	void DortluYak(bool bYan);
 	void SinyalKur(UStaticMesh* Kup, UMaterialInterface* Mt);   // oyuncunun aracı ve dorseleri
 	void SinyalYak(int32 Yan);
+	// kanat dorsesi (Model 12): kanat, omurga ve uç çerçevesi ayrı; lifter kaldırınca dorse kısalır
+	UPROPERTY() USceneComponent* KanatKok = nullptr;
+	UPROPERTY() USceneComponent* UcCerceve = nullptr;
+	UPROPERTY() UStaticMeshComponent* Omurga = nullptr;
+	void KanatAyar(float Bl, float Uz);
 	// kasa dorsesi (Model 13; Klasik buildTrailer + buildCrate): üç kasa, etiketleri ve spanzetleri
 	UPROPERTY() TArray<UStaticMeshComponent*> Spanzet;          // Klasik world.straps (bağlanınca görünür)
 	UPROPERTY() TArray<UStaticMeshComponent*> KasaBant;         // etiketin üretici şeridi (Klasik OEM_COL)
@@ -312,6 +317,13 @@ public:
 	// oyuncunun kornası, dörtlüsü, sinyali (Klasik korna, dortlu, sinyalStep)
 	UPROPERTY() TArray<class USoundBase*> KvTirKornaS;
 	UPROPERTY() TArray<class USoundBase*> KvSinyalS;
+	TArray<FVector2D> KvIz; float KvDegD = 0.f, KvVirajFoto = -1.f;   // kanat dorsesi: şahmerdanın izi (boji bunu sürer); değen nokta (günlük)
+	int32 KvGeriA = 0; float KvGeriS = -1.f, KvGeriT = 0.f, KvOlcT = 0.f, KvOlcB = 0.f, KvOlcA = 0.f, KvOlcS = 0.f, KvOlcAci = 0.f, KvOlcU = 0.f;   // -KvGeri ve dorse ölçümü
+	// firketede kanat lifter'ı (Klasik js/firkete.js)
+	TArray<FVector2D> KvFk; bool bKvFkBak = false, bKvFkOto = false, bKvFkKalici = false, bKvFkSaha = false;
+	float KvBl = 0.f, KvBlT = 0.f, KvUz = 0.f, KvBlUyT = 0.f; int32 KvBlTavan = 0;
+	void KvFirketeBul();
+	void KvLifter(float Dt);
 	bool bKvDortlu = false; int32 KvLambaFoto = 0; float KvBenKornaT = 0.f, KvSinyalT = 0.f; int32 KvBenKornaN = 0, KvSinyalYon = 0, KvSinyalK = -1;
 	void KvBenKorna();
 	void KvDortluBas();
