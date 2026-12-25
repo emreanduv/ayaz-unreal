@@ -2295,6 +2295,7 @@ void ATurOyun::BeginPlay()
 	if (int32 Kba = 0; bOto && bKervan && FParse::Value(FCommandLine::Get(), TEXT("KvAdim="), Kba)) KvAdimBas = Kba;
 	if (bOto && FParse::Param(FCommandLine::Get(), TEXT("KvDokun"))) bDokunmatik = true;   // deneme: telefon düzeni
 	if (bOto) FParse::Value(FCommandLine::Get(), TEXT("KvVirajFoto="), KvVirajFoto);
+	if (bOto) FParse::Value(FCommandLine::Get(), TEXT("KvGeri="), KvGeriS);
 	KvLambaFoto = 0; if (bOto) FParse::Value(FCommandLine::Get(), TEXT("KvLambaFoto="), KvLambaFoto);   // 1 önden, 2 arkadan; lambalar sürekli yanık
 	bKvArayuz = bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvArayuz"));
 	bKvTam = bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvTam"));
@@ -3131,7 +3132,7 @@ void ATurOyun::Kurtar()
 	const FVector2D D = (H->Dug[i + 1].P - H->Dug[i].P).GetSafeNormal();
 	Ben.P = H->Dug[i].P + Sag(D) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
 	Ben.V = FVector2D::ZeroVector; Ben.Hiz = 0.f;
-	DorseTh = FMath::Atan2(D.Y, D.X); DorseSteer = 0.f; EskortS = -1.f;
+	DorseTh = FMath::Atan2(D.Y, D.X); DorseSteer = 0.f; EskortS = -1.f; KvIz.Reset();   // iz de düz kurulur: dorse yola çıkarılmadan önceki yerinde kalmasın
 	if (Ben.A) Ben.A->SetActorLocationAndRotation(H->W(Ben.P), FRotator(0, Ben.Yaw, 0));
 	KameraOtur();
 	KvToastGoster(T(TEXT("Araç yola çıkarıldı"), TEXT("Truck put back on the road")), FLinearColor(0.56f, 0.94f, 0.64f), 1.6f);
@@ -3492,39 +3493,66 @@ void ATurOyun::KervanTir(float Dt)
 	const float Yr = FMath::DegreesToRadians(Ben.Yaw);
 	const FVector2D F(FMath::Cos(Yr), FMath::Sin(Yr));
 	const float Ileri = FVector2D::DotProduct(Ben.V, F);
-	const float L = KvKanat() ? 10.5f + 46.f * 0.17f : 10.5f;   // Klasik trailerExt: trailer.L = 10.5 + ext·0,17 (kanatta ext 46, kasada 0)
+	const float Uz = KvKanat() ? 46.f : (KvIs == TEXT("kule") ? 11.f : 0.f);   // Klasik trailerExt: dorse kanatta 46, kulede 11 m uzar
+	const float L = 10.5f + Uz * 0.17f, Lb = 10.5f + Uz;                        // dümen boyu ve arka bojinin şahmerdana uzaklığı
 	if (Faz != ETurFaz::Oyun) DorseTh = Yr;   // menüde ve başlangıçta düz
 	const FVector2D Kp = Ben.P - F * 1.5f;                        // şahmerdan (beşinci teker)
-	float BojiYon = 0.f; const bool bIz = KvKanat() && Faz == ETurFaz::Oyun;
-	if (bIz)
-	{
-		// Yönlendirilen arka boji (56,5 m geride) şahmerdanın izini sürer; gerçek kanat dorseleri gibi. Klasik dorseyi 18,3 m'deki
-		// tek noktaya göre döndürür, arkası virajda metrelerce dışarı savrulur; Klasik yalnız kanat noktalarını saydığı için görünmez,
-		// Modern'de görünen boji ve omurga karşı araca değiyordu.
-		constexpr float Lb = 56.5f;
-		if (KvIz.Num() && FVector2D::Distance(KvIz.Last(), Kp) > 8.f) KvIz.Reset();   // araç yola çıkarıldı ya da yeniden başladı
-		if (!KvIz.Num()) { const FVector2D D0(FMath::Cos(DorseTh), FMath::Sin(DorseTh)); for (float b = 80.f; b >= 0.f; b -= 1.f) KvIz.Add(Kp - D0 * b); }
-		if (Ileri < 0.f) while (KvIz.Num() > 62 && FVector2D::DotProduct(KvIz.Last() - Kp, F) > 0.f) KvIz.Pop();   // geri giderken iz geri sarılır
-		else if (FVector2D::Distance(KvIz.Last(), Kp) > 1.f) { KvIz.Add(Kp); if (KvIz.Num() > 400) KvIz.RemoveAt(0, 200); }
-		int32 i = KvIz.Num() - 1; while (i > 0 && FVector2D::Distance(KvIz[i], Kp) < Lb) --i;
-		const FVector2D A = KvIz[i], B = KvIz[FMath::Min(i + 1, KvIz.Num() - 1)];
-		const float Da = FVector2D::Distance(A, Kp), Db = FVector2D::Distance(B, Kp);
-		const FVector2D Q = Da > Lb && Da - Db > 0.01f ? FMath::Lerp(A, B, FMath::Clamp((Da - Lb) / (Da - Db), 0.f, 1.f)) : A;
-		const float Yeni = FMath::Atan2(Kp.Y - Q.Y, Kp.X - Q.X);
-		DorseTh += FMath::FindDeltaAngleRadians(DorseTh, Yeni) * FMath::Min(1.f, Dt * 6.f);
-		if (!(B - A).IsNearlyZero(0.01)) BojiYon = FMath::FindDeltaAngleRadians(DorseTh, FMath::Atan2(B.Y - A.Y, B.X - A.X));
-	}
-	else { KvIz.Reset(); DorseTh += (Ileri / L) * FMath::Sin(Yr - DorseTh) * Dt; }
+	DorseTh += (Ileri / L) * FMath::Sin(Yr - DorseTh) * Dt;
 	const float Fark = FMath::FindDeltaAngleRadians(Yr, DorseTh);
 	if (FMath::Abs(Fark) > 1.25f) DorseTh = Yr + FMath::Sign(Fark) * 1.25f;
+	// Klasik placeVehicles: uzayan dorsede (kanat 56,5 m, kule 21,5 m) arka boji dümenlidir, şahmerdanın izini sürer; dorse katı kiriştir,
+	// iki ucu da yolda. Geri giderken ve kopmada (> 6 m) iz dorsenin o anki yönünde düz kurulur, yukarıdaki kinematik geçerli kalır.
+	if (Faz != ETurFaz::Oyun || Lb < 12.f) KvIz.Reset();
+	else
+	{
+		if (Ileri < -0.05f || !KvIz.Num() || FVector2D::Distance(KvIz.Last(), Kp) > 6.f)
+		{
+			KvIz.Reset();
+			const FVector2D D0(FMath::Cos(DorseTh), FMath::Sin(DorseTh));
+			for (float b = Lb + 12.f; b >= 0.f; b -= 2.f) KvIz.Add(Kp - D0 * b);
+		}
+		else if (FVector2D::Distance(KvIz.Last(), Kp) > 0.5f) KvIz.Add(Kp);
+		if (Ileri >= -0.05f)
+			for (int32 k = KvIz.Num() - 1; k > 0; --k)
+			{
+				const FVector2D A = KvIz[k - 1], B = KvIz[k];
+				if (FVector2D::DistSquared(A, Kp) < Lb * Lb) continue;
+				float Lo = 0.f, Hi = 1.f;
+				for (int32 n = 0; n < 14; ++n) { const float M0 = (Lo + Hi) * 0.5f; if (FVector2D::DistSquared(FMath::Lerp(B, A, M0), Kp) < Lb * Lb) Lo = M0; else Hi = M0; }
+				const FVector2D Q = FMath::Lerp(B, A, Hi);
+				const float ThP = FMath::Atan2(Kp.Y - Q.Y, Kp.X - Q.X);
+				if (FMath::Abs(FMath::FindDeltaAngleRadians(Yr, ThP)) <= 1.25f) DorseTh = ThP;   // makas sınırının dışındaysa (firkete) iz bırakılır
+				break;
+			}
+		if (KvIz.Num() > 900) KvIz.RemoveAt(0, 400);   // son 250 m yeter (Klasik 3 × boji + 40 m)
+	}
 	const FVector2D Fd(FMath::Cos(DorseTh), FMath::Sin(DorseTh));
 	const float ThDeg = FMath::RadiansToDegrees(DorseTh);
 	Dorse->SetActorLocationAndRotation(H->W(Kp), H->Duz(Kp - Fd * (KvKanat() ? 28.f : 5.5f), ThDeg));
 	// Klasik: arka boji yalnız kanat ve kulede döner
 	const float Hedef = (KvKanat() || KvIs == TEXT("kule")) ? FMath::Clamp(FMath::FindDeltaAngleRadians(DorseTh, Yr) * 1.6f, -0.9f, 0.9f) : 0.f;
 	DorseSteer += (Hedef - DorseSteer) * FMath::Min(1.f, Dt * 3.f);
-	if (Dorse->Boji) Dorse->Boji->SetRelativeRotation(FRotator(0, FMath::RadiansToDegrees(bIz ? FMath::Clamp(BojiYon, -0.9f, 0.9f) : DorseSteer * 0.35f), 0));
+	if (Dorse->Boji) Dorse->Boji->SetRelativeRotation(FRotator(0, FMath::RadiansToDegrees(DorseSteer * 0.35f), 0));
 	if (Faz != ETurFaz::Oyun) { EskortS = -1.f; return; }
+	if (bOto && Lb > 12.f)
+	{
+		// deneme günlüğü (Klasik dorse-iz-denetimi.py): boji yol ekseninden en çok 6 m, makas 72°, açı atlaması 120°/sn altında; -KvGeri=S geri gitmeyi ölçer
+		const FVector2D Bq = Kp - Fd * Lb; FVector2D Bd; const FVector2D Bn = RotaNokta(RotaS(Bq), &Bd);
+		const float By = FVector2D::DotProduct(Bq - Bn, Sag(Bd)), Aci = FMath::RadiansToDegrees(FMath::FindDeltaAngleRadians(Yr, DorseTh));
+		const float Sal = Dt > 0.f ? FMath::Abs(FMath::FindDeltaAngleDegrees(KvOlcAci, Aci)) / Dt : 0.f; KvOlcAci = Aci;
+		if (KvGeriA == 0 && Sure > 1.f) { KvOlcB = FMath::Max(KvOlcB, FMath::Abs(By)); KvOlcA = FMath::Max(KvOlcA, FMath::Abs(Aci)); KvOlcS = FMath::Max(KvOlcS, Sal); }
+		if (KvGeriA == 0 && Sure > 1.f && (FMath::Abs(By) > 6.f || Sal > 120.f) && Sure > KvOlcU + 1.f)
+		{
+			KvOlcU = Sure;
+			UE_LOG(LogTemp, Warning, TEXT("KERVAN dorse asim: S %.0f, boji S %.0f yanal %.1f m, aci %.1f, sallanma %.0f, tir yanal %.1f, hiz %.1f km/sa"), RotaS(Ben.P), RotaS(Bq), By, Aci, Sal, FVector2D::DotProduct(Ben.P - RotaNokta(RotaS(Ben.P)), Sag(Bd)), Ileri * 3.6f);
+		}
+		if ((KvOlcT -= Dt) <= 0.f)
+		{
+			KvOlcT = KvGeriA ? 1.f : 60.f;
+			if (KvGeriA) { UE_LOG(LogTemp, Warning, TEXT("KERVAN geri: adim %d, hiz %.1f km/sa, boji yanal %.1f m, dorse acisi %.1f"), KvGeriA, Ileri * 3.6f, By, Aci); }
+			else UE_LOG(LogTemp, Warning, TEXT("KERVAN dorse: sure %.0f, boji en cok %.1f m (6), aci en cok %.0f (72), sallanma en cok %.0f derece/sn (120)"), Sure, KvOlcB, KvOlcA, KvOlcS);
+		}
+	}
 	// ---- kanat ucu süpürmesi: dorse boyunca ve kanat ucunda engele (direk, ağaç, bina) değerse temas sayılır
 	if (HasarBekle <= 0.f && KvKanat())
 		for (float d : { 20.f, 35.f, 50.f, 62.f, 69.f })
@@ -5156,6 +5184,16 @@ void ATurOyun::Tick(float Dt)
 				if (KvSabit <= 0.f && FVector2D::Distance(Ben.P, KvHedef) > 40.f) { Gaz = 1.f; if (Ben.Hiz * 3.6f > 24.f) { KvSabit = 80.f / 3.6f; Gaz = 0.f; } }
 			}
 			else Pilot(Ben, bKvTam ? RotaNokta(RotaS(Ben.P) + 14.f, &KvTamD) + Sag(KvTamD) * KvTamYan : Ben.Rota[Ben.Ri], Gaz, Dir, Ph);
+			// -KvGeri=S: S metresinde durur, 10 sn direksiyon kırık geri gider, 10 sn ileri, sonra "Aracı yola çıkar"; ardından sefere devam
+			if (KvGeriS > 0.f && KvGeriA == 0 && RotaS(Ben.P) > KvGeriS) { KvGeriA = 1; KvGeriT = 0.f; KvOlcT = 0.f; }
+			if (KvGeriA > 0)
+			{
+				KvGeriT += Dt;
+				if (KvGeriA == 1) { KvSabit = 0.f; bKvSerit = false; Dir = 0.f; Gaz = 0.f; bEl = true; if (Ben.Hiz < 0.3f) { KvGeriA = 2; KvGeriT = 0.f; bEl = false; } }
+				else if (KvGeriA == 2) { KvSabit = 0.f; bKvSerit = false; Gaz = -1.f; Dir = 0.4f; if (KvGeriT > 10.f) { KvGeriA = 3; KvGeriT = 0.f; } }
+				else if (KvGeriA == 3) { if (KvGeriT > 10.f) { Kurtar(); KvGeriA = 4; KvGeriT = 0.f; } }
+				else if (KvGeriT > 6.f) { KvGeriA = 0; KvGeriS = -1.f; }
+			}
 			if (bKvTam && !bDst && FVector2D::Distance(Ben.P, KvHedef) < 9.f) { Gaz = 0.f; bEl = true; }
 			Aranma = 0.f;
 		}

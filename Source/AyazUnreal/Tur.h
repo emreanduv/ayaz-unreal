@@ -313,6 +313,7 @@ public:
 	UPROPERTY() TArray<class USoundBase*> KvTirKornaS;
 	UPROPERTY() TArray<class USoundBase*> KvSinyalS;
 	TArray<FVector2D> KvIz; float KvDegD = 0.f, KvVirajFoto = -1.f;   // kanat dorsesi: şahmerdanın izi (boji bunu sürer); değen nokta (günlük)
+	int32 KvGeriA = 0; float KvGeriS = -1.f, KvGeriT = 0.f, KvOlcT = 0.f, KvOlcB = 0.f, KvOlcA = 0.f, KvOlcS = 0.f, KvOlcAci = 0.f, KvOlcU = 0.f;   // -KvGeri ve dorse ölçümü
 	bool bKvDortlu = false; int32 KvLambaFoto = 0; float KvBenKornaT = 0.f, KvSinyalT = 0.f; int32 KvBenKornaN = 0, KvSinyalYon = 0, KvSinyalK = -1;
 	void KvBenKorna();
 	void KvDortluBas();
