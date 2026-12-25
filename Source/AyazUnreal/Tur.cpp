@@ -325,6 +325,70 @@ bool ATurHarita::Bos(const FVector2D& C, float R) const
 	return true;
 }
 
+bool ATurHarita::TabelaOnu(const FVector2D& P) const
+{
+	for (const FTurTabela& T : Tabelalar)
+	{
+		const FVector2D D = P - T.P;
+		const double On = FVector2D::DotProduct(D, T.F);
+		if (On > 0. && On < 10. && FMath::Abs(FVector2D::DotProduct(D, Sag(T.F))) < T.Yari + 0.4) return true;
+	}
+	return false;
+}
+
+FVector2D ATurHarita::DirekYeri(const FVector2D& K, const FVector2D& Yon, bool bIkiYon) const
+{
+	if (!TabelaOnu(K)) return K;
+	for (float S = 0.4f; S <= 3.01f; S += 0.4f)
+		for (int32 Y = 0; Y < (bIkiYon ? 2 : 1); ++Y)
+		{
+			const FVector2D P = K + Yon * (Y ? -S : S);
+			if (Karada(P) && !IcindeMi(P, 0.3f) && !TabelaOnu(P)) return P;
+		}
+	return K;
+}
+
+bool ATurHarita::PanoSigar(const FVector2D& C, const FVector2D& Yuz, int32 YolId) const
+{
+	// pano 9 m enli; çevresinde ve önündeki 9 m'de bina, ağaç, direk olmasın, başka yola taşmasın
+	const FVector2D Yan = Sag(Yuz);
+	for (float E = -4.8f; E <= 4.81f; E += 1.6f)
+	{
+		const FVector2D P = C + Yan * E;
+		if (!Karada(P)) return false;
+		for (int32 o : Yakin(P)) if (o != YolId && SegUz(P, Dug[Yol[o].A].P, Dug[Yol[o].B].P) < Yol[o].HW + 0.8f) return false;
+	}
+	auto Kapatir = [&](const FVector2D& M, const FVector2D& F, float HD, float HE, float Pay)
+	{
+		for (float E = -4.8f; E <= 4.81f; E += 1.6f)
+			for (float On = -0.4f; On <= 9.f; On += 1.2f)
+			{
+				const FVector2D D = C + Yan * E + Yuz * On - M;
+				if (FMath::Abs(FVector2D::DotProduct(D, F)) < HD + Pay && FMath::Abs(FVector2D::DotProduct(D, Sag(F))) < HE + Pay) return true;
+			}
+		return false;
+	};
+	for (const FTurEngel& E : Engel)
+	{
+		if (FVector2D::Distance(E.C, C) > 60.) continue;
+		if (E.HE >= 0.f) { if (Kapatir(E.C, E.F, E.HD, E.HE, 1.7f)) return false; continue; }   // 1,7 m: cumba ve tente payı
+		const float Tac = E.HD > 0.4f ? 4.2f : 0.3f;   // ağaç tacı / direk
+		const FVector2D D = E.C - C;
+		const double On = FVector2D::DotProduct(D, Yuz);
+		if (On > -Tac && On < 9. && FMath::Abs(FVector2D::DotProduct(D, Yan)) < 4.5 + Tac) return false;
+	}
+	// Anadolu yakasının binaları engel listesinde değil: izlere doğrudan bak
+	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(GOsmBina) / 6; ++i)
+	{
+		const float* B = &GOsmBina[i * 6];
+		const FVector2D M(B[0], B[1]);
+		if (FVector2D::Distance(M, C) > 60.) continue;
+		const float A = FMath::DegreesToRadians(B[2]);
+		if (Kapatir(M, FVector2D(FMath::Cos(A), FMath::Sin(A)), B[4] * 0.5f, B[3] * 0.5f, 1.7f)) return false;
+	}
+	return true;
+}
+
 void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, int32 Stil)
 {
 	// İstanbul apartmanı: sıvalı pastel cephe, beyaz pencere pervazları, kiremit çatı, zemin katta dükkân
@@ -404,16 +468,23 @@ void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, i
 		G->Box(OnY + F3 * 0.8f + FVector(0, 0, 3.2f), FVector(1.6f, En * 0.82f, 0.08f), Yaw, Tente[Stil % 4], 0, 0.8f);
 		if (Rng.FRand() < 0.6f)
 		{
+			// cumbalı evde levha tentenin ön kenarında durur: duvardayken cumbanın alt silmesi yazının üstünü kesiyordu
+			const FVector Lv = OnY + F3 * (bCumba ? 1.5f : 0.06f) + FVector(0, 0, bCumba ? 3.67f : 3.75f);
+			const float LvEn = FMath::Min(En * 0.7f, 7.f);
 			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G); G->IsikliYazi(Tx);
 			Tx->SetupAttachment(G->Root);
 			Tx->RegisterComponent();
-			Tx->SetWorldLocation((OnY + F3 * 0.12f + FVector(0, 0, 3.75f)) * 100.f);
+			Tx->SetWorldLocation((Lv + F3 * 0.06f) * 100.f);
 			Tx->SetWorldRotation(R);
 			Tx->SetText(FText::FromString(Dukkan[Rng.RandRange(0, 7)]));
 			Tx->SetHorizontalAlignment(EHTA_Center);
 			Tx->SetVerticalAlignment(EVRTA_TextCenter);
 			Tx->SetWorldSize(55.f);
-			G->Box(OnY + F3 * 0.06f + FVector(0, 0, 3.75f), FVector(0.06f, FMath::Min(En * 0.7f, 7.f), 0.8f), Yaw, FLinearColor(0.004f, 0.005f, 0.012f), 0, 0.95f);
+			float YaziEn = (float)Tx->GetTextLocalSize().Y;
+			const float Sigan = LvEn * 100.f * 0.88f;   // dar cephede yazı levhaya sığacak kadar küçülür
+			if (YaziEn > Sigan) { Tx->SetWorldSize(55.f * Sigan / YaziEn); YaziEn = Sigan; }
+			G->Box(Lv, FVector(0.06f, LvEn, 0.8f), Yaw, FLinearColor(0.004f, 0.005f, 0.012f), 0, 0.95f);
+			Tabelalar.Add({ FVector2D(Lv.X, Lv.Y), F, YaziEn * 0.005f });
 		}
 	}
 }
@@ -1163,7 +1234,7 @@ void ATurHarita::Kur(ACity* InG)
 				}
 				// trafik ışığı: geçidin sağ köşesinde, kaldırımda
 				const FVector2D Ic = Uc ? D : -D;   // kavşağa doğru
-				const FVector2D K = A + D * S0 + Sag(Ic) * (Y.HW + 0.7f) - Ic * 1.5f;
+				const FVector2D K = DirekYeri(A + D * S0 + Sag(Ic) * (Y.HW + 0.7f) - Ic * 1.5f, -Ic, false);
 				if (!Karada(K) || IcindeMi(K, 0.3f)) continue;
 				G->Shape(G->Cyl, FVector(K.X, K.Y, 2.3f), FVector(0.2f, 0.2f, 4.6f), FRotator::ZeroRotator, Direk, 0, 0.5f, 0.6f);
 				const float Yy = FMath::RadiansToDegrees(FMath::Atan2(-Ic.Y, -Ic.X));
@@ -1187,7 +1258,7 @@ void ATurHarita::Kur(ACity* InG)
 			for (float Sp = 10.f; Sp < Y.Len - 8.f; Sp += 32.f, ++Say)
 			{
 				const int32 sd = (Say % 2) ? 1 : -1;
-				const FVector2D Cm = A + D * Sp, K = Cm + Rt * (sd * (Y.HW + 0.6f));
+				const FVector2D Cm = A + D * Sp, K = DirekYeri(Cm + Rt * (sd * (Y.HW + 0.6f)), D, true);
 				if (!Karada(Cm) || !Karada(K) || IcindeMi(K, 0.3f)) continue;
 				bool bUygun = true;
 				for (int32 n : { Y.A, Y.B }) if (Dug[n].R > 0.f && FVector2D::Distance(K, Dug[n].P) < Dug[n].R + 3.f) bUygun = false;
@@ -1208,10 +1279,28 @@ void ATurHarita::Kur(ACity* InG)
 	for (int32 Ck : { 2, 10, 16, 21, 26, 4 })
 	{
 		if (Kom[Nok(Ck)].Num() == 0) continue;
-		const FTurYol& Y = Yol[Kom[Nok(Ck)][0]];
-		const FVector2D C = Dug[Y.A].P + Y.Dir * (Y.Len * 0.5f) + Sag(Y.Dir) * (Y.HW + 3.5f);
+		// önü açık yer ara: önce eski yer (ilk yolun ortası, sağ yan), sonra aynı yolun başka noktaları, sonra komşu yollar
+		TArray<int32> Aday = Kom[Nok(Ck)];
+		for (int32 a = 0; a < Aday.Num() && Aday.Num() < 60; ++a)
+			for (int32 n : { Yol[Aday[a]].A, Yol[Aday[a]].B }) for (int32 o : Kom[n]) Aday.AddUnique(o);
+		const FTurYol& Y0 = Yol[Aday[0]];
+		FVector2D C = Dug[Y0.A].P + Y0.Dir * (Y0.Len * 0.5f) + Sag(Y0.Dir) * (Y0.HW + 3.5f), Yuz = -Sag(Y0.Dir);
 		if (!Karada(C)) continue;
-		const FVector2D Yuz = -Sag(Y.Dir);
+		bool bAcik = false;
+		for (int32 a = 0; a < Aday.Num() && !bAcik; ++a)
+		{
+			const FTurYol& Y = Yol[Aday[a]];
+			for (float S : { 0.5f, 0.4f, 0.6f, 0.3f, 0.7f, 0.2f, 0.8f })
+			{
+				for (float Yan : { 1.f, -1.f })
+				{
+					const FVector2D Cy = Dug[Y.A].P + Y.Dir * (Y.Len * S) + Sag(Y.Dir) * (Yan * (Y.HW + 3.5f)), Yz = Sag(Y.Dir) * -Yan;
+					if (PanoSigar(Cy, Yz, Aday[a])) { C = Cy; Yuz = Yz; bAcik = true; break; }
+				}
+				if (bAcik) break;
+			}
+		}
+		UE_LOG(LogTemp, Log, TEXT("PANO %s: %s (%.0f, %.0f)"), Pano[Pi % 6], bAcik ? TEXT("onu acik") : TEXT("acik yer yok, eski yerinde"), C.X, C.Y);
 		G->Board(FVector(C.X, C.Y, 0.f), FMath::RadiansToDegrees(FMath::Atan2(Yuz.Y, Yuz.X)), Pano[Pi++ % 6]);
 	}
 	LambaMat = Cast<UMaterialInstanceDynamic>(G->Mat(FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f));
