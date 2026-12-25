@@ -312,6 +312,7 @@ public:
 	// oyuncunun kornası, dörtlüsü, sinyali (Klasik korna, dortlu, sinyalStep)
 	UPROPERTY() TArray<class USoundBase*> KvTirKornaS;
 	UPROPERTY() TArray<class USoundBase*> KvSinyalS;
+	TArray<FVector2D> KvIz; float KvDegD = 0.f, KvVirajFoto = -1.f;   // kanat dorsesi: şahmerdanın izi (boji bunu sürer); değen nokta (günlük)
 	bool bKvDortlu = false; int32 KvLambaFoto = 0; float KvBenKornaT = 0.f, KvSinyalT = 0.f; int32 KvBenKornaN = 0, KvSinyalYon = 0, KvSinyalK = -1;
 	void KvBenKorna();
 	void KvDortluBas();
