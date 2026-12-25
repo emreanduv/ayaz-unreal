@@ -10,5 +10,6 @@ namespace Titresim
 	// Klasik titresim.js titret(ms): ms < 25 hafif, < 70 orta, değilse ağır vuruş; oyun kolunda en < 40 → 0,35, < 100 → 0,6, değilse 1.
 	void Titret(int32 Ms, APlayerController* PC);
 	// Cihazın "Hareketi azalt" ayarı (iOS UIAccessibilityIsReduceMotionEnabled; 2 sn'de bir ana iş parçacığında okunur).
+	int32 YaziTercihi();   // telefonun yazı boyutu (iOS Dynamic Type): -1 küçük, 0 olağan, 1 büyük, 2 erişilebilirlik
 	bool HareketAzalt();
 }

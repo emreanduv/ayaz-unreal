@@ -294,6 +294,8 @@ public:
 	void KvKaza(FTurSurucu& S, bool bCekici);
 	// Klasik titre() / his.js: tek titreşim kapısı (ayar kapalıysa titretmez, 140 ms içinde ikinci istek gitmez)
 	void KvTitre(int32 Ms);
+	int32 YaziB = 0;    // Yazı boyutu: 0 Otomatik, 1 Küçük, 2 Normal, 3 Büyük, 4 Çok büyük
+	int32 YaziOto() const;
 	bool bHis = true;   // Klasik SAVE.his ("Sarsıntı ve titreşim"); Ayarlar ekranı gelince oradan açılıp kapanacak
 	double KvTitreSon = -1.0; int32 KvTitreN = 0;
 	UPROPERTY() TArray<class USoundBase*> KvKornaS;   // Ses_korna1–2 (GGBotNet CC0, iki vuruş)
@@ -321,6 +323,7 @@ public:
 	TArray<FKvRaporSatir> KvRaporS; FString KvRaporNot; int32 KvYildiz = 0;
 	float KvSureSinir = 0.f;      // Klasik G.deadline (sn)
 	float KvYol = 0.f; double KvLitre = 0.0;   // Klasik G.dist (m); yakılan motorin (L)
+	bool bKvArayuz = false;   // deneme: -KvArayuz
 	bool bKvTam = false; float KvTamYaz = 0.f, KvTamCik = 0.f, KvTamYan = 2.f; FVector2D KvTamD = FVector2D(1, 0);   // deneme: -KvTam
 	int32 KvAdimBas = 0;          // deneme: -KvAdim=
 	float KvDarbe = 0.f, KvCarpBek = 0.f;
@@ -465,10 +468,26 @@ class ATurHUD : public AHUD
 public:
 	virtual void DrawHUD() override;
 private:
-	void Y(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true);
-	void YZ(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true);   // koyu zeminli (G154)
+	// AHUD'un aynı adlı işlevlerini gölgeler: net yazı tipi, çizmeden ölçme (bOlcum)
+	void GetTextSize(const FString& Str, float& W, float& H, UFont* F, float Olcek) const;
+	void DrawText(const FString& Str, FLinearColor C, float X, float Yy, UFont* F, float Olcek);
+	void DrawRect(FLinearColor C, float X, float Yy, float W, float H);
+	void DrawLine(float X0, float Y0, float X1, float Y1, FLinearColor C, float Kal = 0.f);
+	float Boy(float Ol) const;                                   // kod boyu → yazı boyutu ayarı ve taban
+	float Yuk(float Ol, bool bBuyuk = false) const;              // satır yüksekliği (px)
+	float Gn(const FString& Str, float Ol, bool bBuyuk = false) const;
+	float DugY(float EnAz, float Ol) const;                      // düğme yüksekliği: en az (1080 birimi) ya da yazının 1,45 katı
+	float OrtaGen() const;
+	void Y(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true, float EnGen = 0.f);
+	float YZ(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true, float EnGen = 0.f);   // koyu zeminli (G154); alt satırın yeri
+	TArray<FString> Sar(const FString& Str, float EnGen, float Ol, bool bBuyuk = false) const;
+	float Metin(const FString& Str, float X, float Yy, float EnGen, float Ol, FLinearColor C, bool bOrta = false);
+	float Kart(const FString& Str, float Yy, FLinearColor Zemin, FLinearColor Serit, FLinearColor C, float Ol);
+	void Eylem(ATurOyun* O, int32 Id, const FString& Str, float W, float Hh);
+	void Sigdir(float Alt, TFunctionRef<float()> Ciz);
+	float MenuCiz(ATurOyun* O, float X, float Gen);
 	void D(ATurOyun* O, int32 Id, float X, float Yy, float W, float H, const FString& Etiket, bool bSecili, float Olcek);
-	void KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
+	float KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
 	void MolaPaneli(ATurOyun* O, float W, float Hh);
 	void RaporPaneli(ATurOyun* O, float W, float Hh);   // Klasik #over: Sefer Raporu
 	void Yildiz(float X, float Yy, float R, bool bDolu);
@@ -478,5 +497,7 @@ private:
 	float YrBoy = 0.f; FVector3f YrAnahtar = FVector3f::ZeroVector;   // önbellek: genişlik, dil, yazı ölçeği değişince yeniden sarılır
 	static FString KsMetin(int32 I);
 	void Harita(ATurOyun* O, float X, float Yy, float R);
-	float S = 1.f, TB = 1.f;
+	float S = 1.f, TB = 1.f, Ub = 1.f, Tbn = 0.9f, Kc = 1.f;   // Ub yazı boyutu ayarı, Tbn gövde tabanı, Kc sığdırma
+	bool bOlcum = false, bHam = false, bDokun = false, bDar = false, bDenet = false;
+	TSet<FString> Denetlenen;   // deneme
 };

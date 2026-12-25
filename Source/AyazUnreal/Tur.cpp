@@ -72,6 +72,11 @@ struct FOsmYol { int32 A, B; float HW; int32 Tek, Ara; };
 #include "KervanSefer.h"
 #include "KervanRapor.h"
 #include "KervanVinc.h"
+#include "Engine/Font.h"
+#include "EngineFontServices.h"
+#include "Fonts/FontMeasure.h"
+#include "Styling/CoreStyle.h"
+#include "CanvasItem.h"
 // adlı yerler (çapalar): TurVeri.h'deki GOsmCapa ile aynı sıra
 static const TCHAR* GCapaAd[] = {
 	TEXT("Eminönü"), TEXT("Galata Köprüsü"), TEXT("Karaköy"), TEXT("Tophane"), TEXT("Fındıklı"), TEXT("Kabataş"), TEXT("Dolmabahçe"), TEXT("Beşiktaş"),
@@ -2269,6 +2274,7 @@ void ATurOyun::BeginPlay()
 	// -KvAdim=n: Kervan denemesine n. adımdan başla (yerel hızlı deneme; CI hepsini koşar)
 	if (int32 Kba = 0; bOto && bKervan && FParse::Value(FCommandLine::Get(), TEXT("KvAdim="), Kba)) KvAdimBas = Kba;
 	if (bOto && FParse::Param(FCommandLine::Get(), TEXT("KvDokun"))) bDokunmatik = true;   // deneme: telefon düzeni
+	bKvArayuz = bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvArayuz"));
 	bKvTam = bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvTam"));
 	if (bOto && (FotoDizin == TEXT("saved") || FotoDizin.IsEmpty())) FotoDizin = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AutoShots")));
 	{
@@ -3072,6 +3078,7 @@ void ATurOyun::Bas(int32 Id)
 	case 94: bRadyo = !bRadyo; RadyoYazi = 3.f; AyarKaydet(); break;
 	case 95: bHis = true; AyarKaydet(); KvTitre(20); break;   // Klasik his.js: açılınca titre(.4), hafif
 	case 96: bHis = false; AyarKaydet(); break;
+	case 104: case 105: case 106: case 107: case 108: YaziB = Id - 104; AyarKaydet(); break;   // Yazı boyutu
 	case 97: case 98:
 		bTr = Id == 97; Kaydet();
 		if (H) for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
@@ -3111,9 +3118,18 @@ void ATurOyun::SesUygula()
 	for (UAudioComponent* A : { MotorA, SirenA, MuzikA, CarpA, AmbA, LastikA }) if (A) A->SetVolumeMultiplier(bSes ? 1.f : 0.f);
 }
 
+int32 ATurOyun::YaziOto() const
+{
+	// Otomatik: telefonun kendi yazı boyutu ayarına bakar (iOS Dynamic Type); telefonda en az Büyük, tablet ve masaüstünde Normal
+	const int32 Tl = Titresim::YaziTercihi();   // -1 küçük, 0 olağan, 1 büyük, 2 erişilebilirlik boyu
+	const FVector2D Ek = GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport ? FVector2D(GEngine->GameViewport->Viewport->GetSizeXY()) : FVector2D(16, 9);
+	const bool bTelefon = bDokunmatik && Ek.X > Ek.Y * 1.6f;   // iPad 4:3'e yakın
+	return FMath::Clamp((bTelefon ? 3 : 2) + (Tl > 0 ? Tl : 0), 2, 4);
+}
+
 void ATurOyun::AyarKaydet()
 {
-	FFileHelper::SaveStringToFile(FString::Printf(TEXT("ayar1 %d %d %d %d"), bSes ? 1 : 0, bTelsiz ? 1 : 0, bRadyo ? 1 : 0, bHis ? 1 : 0), *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")));
+	FFileHelper::SaveStringToFile(FString::Printf(TEXT("ayar1 %d %d %d %d %d"), bSes ? 1 : 0, bTelsiz ? 1 : 0, bRadyo ? 1 : 0, bHis ? 1 : 0, YaziB), *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")));
 }
 
 void ATurOyun::AyarYukle()
@@ -3123,6 +3139,7 @@ void ATurOyun::AyarYukle()
 	S.ParseIntoArrayWS(P);
 	if (P.Num() < 5 || P[0] != TEXT("ayar1")) return;
 	bSes = P[1] != TEXT("0"); bTelsiz = P[2] != TEXT("0"); bRadyo = P[3] != TEXT("0"); bHis = P[4] != TEXT("0");
+	if (P.Num() > 5) YaziB = FMath::Clamp(FCString::Atoi(*P[5]), 0, 4);   // eski kayıtta yok: Otomatik
 }
 
 void ATurOyun::EndPlay(const EEndPlayReason::Type Neden)
@@ -4473,7 +4490,7 @@ void ATurOyun::Tick(float Dt)
 			switch (KvOtoOn)
 			{
 			case 0: Foto(TEXT("k00_dil")); break;
-			case 1: Bas(1); Bas(71); break;
+			case 1: Bas(FParse::Param(FCommandLine::Get(), TEXT("KvEn")) ? 2 : 1); FParse::Value(FCommandLine::Get(), TEXT("KvYazi="), YaziB); Bas(71); break;
 			case 2: Foto(TEXT("k00_kariyer")); UE_LOG(LogTemp, Warning, TEXT("KERVAN kariyer: siradaki sefer %d, %d kart"), KvSiradaki(), GKsSeferSay); break;
 			case 3: Bas(70); break;
 			}
@@ -4494,6 +4511,48 @@ void ATurOyun::Tick(float Dt)
 			}
 		}
 		else if (KvTamCik > 0.f) { KvTamCik -= Dt; if (KvTamCik <= 0.f) FPlatformMisc::RequestExit(false, TEXT("kvtam")); }
+		else if (!bTan && bKvArayuz && KvOtoOn >= 4)
+		{
+			// -KvArayuz: bütün arayüz ekranlarını yarım saniyede bir gezer (yazı boyutu denemesi; -KvYazi=0..4, -KvEn, -KvDokun ile)
+			if ((KvTamYaz -= Dt) > 0.f) return;
+			KvTamYaz = 0.45f;
+			const FLinearColor Uy(1.f, 0.5f, 0.45f);
+			auto Cek = [this](const TCHAR* Ad) { Foto(*FString::Printf(TEXT("y%d_%s"), YaziB, Ad)); };
+			switch (OtoAdim++)
+			{
+			case 0: AracDegis(2); break;
+			case 1: Cek(TEXT("a01_serbest")); break;
+			case 2: Bas(90); break;
+			case 3: Cek(TEXT("a02_ayarlar")); break;
+			case 4:
+			{
+				// ayar kaydı: seç, unut, dosyadan oku; eski (6. alansız) kayıt Otomatik sayılır
+				const int32 E0 = YaziB; Bas(108); YaziB = 0; AyarYukle(); const int32 E1 = YaziB;
+				const FString Dy = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")); FFileHelper::SaveStringToFile(TEXT("ayar1 1 1 1 1"), *Dy); YaziB = 0; AyarYukle();
+				UE_LOG(LogTemp, Warning, TEXT("ARAYUZ kayit: secilen 4, okunan %d; eski kayit %d (0 olmali)"), E1, YaziB);
+				Bas(104 + E0); Bas(87); break;
+			}
+			case 5: Cek(TEXT("a03_yardim")); break;
+			case 6: Bas(88); Bas(91); Bas(71); Bas(20); break;
+			case 7: Altyazi.Reset(); AltyaziT = 0.f; break;
+			case 8: Cek(TEXT("a04_spanzet")); break;
+			case 9: KvSpanzet(); for (const auto& Q : GTel) { const FString M = bTr ? Q[1] : Q[2]; if (M.Len() > Altyazi.Len()) Altyazi = M; } AltyaziT = 5.f; KvHasar = 9.5f;
+				KvToastGoster(T(TEXT("Yük kaydı! Hasar %9,5. Virajlara yavaş gir."), TEXT("Load shifted! Damage 9.5%. Take the bends slowly.")), Uy, 5.f); RadyoYazi = 5.f; break;
+			case 10: Cek(TEXT("a05_suruste_en_uzun_telsiz")); break;
+			case 11: Mola = 1; break;
+			case 12: Cek(TEXT("a06_mola")); break;
+			case 13: Mola = 0; AltyaziT = 0.f; KvToastT = 0.f; KvSureSinir = 60.f; Sure = 300.f; KvTeslimSure = 300.f; KvIndirBasla(); KvIndirP = 0.43f; KvRuz = 13.4f; bKvIndirDur = true; break;
+			case 14: Cek(TEXT("a07_vinc")); break;
+			case 15: KvIndirSifirla(); KvSonuc(); break;
+			case 16: Cek(TEXT("a08_rapor")); break;
+			case 17: Sonuc = 1; KvCeza = 1; KvHasar = 12.f; KvRaporS.Reset(); break;
+			case 18: Cek(TEXT("a09_son")); break;
+			case 19:
+				UE_LOG(LogTemp, Warning, TEXT("ARAYUZ yazi %d gezildi"), YaziB);
+				if (YaziB < 4 && FParse::Param(FCommandLine::Get(), TEXT("KvYaziHepsi"))) { Menuye(); ++YaziB; KvHasar = 0.f; KvBitti.Reset(); KvPara = 0; Bas(70); OtoAdim = 0; break; }
+				UE_LOG(LogTemp, Warning, TEXT("ARAYUZ bitti")); FPlatformMisc::RequestExit(false, TEXT("arayuz")); break;
+			}
+		}
 		else if (!bTan && bKervan && KvOtoOn >= 4 && KvAdimBas > 0) { OtoAdim = FMath::Clamp(KvAdimBas, 0, (int32)UE_ARRAY_COUNT(Kz) - 1); if (KvAdimBas > 40)
 			{
 				// oyuncunun yolu: Kariyer sekmesi, kartın başlat düğmesi
@@ -4692,6 +4751,7 @@ void ATurOyun::Tick(float Dt)
 			}
 			++OtoAdim;
 		}
+		if (int32 Ib = 0; !bKervan && OtoAdim == 0 && OtoT > 1.f && FParse::Value(FCommandLine::Get(), TEXT("KvAdim="), Ib) && Ib > 0) { Bas(1); OtoAdim = FMath::Clamp(Ib, 0, 24); OtoT = Iz[OtoAdim] - 1.f; }   // yerel hızlı deneme
 		if (!bTan && !bKervan && OtoAdim < 25 && OtoT >= Iz[OtoAdim])
 		{
 			switch (OtoAdim)
@@ -4961,37 +5021,133 @@ void ATurOyun::Tick(float Dt)
 }
 
 // ================================================================ HUD
-static const float OlcTaban = 0.66f;   // orta boy yazının okunur tabanı (Yardım paneli OlcB ile aynı; Issue #7)
-void ATurHUD::Y(const FString& Str, float X, float Yy, float Olcek, FLinearColor C, bool bOrta, bool bBuyuk)
+// Yazılar: Slate Roboto'su istenen boyda çizilir (bitmap yazı büyütülünce bulanıklaşıyordu). Boy tek yerden gelir: Boy() = kod boyu × Ayarlar'daki
+// "Yazı boyutu", gövde yazısının tabanı Tbn. Kutular, satırlar ve düğmeler yazının ölçüsüne göre açılır; Sigdir() ekrana sığmayan paneli küçültür.
+static FSlateFontInfo HudYazi(const UFont* F, float Olcek)
 {
-	UFont* F = bBuyuk ? GEngine->GetLargeFont() : GEngine->GetMediumFont();
-	float W = 0, Hh = 0;
-	if (!bBuyuk) Olcek = FMath::Max(Olcek, OlcTaban);   // 720p'de 0,55–0,62 okunmuyordu (Issue #7)
-	Olcek *= TB;
-	GetTextSize(Str, W, Hh, F, Olcek * S);
-	const float PX = bOrta ? X - W * 0.5f : X;
-	DrawText(Str, FLinearColor(0, 0, 0, C.A * 0.55f), PX + 2.f * S, Yy + 2.f * S, F, Olcek * S);
-	DrawText(Str, C, PX, Yy, F, Olcek * S);
+	// tuval yalnız UFont nesnesi olan yazı tipini çizer: motorun çalışırken pişirilen Roboto'su (Regular / Bold)
+	static TWeakObjectPtr<UFont> Rb;
+	if (!Rb.IsValid()) { Rb = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto")); if (Rb.IsValid()) Rb->AddToRoot(); }
+	return FSlateFontInfo(Rb.Get(), FMath::Max(4.f, FMath::RoundToFloat(Olcek * 9.9f * 2.f) * 0.5f), F == GEngine->GetLargeFont() ? TEXT("Bold") : TEXT("Regular"));   // 9,9: eski orta boyun 1× satır yüksekliği
 }
 
-void ATurHUD::YZ(const FString& Str, float X, float Yy, float Olcek, FLinearColor C, bool bOrta, bool bBuyuk)
+void ATurHUD::GetTextSize(const FString& Str, float& W, float& Hh, UFont* F, float Olcek) const
+{
+	W = Hh = 0.f;
+	if (!FEngineFontServices::IsInitialized()) return;
+	const TSharedPtr<FSlateFontMeasure> Om = FEngineFontServices::Get().GetFontMeasure(); if (!Om) return;
+	const FSlateFontInfo Fi = HudYazi(F, Olcek);
+	W = Om->Measure(Str, Fi).X; Hh = Om->GetMaxCharacterHeight(Fi);
+}
+
+void ATurHUD::DrawText(const FString& Str, FLinearColor C, float X, float Yy, UFont* F, float Olcek)
+{
+	if (bOlcum || !Canvas) return;
+	FCanvasTextItem It(FVector2D(FMath::RoundToFloat(X), FMath::RoundToFloat(Yy)), FText::FromString(Str), HudYazi(F, Olcek), C);
+	Canvas->DrawItem(It);
+}
+void ATurHUD::DrawRect(FLinearColor C, float X, float Yy, float W, float Hh) { if (!bOlcum) AHUD::DrawRect(C, X, Yy, W, Hh); }
+void ATurHUD::DrawLine(float X0, float Y0, float X1, float Y1, FLinearColor C, float Kal) { if (!bOlcum) AHUD::DrawLine(X0, Y0, X1, Y1, C, Kal); }
+
+float ATurHUD::Boy(float Ol) const { return bHam ? Ol : FMath::Max(Ol * FMath::Clamp(Ub, 0.85f, 1.2f), Ol >= 1.1f ? Tbn * 1.2f : Tbn) * Kc; }   // başlıklar (1,1 ve üstü) gövdeden belirgin büyük kalır
+float ATurHUD::Yuk(float Ol, bool bBuyuk) const { float a = 0, h = 0; GetTextSize(TEXT("Ğ"), a, h, bBuyuk ? GEngine->GetLargeFont() : GEngine->GetMediumFont(), Boy(Ol) * TB * S); return h; }
+float ATurHUD::Gn(const FString& Str, float Ol, bool bBuyuk) const { float w = 0, h = 0; GetTextSize(Str, w, h, bBuyuk ? GEngine->GetLargeFont() : GEngine->GetMediumFont(), Boy(Ol) * TB * S); return w; }
+
+void ATurHUD::Y(const FString& Str, float X, float Yy, float Olcek, FLinearColor C, bool bOrta, bool bBuyuk, float EnGen)
+{
+	UFont* F = bBuyuk ? GEngine->GetLargeFont() : GEngine->GetMediumFont();
+	float W = 0, Hh = 0, Ol = Boy(Olcek) * TB * S;
+	GetTextSize(Str, W, Hh, F, Ol);
+	if (EnGen > 0.f && W > EnGen) { const float H0 = Hh; Ol *= EnGen / W * 0.97f; GetTextSize(Str, W, Hh, F, Ol); Yy += (H0 - Hh) * 0.5f; }   // yere sığmayan tek satır küçülür
+	const float PX = bOrta ? X - W * 0.5f : X, Gk = FMath::Max(1.f, 2.f * S);
+	if (!bOlcum && bDenet && C.A > 0.5f)
+	{
+		// deneme: ekrandan taşan ya da okunmayacak kadar küçülen yazı günlüğe düşer
+		const float Pt = Hh / S * (bDar ? 820.f : 402.f) / 1080.f;   // telefon ekranında satır yüksekliği (nokta; ekran boyu 402; tablette 820)
+		if (PX < -1.f || PX + W > Canvas->ClipX + 1.f || Yy + Hh > Canvas->ClipY + 1.f || Yy < -1.f || (bDokun && Pt < 11.5f))
+			if (!Denetlenen.Contains(Str)) { Denetlenen.Add(Str); UE_LOG(LogTemp, Warning, TEXT("YAZI SORUN: '%s' x %.0f–%.0f y %.0f–%.0f (ekran %.0fx%.0f), satir %.1f nokta"), *Str, PX, PX + W, Yy, Yy + Hh, Canvas->ClipX, Canvas->ClipY, Pt); }
+	}
+	DrawText(Str, FLinearColor(0, 0, 0, C.A * 0.55f), PX + Gk, Yy + Gk, F, Ol);
+	DrawText(Str, C, PX, Yy, F, Ol);
+}
+
+float ATurHUD::YZ(const FString& Str, float X, float Yy, float Olcek, FLinearColor C, bool bOrta, bool bBuyuk, float EnGen)
 {
 	// G154: açık gökyüzüne/yola düşen beyaz ve sarı yazı koyu zemin üstünde. 0,55 açık gökte 2,7–3,5:1 kaldı (Dell ölçümü), kural en az 4,5:1
-	UFont* F = bBuyuk ? GEngine->GetLargeFont() : GEngine->GetMediumFont();
-	float W = 0, Hh = 0;
-	GetTextSize(Str, W, Hh, F, (bBuyuk ? Olcek : FMath::Max(Olcek, OlcTaban)) * TB * S);
-	const float PX = bOrta ? X - W * 0.5f : X, Px = 12.f * S, Py = 4.f * S;
+	const float Hh = Yuk(Olcek, bBuyuk), W = EnGen > 0.f ? FMath::Min(EnGen, Gn(Str, Olcek, bBuyuk)) : Gn(Str, Olcek, bBuyuk);
+	const float PX = bOrta ? X - W * 0.5f : X, Px = 12.f * S, Py = 3.f * S;
 	DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.78f), PX - Px, Yy - Py, W + Px * 2.f, Hh + Py * 2.f);
-	Y(Str, X, Yy, Olcek, C, bOrta, bBuyuk);
+	Y(Str, X, Yy, Olcek, C, bOrta, bBuyuk, EnGen);
+	return Yy + Hh + 14.f * S;
 }
+
+TArray<FString> ATurHUD::Sar(const FString& Str, float EnGen, float Ol, bool bBuyuk) const
+{
+	TArray<FString> Soz, Out; Str.ParseIntoArrayWS(Soz); FString Sat;
+	for (const FString& Q : Soz) { const FString Dn = Sat.IsEmpty() ? Q : Sat + TEXT(" ") + Q; if (!Sat.IsEmpty() && Gn(Dn, Ol, bBuyuk) > EnGen) { Out.Add(Sat); Sat = Q; } else Sat = Dn; }
+	if (!Sat.IsEmpty()) Out.Add(Sat);
+	return Out;
+}
+
+float ATurHUD::Metin(const FString& Str, float X, float Yy, float EnGen, float Ol, FLinearColor C, bool bOrta)
+{
+	const float Lh = Yuk(Ol);
+	for (const FString& Q : Sar(Str, EnGen, Ol)) { Y(Q, X, Yy, Ol, C, bOrta, false, EnGen); Yy += Lh; }
+	return Yy;
+}
+
+float ATurHUD::Kart(const FString& Str, float Yy, FLinearColor Zemin, FLinearColor Serit, FLinearColor C, float Ol)
+{
+	// ortadaki bilgi kartı (görev, telsiz, uyarı): genişliği sabit, yüksekliği sarılan yazı kadar; altındaki kartın yerini döndürür
+	const float W = Canvas->ClipX, Bw = OrtaGen(), Bx = (W - Bw) * 0.5f;
+	const TArray<FString> St = Sar(Str, Bw - 48.f * S, Ol);
+	const float Lh = Yuk(Ol), Ph = Lh * St.Num() + 16.f * S;
+	DrawRect(Zemin, Bx, Yy, Bw, Ph);
+	if (Serit.A > 0.f) DrawRect(Serit, Bx, Yy, 6.f * S, Ph);
+	float Yk = Yy + 8.f * S; for (const FString& Q : St) { Y(Q, W * 0.5f, Yk, Ol, C, true, false); Yk += Lh; }
+	return Yy + Ph + 10.f * S;
+}
+float ATurHUD::OrtaGen() const { return FMath::Min(Canvas->ClipX * (bDar ? 0.42f : 0.5f), 1100.f * S); }
+
+void ATurHUD::Eylem(ATurOyun* O, int32 Id, const FString& Str, float W, float Hh)
+{
+	// Klasik #act: sarı, nabız gibi parlayan eylem düğmesi (SPANZET BAĞLA, TESLİM ET)
+	const float Nb = 0.5f + 0.5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 5.f), Lh = Yuk(0.9f, true);
+	const float Aw = FMath::Max(380.f * S, Gn(Str, 0.9f, true) + 70.f * S), Ah = FMath::Max(70.f * S, Lh * 1.6f), Ax = (W - Aw) * 0.5f, Ay = Hh - 104.f * S - Ah;
+	DrawRect(FLinearColor::FromSRGBColor(FColor(255, 226, 154, (uint8)(110 + 120 * Nb))), Ax - 4.f * S, Ay - 4.f * S, Aw + 8.f * S, Ah + 8.f * S);
+	DrawRect(FLinearColor::FromSRGBColor(FColor(246, 198, 78)), Ax, Ay, Aw, Ah * 0.5f);
+	DrawRect(FLinearColor::FromSRGBColor(FColor(208, 142, 22)), Ax, Ay + Ah * 0.5f, Aw, Ah * 0.5f);
+	const float Gk = Boy(0.9f) * TB * S; UFont* F = GEngine->GetLargeFont();
+	DrawText(Str, FLinearColor::FromSRGBColor(FColor(42, 26, 0)), W * 0.5f - Gn(Str, 0.9f, true) * 0.5f, Ay + (Ah - Lh) * 0.5f, F, Gk);   // açık zeminde koyu yazı, gölgesiz (G154)
+	O->DugmeR.Add(FBox2D(FVector2D(Ax, Ay), FVector2D(Ax + Aw, Ay + Ah))); O->DugmeId.Add(Id);
+}
+
+void ATurHUD::Sigdir(float Alt, TFunctionRef<float()> Ciz)
+{
+	// önce çizmeden ölç: alt sınırı aşıyorsa yazılar (ve onlara bağlı satırlar) sığana dek küçülür
+	bOlcum = true;
+	for (Kc = 1.f; Kc > 0.5f && Ciz() > Alt; Kc -= 0.04f) {}
+	bOlcum = false; Ciz(); Kc = 1.f;
+}
+
+float ATurHUD::DugY(float EnAz, float Ol) const { return FMath::Max(EnAz * S, Yuk(Ol, true) * (bDokun ? 1.7f : 1.45f)); }   // telefonda parmak payı
 
 void ATurHUD::D(ATurOyun* O, int32 Id, float X, float Yy, float W, float Hh, const FString& Etiket, bool bSecili, float Olcek)
 {
+	if (bOlcum) return;
 	const bool bUst = O->Uzerinde == Id;
 	DrawRect(bSecili ? FLinearColor(0.85f, 0.12f, 0.1f, 0.95f) : FLinearColor(1.f, 1.f, 1.f, bUst ? 0.95f : 0.82f), X, Yy, W, Hh);
 	DrawRect(FLinearColor(0.85f, 0.12f, 0.1f, 1.f), X, Yy + Hh - 4.f * S, W, 4.f * S);
-	float Tw = 0, Th = 0; GetTextSize(Etiket, Tw, Th, GEngine->GetLargeFont(), Olcek * TB * S);   // Issue #7: sabit 16 px yerine ölçülen yükseklik
-	Y(Etiket, X + W * 0.5f, Yy + (Hh - 4.f * S - Th) * 0.5f, Olcek, bSecili ? FLinearColor::White : FLinearColor(0.08f, 0.1f, 0.14f), true);
+	const float Th = Yuk(Olcek, true), En = W - 20.f * S;
+	const FLinearColor C = bSecili ? FLinearColor::White : FLinearColor(0.02f, 0.03f, 0.05f);
+	if (bSecili) Y(Etiket, X + W * 0.5f, Yy + (Hh - 4.f * S - Th) * 0.5f, Olcek, C, true, true, En);
+	else
+	{
+		// açık zeminde koyu yazı gölgesiz: gölge harfleri bulandırıyordu
+		UFont* F = GEngine->GetLargeFont(); float Tw = Gn(Etiket, Olcek, true), Ol = Boy(Olcek) * TB * S, Hy = Th;
+		if (Tw > En) { Ol *= En / Tw * 0.97f; GetTextSize(Etiket, Tw, Hy, F, Ol); }
+		DrawText(Etiket, C, X + (W - Tw) * 0.5f, Yy + (Hh - 4.f * S - Hy) * 0.5f, F, Ol);
+	}
 	O->DugmeR.Add(FBox2D(FVector2D(X, Yy), FVector2D(X + W, Yy + Hh)));
 	O->DugmeId.Add(Id);
 }
@@ -5043,42 +5199,54 @@ FString ATurHUD::KsMetin(int32 I)
 	return M;
 }
 
-void ATurHUD::KariyerKarti(ATurOyun* O, float X, float Yy, float Gen)
+float ATurHUD::KariyerKarti(ATurOyun* O, float X, float Yy, float Gen)
 {
-	// Klasik'in kariyer kartı, satır satır aynı metinlerle (KervanSefer.h ← web renderMenu)
+	// Klasik'in kariyer kartı, satır satır aynı metinlerle (KervanSefer.h ← web renderMenu); alt kenarını döndürür
 	const int32 N = O->KvSiradaki(), Dl = O->bTr ? 0 : 1;
 	const FLinearColor Beyaz(1, 1, 1), Sari(1.f, 0.82f, 0.2f), Neg(1.f, 0.45f, 0.4f), Pos(0.5f, 0.95f, 0.55f), Sol(0.75f, 0.8f, 0.86f);
-	int32 Sat = 0; for (const FKsSatir& R : GKsSatir) if (R.N == N - 1 && R.Dil == Dl) ++Sat;
-	const float Sh = 34.f * S, Hk = 80.f * S + Sat * Sh + 70.f * S;
-	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.5f), X, Yy, Gen, Hk);
+	const float Lh = Yuk(0.55f), Sh = Lh * 1.12f, Bh = Yuk(0.95f, true), Pad = 24.f * S;
+	float Eg = 0.f;
+	for (const FKsSatir& R : GKsSatir) if (R.N == N - 1 && R.Dil == Dl) Eg = FMath::Max(Eg, Gn(KsMetin(R.Etiket), 0.55f));
+	Eg = FMath::Min(Eg, Gen * 0.42f);
+	const float Dgen = Gen - Eg - Pad * 2.f - 28.f * S;   // uzun değer alt satıra sarılır
+	int32 Sat = 0; for (const FKsSatir& R : GKsSatir) if (R.N == N - 1 && R.Dil == Dl) Sat += FMath::Max(1, Sar(KsMetin(R.Deger), Dgen, 0.55f).Num());
+	const float Hk = 14.f * S + Bh + 10.f * S + Sat * Sh + 6.f * S + Lh + 14.f * S;
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.62f), X, Yy, Gen, Hk);
 	DrawRect(FLinearColor(0.85f, 0.12f, 0.1f), X, Yy, 6.f * S, Hk);
-	for (const FKsBas& B : GKsBas) if (B.N == N - 1 && B.Dil == Dl) { Y(KsMetin(B.Baslik), X + 24.f * S, Yy + 18.f * S, 0.95f, Beyaz); break; }
-	float Ry = Yy + 80.f * S;
+	for (const FKsBas& B : GKsBas) if (B.N == N - 1 && B.Dil == Dl) { Y(KsMetin(B.Baslik), X + Pad, Yy + 14.f * S, 0.95f, Beyaz, false, true, Gen - Pad * 2.f); break; }
+	float Ry = Yy + 24.f * S + Bh;
 	for (const FKsSatir& R : GKsSatir)
 	{
 		if (R.N != N - 1 || R.Dil != Dl) continue;
-		Y(KsMetin(R.Etiket), X + 24.f * S, Ry, 0.55f, Sol, false, false);
-		FString V = KsMetin(R.Deger); if (V.Len() > 52) V = V.Left(50) + TEXT("…");
-		Y(V, X + Gen * 0.42f, Ry, 0.55f, R.Renk == 1 ? Neg : (R.Renk == 2 ? Pos : Beyaz), false, false);
-		Ry += Sh;
+		Y(KsMetin(R.Etiket), X + Pad, Ry, 0.55f, Sol, false, false, Eg);
+		const TArray<FString> Ds = Sar(KsMetin(R.Deger), Dgen, 0.55f);
+		for (const FString& Q : Ds) { Y(Q, X + Pad + Eg + 28.f * S, Ry, 0.55f, R.Renk == 1 ? Neg : (R.Renk == 2 ? Pos : Beyaz), false, false, Dgen); Ry += Sh; }
+		if (!Ds.Num()) Ry += Sh;
 	}
-	for (const FKsBas& B : GKsBas) if (B.N == N - 1 && B.Dil == Dl) { Y(KsMetin(B.Alt), X + 24.f * S, Ry + 14.f * S, 0.55f, Sari, false, false); break; }
+	for (const FKsBas& B : GKsBas) if (B.N == N - 1 && B.Dil == Dl) { Y(KsMetin(B.Alt), X + Pad, Ry + 6.f * S, 0.55f, Sari, false, false, Gen - Pad * 2.f); break; }
 	// tamamlanan / toplam (Klasik ana ekran sayaçları)
-	const float Sy = Yy + Hk + 18.f * S;
-	Y(FString::Printf(TEXT("%s: %lld TL   ·   %s: %.1f km   ·   %s: %d / 1923"), *KsMetin(GKsUi[5][Dl]), O->KvPara, *KsMetin(GKsUi[6][Dl]), O->KvKm, *KsMetin(GKsUi[7][Dl]), O->KvBitti.Num()), X, Sy, 0.55f, Sari, false, false);
-	const float By = Sy + 50.f * S;
-	if (O->KvOynanir(N))
+	float Sy = Yy + Hk + 10.f * S;
+	FString Tk = FString::Printf(TEXT("%.1f"), O->KvKm); if (O->bTr) Tk.ReplaceInline(TEXT("."), TEXT(","));
 	{
-		D(O, 20, X, By, Gen * 0.5f, 80.f * S, KsMetin(GKsUi[2][Dl]), true, 1.f);
-		D(O, 90, X + Gen * 0.5f + 16.f * S, By, Gen * 0.5f - 16.f * S, 80.f * S, O->T(TEXT("Ayarlar"), TEXT("Settings")), false, 0.85f);
+		const TArray<FString> Ts = Sar(FString::Printf(TEXT("%s: %lld TL   ·   %s: %s km   ·   %s: %d / 1923"), *KsMetin(GKsUi[5][Dl]), O->KvPara, *KsMetin(GKsUi[6][Dl]), *Tk, *KsMetin(GKsUi[7][Dl]), O->KvBitti.Num()), Gen - 24.f * S, 0.55f);
+		DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.78f), X, Sy, Gen, Ts.Num() * Lh + 8.f * S);
+		float Ty = Sy + 4.f * S; for (const FString& Q : Ts) { Y(Q, X + 12.f * S, Ty, 0.55f, Sari, false, false); Ty += Lh; }
+		Sy = Ty + 4.f * S;
 	}
+	const FString Hz = O->T(TEXT("Bu sefer Modern'de hazırlanıyor · Klasik'te oynanabilir"), TEXT("This job is being built in Modern · playable in Classic"));
+	const TArray<FString> Hs = Sar(Hz, Gen * 0.68f - 24.f * S, 0.6f);
+	const float By = Sy + 12.f * S, Dh = O->KvOynanir(N) ? DugY(76.f, 1.f) : FMath::Max(DugY(76.f, 1.f), Hs.Num() * Lh + 16.f * S);
+	const bool bOyn = O->KvOynanir(N);
+	if (bOyn) D(O, 20, X, By, Gen * 0.5f, Dh, KsMetin(GKsUi[2][Dl]), true, 1.f);
 	else
 	{
 		// bu sefer Modern'de henüz kurulmadı: düğme yerine dürüst not
-		DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.18f), X, By, Gen, 80.f * S);
-		Y(O->T(TEXT("Bu sefer Modern'de hazırlanıyor · Klasik'te oynanabilir"), TEXT("This job is being built in Modern · playable in Classic")), X + Gen * 0.5f, By + 22.f * S, 0.62f, Beyaz, true, false);
-		D(O, 90, X, By + 96.f * S, Gen * 0.5f, 64.f * S, O->T(TEXT("Ayarlar"), TEXT("Settings")), false, 0.75f);
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.62f), X, By, Gen * 0.68f, Dh);
+		float Hy = By + (Dh - Lh * Hs.Num()) * 0.5f; for (const FString& Q : Hs) { Y(Q, X + Gen * 0.34f, Hy, 0.6f, Beyaz, true, false); Hy += Lh; }
 	}
+	const float Ax = X + Gen * (bOyn ? 0.5f : 0.68f) + 16.f * S;
+	D(O, 90, Ax, By, X + Gen - Ax, Dh, O->T(TEXT("Ayarlar"), TEXT("Settings")), false, 0.85f);
+	return By + Dh;
 }
 
 void ATurHUD::Yildiz(float X, float Yy, float R, bool bDolu)
@@ -5099,57 +5267,43 @@ void ATurHUD::RaporPaneli(ATurOyun* O, float W, float Hh)
 	// Klasik #over: "Sefer Raporu" + "Sefer n", yıldızlar, satırlar, not; Sonraki Sefer · Tekrar Dene · Ana Menü; imza
 	const FLinearColor Beyaz(1, 1, 1), Sari(1.f, 0.82f, 0.2f), Sol(0.78f, 0.83f, 0.88f), Neg(1.f, 0.5f, 0.45f), Pos(0.5f, 0.95f, 0.55f);
 	DrawRect(FLinearColor(0.f, 0.03f, 0.08f, 0.6f), 0, 0, W, Hh);
-	UFont* F = GEngine->GetMediumFont();
-	const float Pw = FMath::Min(W * 0.86f, (O->bDokunmatik ? 1500.f : 1120.f) * S), Px = (W - Pw) * 0.5f, Pad = 30.f * S;
-	const float Bas0 = 84.f * S, Yil = 84.f * S, Dug = 72.f * S, Imz = 44.f * S;
-	const int32 Ss = FMath::Max(1, O->KvRaporS.Num());
-	TArray<FString> Not;
-	float Ol = 1.05f, h0 = 0.f, Sabit = 0.f, Sh = 0.f;
-	// sığan en büyük yazı: satırlar ve sarılan not yüksekliğe, en uzun ad + değer genişliğe sığana dek küçülür (taban OlcTaban)
-	for (;; Ol = FMath::Max(OlcTaban, Ol - 0.03f))
+	const float Pw = FMath::Min(W * 0.9f, (O->bDokunmatik ? 1700.f : 1200.f) * S), Px = (W - Pw) * 0.5f, Pad = 30.f * S;
+	float Ph = Hh;   // ilk ölçüm geçişinde bulunur, çizimde zemin olur
+	Sigdir(Hh - 16.f * S, [&]() -> float
 	{
-		auto Gen = [&](const FString& Q) { float a = 0, b = 0; GetTextSize(Q, a, b, F, Ol * TB * S); return a; };
-		float w0 = 0.f; GetTextSize(TEXT("ÇĞŞgy"), w0, h0, F, Ol * TB * S);
-		Not.Reset(); TArray<FString> Sz; O->KvRaporNot.ParseIntoArrayWS(Sz); FString Sat;
-		for (const FString& Q : Sz) { const FString Dn = Sat.IsEmpty() ? Q : Sat + TEXT(" ") + Q; if (Gen(Dn) > Pw - Pad * 2.f && !Sat.IsEmpty()) { Not.Add(Sat); Sat = Q; } else Sat = Dn; }
-		if (!Sat.IsEmpty()) Not.Add(Sat);
-		float Eg = 0.f; for (const FKvRaporSatir& R : O->KvRaporS) Eg = FMath::Max(Eg, Gen(R.A) + Gen(R.B));
-		Sabit = Bas0 + Yil + Not.Num() * h0 + 24.f * S + Dug + Imz + 24.f * S;
-		Sh = FMath::Min(h0 * 1.35f, (Hh - 40.f * S - Sabit) / Ss);
-		if (Ol <= OlcTaban || (Sh >= h0 * 1.15f && Eg + 40.f * S <= Pw - Pad * 2.f)) break;
-	}
-	const float Ph = Sabit + Sh * O->KvRaporS.Num(), Py = FMath::Max(10.f * S, (Hh - Ph) * 0.5f);
-	DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.88f), Px, Py, Pw, Ph);
-	DrawRect(FLinearColor(0.85f, 0.12f, 0.1f), Px, Py, Pw, 6.f * S);
-	Y(O->T(TEXT("Sefer Raporu"), TEXT("Job Report")), Px + Pad, Py + 22.f * S, 1.f, Beyaz);
-	{
+		const float Py = bOlcum ? 0.f : FMath::Max(8.f * S, (Hh - Ph) * 0.5f);
+		DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.9f), Px, Py, Pw, Ph);
+		DrawRect(FLinearColor(0.85f, 0.12f, 0.1f), Px, Py, Pw, 6.f * S);
+		// başlık satırı: solda başlık, ortada yıldızlar, sağda sefer no (yıldızlar ayrı sıra tutmaz: satırlara yer kalır)
+		const float Bh = FMath::Max(Yuk(1.2f, true), 76.f * S), Yb = Py + 14.f * S;
+		Y(O->T(TEXT("Sefer Raporu"), TEXT("Job Report")), Px + Pad, Yb + (Bh - Yuk(1.2f, true)) * 0.5f, 1.2f, Beyaz, false, true, Pw * 0.34f);
 		const FString Sn = FString::Printf(TEXT("%s %d"), *O->T(TEXT("Sefer"), TEXT("Job")), O->KvSeferN);
-		float a = 0, b = 0; GetTextSize(Sn, a, b, F, 0.8f * TB * S);
-		Y(Sn, Px + Pw - Pad - a, Py + 30.f * S, 0.8f, Sari, false, false);
-	}
-	float Yk = Py + Bas0;
-	for (int32 k = 0; k < 3; ++k) Yildiz(W * 0.5f + (k - 1) * 84.f * S, Yk + Yil * 0.45f, 34.f * S, k < O->KvYildiz);
-	Yk += Yil;
-	for (int32 i = 0; i < O->KvRaporS.Num(); ++i)
-	{
-		const FKvRaporSatir& R = O->KvRaporS[i];
-		const bool bNet = i == O->KvRaporS.Num() - 1;
-		if (bNet) DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.1f), Px + Pad * 0.5f, Yk, Pw - Pad, Sh);
-		else DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.08f), Px + Pad, Yk + Sh - 1.f, Pw - Pad * 2.f, 1.f);
-		const float Ty = Yk + (Sh - h0) * 0.5f;
-		Y(R.A, Px + Pad, Ty, Ol, bNet ? Beyaz : Sol, false, false);
-		float a = 0, b = 0; GetTextSize(R.B, a, b, F, Ol * TB * S);
-		Y(R.B, Px + Pw - Pad - a, Ty, Ol, R.Renk == 1 ? Neg : (R.Renk == 2 ? Pos : Beyaz), false, false);
-		Yk += Sh;
-	}
-	Yk += 10.f * S;
-	for (const FString& Q : Not) { Y(Q, W * 0.5f, Yk, Ol, Sol, true, false); Yk += h0; }
-	Yk += 14.f * S;
-	const float Bw = (Pw - Pad * 2.f - 32.f * S) / 3.f;
-	D(O, 102, Px + Pad, Yk, Bw, Dug, O->T(TEXT("Sonraki Sefer"), TEXT("Next Job")), true, 0.8f);
-	D(O, 30, Px + Pad + Bw + 16.f * S, Yk, Bw, Dug, O->T(TEXT("Tekrar Dene"), TEXT("Try Again")), false, 0.8f);
-	D(O, 31, Px + Pad + (Bw + 16.f * S) * 2.f, Yk, Bw, Dug, O->T(TEXT("Ana Menü"), TEXT("Main Menu")), false, 0.8f);
-	Y(TEXT("Bir Mr. Anduv! yapımıdır."), W * 0.5f, Yk + Dug + 8.f * S, OlcTaban, Beyaz, true, false);
+		Y(Sn, Px + Pw - Pad - Gn(Sn, 0.8f), Yb + (Bh - Yuk(0.8f)) * 0.5f, 0.8f, Sari, false, false);
+		if (!bOlcum) for (int32 k = 0; k < 3; ++k) Yildiz(W * 0.5f + (k - 1) * 84.f * S, Yb + Bh * 0.52f, 36.f * S, k < O->KvYildiz);
+		float Yk = Yb + Bh + 8.f * S;
+		const float Lh = Yuk(0.8f), Sh = Lh * 1.12f;
+		for (int32 i = 0; i < O->KvRaporS.Num(); ++i)
+		{
+			const FKvRaporSatir& R = O->KvRaporS[i];
+			const bool bNet = i == O->KvRaporS.Num() - 1;
+			if (bNet) DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.1f), Px + Pad * 0.5f, Yk, Pw - Pad, Sh);
+			else DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.08f), Px + Pad, Yk + Sh - 1.f, Pw - Pad * 2.f, 1.f);
+			const float Dg = Gn(R.B, 0.8f), Ty = Yk + (Sh - Lh) * 0.5f;
+			Y(R.A, Px + Pad, Ty, 0.8f, bNet ? Beyaz : Sol, false, false, Pw - Pad * 2.f - Dg - 24.f * S);
+			Y(R.B, Px + Pw - Pad - Dg, Ty, 0.8f, R.Renk == 1 ? Neg : (R.Renk == 2 ? Pos : Beyaz), false, false);
+			Yk += Sh;
+		}
+		Yk = Metin(O->KvRaporNot, W * 0.5f, Yk + 8.f * S, Pw - Pad * 2.f, 0.8f, Sol, true) + 10.f * S;
+		const float Bw = (Pw - Pad * 2.f - 32.f * S) / 3.f, Dh = DugY(70.f, 0.8f);
+		D(O, 102, Px + Pad, Yk, Bw, Dh, O->T(TEXT("Sonraki Sefer"), TEXT("Next Job")), true, 0.8f);
+		D(O, 30, Px + Pad + Bw + 16.f * S, Yk, Bw, Dh, O->T(TEXT("Tekrar Dene"), TEXT("Try Again")), false, 0.8f);
+		D(O, 31, Px + Pad + (Bw + 16.f * S) * 2.f, Yk, Bw, Dh, O->T(TEXT("Ana Menü"), TEXT("Main Menu")), false, 0.8f);
+		Yk += Dh + 6.f * S;
+		Y(TEXT("Bir Mr. Anduv! yapımıdır."), W * 0.5f, Yk, 0.6f, Beyaz, true, false);
+		Yk += Yuk(0.6f) + 8.f * S;
+		if (bOlcum) Ph = Yk;
+		return Yk;
+	});
 }
 
 void ATurHUD::MolaPaneli(ATurOyun* O, float W, float Hh)
@@ -5158,64 +5312,90 @@ void ATurHUD::MolaPaneli(ATurOyun* O, float W, float Hh)
 	// G128 gereği ses düğmeleri de burada: Ses · Telsiz · FM (Klasik Ayarlar satırlarıyla aynı anahtarlar). Fotoğraf modu Modern'e gelince eklenecek.
 	const FLinearColor Beyaz(1.f, 1.f, 1.f), Sari(1.f, 0.82f, 0.2f), Kirmizi(0.85f, 0.12f, 0.1f);
 	DrawRect(FLinearColor(0.f, 0.03f, 0.08f, 0.6f), 0, 0, W, Hh);
-	const float Pw = FMath::Min(W - 40.f * S, 1040.f * S), Px = (W - Pw) * 0.5f;
-	const float Bh = 76.f * S, Gp = 14.f * S, Sh = 60.f * S, Iw = Pw - 48.f * S, Cw = (Iw - Gp) * 0.5f;
-	const float Ph = 96.f * S + (Bh + Gp) * 4.f + Sh + Gp + 56.f * S;
-	const float Py = FMath::Max(16.f * S, (Hh - Ph) * 0.5f), X0 = Px + 24.f * S;
-	DrawRect(FLinearColor(0.04f, 0.06f, 0.1f, 0.94f), Px, Py, Pw, Ph);
-	DrawRect(Kirmizi, Px, Py, Pw, 6.f * S);
-	Y(O->T(TEXT("Mola"), TEXT("Paused")), X0, Py + 22.f * S, 1.1f, Beyaz);
-	Y(TEXT("II"), Px + Pw - 70.f * S, Py + 22.f * S, 1.1f, Sari);
-	float Yy = Py + 96.f * S;
-	D(O, 80, X0, Yy, Iw, Bh, O->T(TEXT("Devam"), TEXT("Resume")), true, 0.9f); Yy += Bh + Gp;
-	D(O, 81, X0, Yy, O->bKervan ? Cw : Iw, Bh, O->T(TEXT("Yeniden Başla"), TEXT("Restart")), false, 0.72f);
-	if (O->bKervan) D(O, 82, X0 + Cw + Gp, Yy, Cw, Bh, O->T(TEXT("Aracı yola çıkar"), TEXT("Put truck back on road")), false, 0.72f);
-	Yy += Bh + Gp;
-	D(O, 87, X0, Yy, Cw, Bh, KsMetin(GKsYardimUi[0][O->bTr ? 0 : 1]), false, 0.72f);   // Klasik pHelp: T('help')
-	D(O, 84, X0 + Cw + Gp, Yy, Cw, Bh, O->T(TEXT("Ayarlar"), TEXT("Settings")), false, 0.72f);
-	Yy += Bh + Gp;
-	const bool bEmin = O->MolaMenuT >= 0.0 && FPlatformTime::Seconds() - O->MolaMenuT <= 4.0;
-	D(O, 86, X0, Yy, Iw, Bh, bEmin ? O->T(TEXT("Emin misin? Sefer biter"), TEXT("Sure? The run ends")) : O->T(TEXT("Ana Menü"), TEXT("Main Menu")), bEmin, 0.72f);
-	Yy += Bh + Gp;
-	const FString Ac = O->T(TEXT("Açık"), TEXT("On")), Kp = O->T(TEXT("Kapalı"), TEXT("Off"));
-	const int32 Ns = O->bRadyoVar ? 3 : 2;
-	const float Sw = (Iw - Gp * (Ns - 1)) / Ns;
-	D(O, 92, X0, Yy, Sw, Sh, O->T(TEXT("Ses"), TEXT("Sound")) + TEXT(": ") + (O->bSes ? Ac : Kp), false, 0.6f);
-	D(O, 93, X0 + Sw + Gp, Yy, Sw, Sh, O->T(TEXT("Telsiz"), TEXT("Radio calls")) + TEXT(": ") + (O->bTelsiz ? Ac : Kp), false, 0.6f);
-	if (Ns == 3) D(O, 94, X0 + (Sw + Gp) * 2.f, Yy, Sw, Sh, FString(TEXT("FM: ")) + (O->bRadyo ? Ac : Kp), false, 0.6f);
-	Yy += Sh + Gp;
-	Y(TEXT("Bir Mr. Anduv! yapımıdır."), W * 0.5f, Yy + 8.f * S, 0.6f, Beyaz, true, false);
+	const float Pw = FMath::Min(W - 40.f * S, (O->bDokunmatik ? 1400.f : 1100.f) * S), Px = (W - Pw) * 0.5f, X0 = Px + 24.f * S;
+	const float Gp = 14.f * S, Iw = Pw - 48.f * S, Cw = (Iw - Gp) * 0.5f;
+	float Ph = Hh;
+	Sigdir(Hh - 16.f * S, [&]() -> float
+	{
+		const float Py = bOlcum ? 0.f : FMath::Max(8.f * S, (Hh - Ph) * 0.5f), Bh = DugY(76.f, 0.9f), Sh = DugY(60.f, 0.6f);
+		DrawRect(FLinearColor(0.04f, 0.06f, 0.1f, 0.94f), Px, Py, Pw, Ph);
+		DrawRect(Kirmizi, Px, Py, Pw, 6.f * S);
+		Y(O->T(TEXT("Mola"), TEXT("Paused")), X0, Py + 16.f * S, 1.2f, Beyaz);
+		Y(TEXT("II"), Px + Pw - 70.f * S, Py + 16.f * S, 1.2f, Sari);
+		float Yy = Py + 28.f * S + Yuk(1.2f, true);
+		D(O, 80, X0, Yy, Iw, Bh, O->T(TEXT("Devam"), TEXT("Resume")), true, 0.9f); Yy += Bh + Gp;
+		D(O, 81, X0, Yy, O->bKervan ? Cw : Iw, Bh, O->T(TEXT("Yeniden Başla"), TEXT("Restart")), false, 0.8f);
+		if (O->bKervan) D(O, 82, X0 + Cw + Gp, Yy, Cw, Bh, O->T(TEXT("Aracı yola çıkar"), TEXT("Put truck back on road")), false, 0.8f);
+		Yy += Bh + Gp;
+		D(O, 87, X0, Yy, Cw, Bh, KsMetin(GKsYardimUi[0][O->bTr ? 0 : 1]), false, 0.8f);   // Klasik pHelp: T('help')
+		D(O, 84, X0 + Cw + Gp, Yy, Cw, Bh, O->T(TEXT("Ayarlar"), TEXT("Settings")), false, 0.8f);
+		Yy += Bh + Gp;
+		const bool bEmin = O->MolaMenuT >= 0.0 && FPlatformTime::Seconds() - O->MolaMenuT <= 4.0;
+		D(O, 86, X0, Yy, Iw, Bh, bEmin ? O->T(TEXT("Emin misin? Sefer biter"), TEXT("Sure? The run ends")) : O->T(TEXT("Ana Menü"), TEXT("Main Menu")), bEmin, 0.8f);
+		Yy += Bh + Gp;
+		const FString Ac = O->T(TEXT("Açık"), TEXT("On")), Kp = O->T(TEXT("Kapalı"), TEXT("Off"));
+		const int32 Ns = O->bRadyoVar ? 3 : 2;
+		const float Sw = (Iw - Gp * (Ns - 1)) / Ns;
+		D(O, 92, X0, Yy, Sw, Sh, O->T(TEXT("Ses"), TEXT("Sound")) + TEXT(": ") + (O->bSes ? Ac : Kp), false, 0.6f);
+		D(O, 93, X0 + Sw + Gp, Yy, Sw, Sh, O->T(TEXT("Telsiz"), TEXT("Radio calls")) + TEXT(": ") + (O->bTelsiz ? Ac : Kp), false, 0.6f);
+		if (Ns == 3) D(O, 94, X0 + (Sw + Gp) * 2.f, Yy, Sw, Sh, FString(TEXT("FM: ")) + (O->bRadyo ? Ac : Kp), false, 0.6f);
+		Yy += Sh + 10.f * S;
+		Y(TEXT("Bir Mr. Anduv! yapımıdır."), W * 0.5f, Yy, 0.6f, Beyaz, true, false);
+		Yy += Yuk(0.6f) + 10.f * S;
+		if (bOlcum) Ph = Yy;
+		return Yy;
+	});
 }
 
 void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 {
 	// Klasik #setp satırları (Modern'de karşılığı olanlar): Dil · Ses · Telsiz anonsları · Mr. Anduv! FM · Sarsıntı ve titreşim (his.js) · Nasıl Oynanır (sHelp: Aç); imza.
+	// Yazı boyutu (Emre, 25 Ara 2026: "her oyun ve uygulamamızın settings kısmına ölçek seçimleri"): Otomatik · Küçük · Normal · Büyük · Çok büyük, hemen uygulanır ki sonucu görülsün.
 	const FLinearColor Beyaz(1.f, 1.f, 1.f), Kirmizi(0.85f, 0.12f, 0.1f), Sol(0.8f, 0.86f, 0.8f);
 	DrawRect(FLinearColor(0.f, 0.03f, 0.08f, 0.66f), 0, 0, W, Hh);
-	const int32 Nr = O->bRadyoVar ? 6 : 5;
-	const float Pw = FMath::Min(W - 40.f * S, 1100.f * S), Px = (W - Pw) * 0.5f, Rh = 66.f * S, Gp = 12.f * S;
-	const float Ph = 96.f * S + Nr * (Rh + Gp) + 50.f * S;
-	const float Py = FMath::Max(16.f * S, (Hh - Ph) * 0.5f), X0 = Px + 24.f * S, Iw = Pw - 48.f * S;
-	DrawRect(FLinearColor(0.04f, 0.06f, 0.1f, 0.95f), Px, Py, Pw, Ph);
-	DrawRect(Kirmizi, Px, Py, Pw, 6.f * S);
-	Y(O->T(TEXT("Ayarlar"), TEXT("Settings")), X0, Py + 22.f * S, 1.1f, Beyaz);
-	D(O, 91, Px + Pw - 24.f * S - 200.f * S, Py + 18.f * S, 200.f * S, 60.f * S, O->T(TEXT("Kapat"), TEXT("Close")), false, 0.6f);
-	const FString Ac = O->T(TEXT("Açık"), TEXT("On")), Kp = O->T(TEXT("Kapalı"), TEXT("Off"));
-	const float Bw = FMath::Min(240.f * S, Iw * 0.22f), Bx2 = X0 + Iw - Bw, Bx1 = Bx2 - Bw - Gp;
-	float Yy = Py + 96.f * S;
-	auto Etiket = [&](const FString& E) { Y(E, X0, Yy + Rh * 0.5f - 14.f * S * TB, 0.6f, Sol, false, false); };
-	Etiket(O->T(TEXT("Dil"), TEXT("Language")));
-	D(O, 97, Bx1, Yy, Bw, Rh, TEXT("Türkçe"), O->bTr, 0.6f); D(O, 98, Bx2, Yy, Bw, Rh, TEXT("English"), !O->bTr, 0.6f); Yy += Rh + Gp;
-	Etiket(O->T(TEXT("Ses"), TEXT("Sound")));
-	D(O, 92, Bx2, Yy, Bw, Rh, O->bSes ? Ac : Kp, false, 0.6f); Yy += Rh + Gp;
-	Etiket(O->T(TEXT("Telsiz anonsları (refakat, merkez)"), TEXT("Radio calls (escort, dispatch)")));
-	D(O, 93, Bx2, Yy, Bw, Rh, O->bTelsiz ? O->T(TEXT("AÇIK"), TEXT("ON")) : O->T(TEXT("KAPALI"), TEXT("OFF")), false, 0.6f); Yy += Rh + Gp;
-	if (O->bRadyoVar) { Etiket(TEXT("Mr. Anduv! FM")); D(O, 94, Bx2, Yy, Bw, Rh, O->bRadyo ? Ac : Kp, false, 0.6f); Yy += Rh + Gp; }
-	Etiket(O->T(TEXT("Sarsıntı ve titreşim"), TEXT("Shake and vibration")));
-	D(O, 95, Bx1, Yy, Bw, Rh, Ac, O->bHis, 0.6f); D(O, 96, Bx2, Yy, Bw, Rh, Kp, !O->bHis, 0.6f); Yy += Rh + Gp;
-	Etiket(KsMetin(GKsYardimUi[0][O->bTr ? 0 : 1]));
-	D(O, 87, Bx2, Yy, Bw, Rh, O->T(TEXT("Aç"), TEXT("Open")), false, 0.6f); Yy += Rh + Gp;
-	Y(TEXT("Bir Mr. Anduv! yapımıdır."), X0, Yy + 6.f * S, 0.6f, Beyaz, false, false);
+	const float Pw = FMath::Min(W - 40.f * S, (O->bDokunmatik ? 1600.f : 1200.f) * S), Px = (W - Pw) * 0.5f, Gp = 10.f * S, X0 = Px + 24.f * S, Iw = Pw - 48.f * S;
+	float Ph = Hh;
+	Sigdir(Hh - 16.f * S, [&]() -> float
+	{
+		const float Py = bOlcum ? 0.f : FMath::Max(8.f * S, (Hh - Ph) * 0.5f), Rh = DugY(62.f, 0.6f), Bas = FMath::Max(Yuk(1.2f, true), Rh);
+		DrawRect(FLinearColor(0.04f, 0.06f, 0.1f, 0.95f), Px, Py, Pw, Ph);
+		DrawRect(Kirmizi, Px, Py, Pw, 6.f * S);
+		Y(O->T(TEXT("Ayarlar"), TEXT("Settings")), X0, Py + 14.f * S + (Bas - Yuk(1.2f, true)) * 0.5f, 1.2f, Beyaz);
+		const float Bw = Iw * 0.2f, Bx2 = X0 + Iw - Bw, Bx1 = Bx2 - Bw - Gp;
+		D(O, 91, Bx2, Py + 16.f * S, Bw, Rh, O->T(TEXT("Kapat"), TEXT("Close")), false, 0.6f);
+		const FString Ac = O->T(TEXT("Açık"), TEXT("On")), Kp = O->T(TEXT("Kapalı"), TEXT("Off"));
+		float Yy = Py + 28.f * S + Bas;
+		auto Etiket = [&](const FString& E, float Gen) { Y(E, X0, Yy + (Rh - Yuk(0.6f)) * 0.5f, 0.6f, Sol, false, false, Gen - 20.f * S); };
+		Etiket(O->T(TEXT("Yazı boyutu"), TEXT("Text size")), Iw * 0.2f);
+		{
+			static const TCHAR* BTr[5] = { TEXT("Otomatik"), TEXT("Küçük"), TEXT("Normal"), TEXT("Büyük"), TEXT("Çok büyük") };
+			static const TCHAR* BEn[5] = { TEXT("Auto"), TEXT("Small"), TEXT("Normal"), TEXT("Large"), TEXT("Extra large") };
+			const float Yx = X0 + Iw * 0.2f, Yg = Iw * 0.8f - Gp * 4.f; float Xb = Yx;
+			static const float Pay[5] = { 0.3f, 0.155f, 0.165f, 0.165f, 0.215f };
+			for (int32 k = 0; k < 5; ++k)
+			{
+				FString E = O->bTr ? BTr[k] : BEn[k];
+				if (k == 0) E += FString::Printf(TEXT(" (%s)"), O->bTr ? BTr[O->YaziOto()] : BEn[O->YaziOto()]);   // G163: Otomatik neyi seçtiğini satırda gösterir
+				D(O, 104 + k, Xb, Yy, Yg * Pay[k], Rh, E, O->YaziB == k, 0.6f); Xb += Yg * Pay[k] + Gp;
+			}
+		}
+		Yy += Rh + Gp;
+		Etiket(O->T(TEXT("Dil"), TEXT("Language")), Iw * 0.6f);
+		D(O, 97, Bx1, Yy, Bw, Rh, TEXT("Türkçe"), O->bTr, 0.6f); D(O, 98, Bx2, Yy, Bw, Rh, TEXT("English"), !O->bTr, 0.6f); Yy += Rh + Gp;
+		Etiket(O->T(TEXT("Ses"), TEXT("Sound")), Iw * 0.8f);
+		D(O, 92, Bx2, Yy, Bw, Rh, O->bSes ? Ac : Kp, false, 0.6f); Yy += Rh + Gp;
+		Etiket(O->T(TEXT("Telsiz anonsları (refakat, merkez)"), TEXT("Radio calls (escort, dispatch)")), Iw * 0.8f);
+		D(O, 93, Bx2, Yy, Bw, Rh, O->bTelsiz ? O->T(TEXT("AÇIK"), TEXT("ON")) : O->T(TEXT("KAPALI"), TEXT("OFF")), false, 0.6f); Yy += Rh + Gp;
+		if (O->bRadyoVar) { Etiket(TEXT("Mr. Anduv! FM"), Iw * 0.8f); D(O, 94, Bx2, Yy, Bw, Rh, O->bRadyo ? Ac : Kp, false, 0.6f); Yy += Rh + Gp; }
+		Etiket(O->T(TEXT("Sarsıntı ve titreşim"), TEXT("Shake and vibration")), Iw * 0.6f);
+		D(O, 95, Bx1, Yy, Bw, Rh, Ac, O->bHis, 0.6f); D(O, 96, Bx2, Yy, Bw, Rh, Kp, !O->bHis, 0.6f); Yy += Rh + Gp;
+		Etiket(KsMetin(GKsYardimUi[0][O->bTr ? 0 : 1]), Iw * 0.8f);
+		D(O, 87, Bx2, Yy, Bw, Rh, O->T(TEXT("Aç"), TEXT("Open")), false, 0.6f); Yy += Rh + Gp;
+		Y(TEXT("Bir Mr. Anduv! yapımıdır."), X0, Yy, 0.6f, Beyaz, false, false);
+		Yy += Yuk(0.6f) + 10.f * S;
+		if (bOlcum) Ph = Yy;
+		return Yy;
+	});
 }
 
 void ATurHUD::YardimPaneli(ATurOyun* O, float W, float Hh)
@@ -5226,16 +5406,18 @@ void ATurHUD::YardimPaneli(ATurOyun* O, float W, float Hh)
 	const FLinearColor Beyaz(1.f, 1.f, 1.f), Kirmizi(0.85f, 0.12f, 0.1f), Sari(1.f, 0.82f, 0.2f), Tus(0.81f, 0.88f, 0.81f);
 	const int32 Dl = O->bTr ? 0 : 1;
 	DrawRect(FLinearColor(0.f, 0.03f, 0.08f, 0.66f), 0, 0, W, Hh);
-	const float Pw = FMath::Min(W - 40.f * S, 1360.f * S), Px = (W - Pw) * 0.5f, Py = 16.f * S, Ph = Hh - 32.f * S;
+	const float Pw = FMath::Min(W - 40.f * S, (O->bDokunmatik ? 1800.f : 1360.f) * S), Px = (W - Pw) * 0.5f, Py = 16.f * S, Ph = Hh - 32.f * S;
 	const float X0 = Px + 24.f * S, Iw = Pw - 48.f * S - 18.f * S;   // sağda kaydırma çubuğuna yer
 	DrawRect(FLinearColor(0.04f, 0.06f, 0.1f, 0.96f), Px, Py, Pw, Ph);
 	DrawRect(Kirmizi, Px, Py, Pw, 6.f * S);
-	Y(KsMetin(GKsYardimUi[0][Dl]), X0, Py + 22.f * S, 1.1f, Beyaz);
-	D(O, 88, Px + Pw - 24.f * S - 200.f * S, Py + 18.f * S, 200.f * S, 60.f * S, O->T(TEXT("Kapat"), TEXT("Close")), false, 0.6f);
-	const float Cy0 = Py + 96.f * S, Cy1 = Py + Ph - 14.f * S, Ch = Cy1 - Cy0;
+	Y(KsMetin(GKsYardimUi[0][Dl]), X0, Py + 16.f * S, 1.1f, Beyaz);
+	const float Kpw = 260.f * S, Kph = DugY(60.f, 0.6f);
+	D(O, 88, Px + Pw - 24.f * S - Kpw, Py + 16.f * S, Kpw, Kph, O->T(TEXT("Kapat"), TEXT("Close")), false, 0.6f);
+	const float Cy0 = Py + 30.f * S + FMath::Max(Kph, Yuk(1.1f, true)), Cy1 = Py + Ph - 14.f * S, Ch = Cy1 - Cy0;
 
 	UFont* F = GEngine->GetMediumFont();
-	const float OlcB = 0.66f, OlcT = 0.74f, Pad = 18.f * S;   // okunur boy: 720p Mac'te 0,5 çok küçük kaldı (ci 25)
+	const float OlcB = Tbn, OlcT = Tbn * 1.12f, Pad = 18.f * S;
+	TGuardValue<bool> Ham(bHam, true);   // boylar burada kesin: Tbn zaten Ayarlar'daki yazı boyutunu taşır
 	auto Gen = [&](const FString& Str, float Olc) { float w = 0, h = 0; GetTextSize(Str, w, h, F, Olc * TB * S); return w; };
 	auto Sar = [&](const FString& Str, float MaxW, float Olc)
 	{
@@ -5251,7 +5433,7 @@ void ATurHUD::YardimPaneli(ATurOyun* O, float W, float Hh)
 		if (!Sat.IsEmpty()) Out.Add(Sat);
 		return Out;
 	};
-	const FVector3f Anahtar(Iw, (float)Dl, TB * S);
+	const FVector3f Anahtar(Iw, (float)Dl, Tbn * TB * S);
 	if (!(Anahtar == YrAnahtar) || YrSatir.Num() == 0)
 	{
 		YrAnahtar = Anahtar; YrSatir.Reset(); YrKart.Reset();
@@ -5322,6 +5504,98 @@ void ATurHUD::YardimPaneli(ATurOyun* O, float W, float Hh)
 	}
 }
 
+float ATurHUD::MenuCiz(ATurOyun* O, float X, float Gen)
+{
+	// sol sütun: başlık, sekmeler, kart / araç, görev, düğmeler; yükseklikler yazıya göre, alt kenarını döndürür
+	const FLinearColor Beyaz(1.f, 1.f, 1.f), Kirmizi(0.85f, 0.12f, 0.1f), Sari(1.f, 0.82f, 0.2f);
+	const float Ar = 16.f * S, Yg = (Gen - Ar) * 0.5f;
+	float Yy = 24.f * S;
+	Y(O->bKervan ? TEXT("KERVAN YOLU") : TEXT("İSTANBUL TURU"), X, Yy, 2.2f, Beyaz, false, true, Gen); Yy += Yuk(2.2f, true);
+	Y(O->bKervan ? O->T(TEXT("Bandırma Limanı'ndan rüzgâr sahasına, gerçek yolda"), TEXT("From Bandırma Port to the wind farm, on the real road"))
+		: O->T(TEXT("Güneşli bir günde şehrin yollarında"), TEXT("A sunny day on the streets of the city")), X, Yy, 0.8f, Sari, false, false, Gen); Yy += Yuk(0.8f) + 14.f * S;
+	const float Th = DugY(60.f, 0.8f);
+	if (O->bKervan)
+	{
+		// Klasik'teki gibi iki sekme: Serbest (ilk) · Kariyer; konum kayıtta tutulur
+		const int32 Dl = O->bTr ? 0 : 1;
+		D(O, 70, X, Yy, Yg, Th, KsMetin(GKsUi[0][Dl]), O->KvSekme == 0, 0.8f);
+		D(O, 71, X + Yg + Ar, Yy, Yg, Th, KsMetin(GKsUi[1][Dl]), O->KvSekme == 1, 0.8f);
+		if (O->KvSekme == 1) return KariyerKarti(O, X, Yy + Th + Ar, Gen);
+	}
+	else
+	{
+		const float SW = (Gen - Ar * 2.f) / 3.f;
+		D(O, 10, X, Yy, SW, Th, O->T(TEXT("Serbest"), TEXT("Cruise")), O->Mod == 0, 0.8f);
+		D(O, 11, X + SW + Ar, Yy, SW, Th, O->T(TEXT("Yarış"), TEXT("Race")), O->Mod == 1, 0.8f);
+		D(O, 12, X + (SW + Ar) * 2.f, Yy, SW, Th, O->T(TEXT("Süreli"), TEXT("Blitz")), O->Mod == 2, 0.8f);
+	}
+	Yy += Th + Ar;
+	// araç seçimi
+	const FTurOzellik& Oz = GOz[O->AracBas + O->Arac];
+	const float Ok = DugY(70.f, 1.2f), Lh = Yuk(0.55f), Ka = FMath::Max(Ok, Yuk(1.3f, true) + Yuk(0.8f)), Kh = 20.f * S + Ka + Lh * 3.f + 14.f * S;
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.5f), X, Yy, Gen, Kh);
+	D(O, 40, X + 14.f * S, Yy + 14.f * S, Ok, Ok, TEXT("<"), false, 1.2f);
+	D(O, 41, X + Gen - 14.f * S - Ok, Yy + 14.f * S, Ok, Ok, TEXT(">"), false, 1.2f);
+	Y(O->bTr ? Oz.Tr : Oz.En, X + Gen * 0.5f, Yy + 10.f * S, 1.3f, Beyaz, true, true, Gen - Ok * 2.f - 60.f * S);
+	Y(Oz.Yil, X + Gen * 0.5f, Yy + 10.f * S + Yuk(1.3f, true), 0.8f, Sari, true, false, Gen - Ok * 2.f - 60.f * S);
+	const float Bar[3] = { Oz.MaxS / 60.f, Oz.Ivme / 14.f, Oz.Tutus / 6.5f };
+	static const TCHAR* BarTr[3] = { TEXT("Hız"), TEXT("Hızlanma"), TEXT("Yol tutuş") };
+	static const TCHAR* BarEn[3] = { TEXT("Speed"), TEXT("Acceleration"), TEXT("Grip") };
+	float Eg = 0.f; for (int32 i = 0; i < 3; ++i) Eg = FMath::Max(Eg, Gn(O->bTr ? BarTr[i] : BarEn[i], 0.55f));
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const float By = Yy + 20.f * S + Ka + i * Lh, Bx = X + 48.f * S + Eg, Bg = X + Gen - 24.f * S - Bx;
+		Y(O->bTr ? BarTr[i] : BarEn[i], X + 24.f * S, By, 0.55f, Beyaz, false, false);
+		DrawRect(FLinearColor(1, 1, 1, 0.2f), Bx, By + Lh * 0.5f - 6.f * S, Bg, 12.f * S);
+		DrawRect(Kirmizi, Bx, By + Lh * 0.5f - 6.f * S, Bg * FMath::Clamp(Bar[i], 0.f, 1.f), 12.f * S);
+	}
+	Yy += Kh + 12.f * S;
+	if (O->bKervan)
+	{
+		Yy = Metin(O->Arac == 0 ? O->T(TEXT("Görev: sabah vardiyası. Saha ekibini limandan rüzgâr sahasına götür."), TEXT("Job: morning shift. Take the site crew from the port to the wind farm."))
+			: O->Arac == 1 ? O->T(TEXT("Görev: arızalı türbine yedek parça yetiştir. Son kısımda yolu bırak, tarladan sür."), TEXT("Job: rush a spare part to the broken turbine. Leave the road for the last stretch."))
+			: O->T(TEXT("Görev: 70 m'lik kanadı limandan sahaya götür. Eskort önde, 50 km/sa; kanat ucu direklere, ağaçlara değmesin."), TEXT("Job: haul the 70 m blade from the port to the site. Escort ahead, 50 km/h; keep the tip clear of poles and trees.")), X, Yy, Gen, 0.7f, Beyaz);
+		Yy = Metin(O->T(TEXT("Gerçek yol: 14 km, yokuşlu Edincik yolu · gerçek arazi ve türbinler"), TEXT("Real road: 14 km of hilly Edincik road · real terrain and turbines")), X, Yy, Gen, 0.6f, Sari);
+		const float Rek = O->KvEnIyi[FMath::Clamp(O->Arac, 0, 2)];
+		if (Rek > 0.f) { Y(FString::Printf(TEXT("%s %d:%02d"), *O->T(TEXT("En iyi süre:"), TEXT("Best time:")), (int32)Rek / 60, (int32)Rek % 60), X, Yy, 0.7f, Sari, false, false); Yy += Yuk(0.7f); }
+	}
+	else if (O->Mod >= 1)
+	{
+		const float Ph = DugY(50.f, 0.8f);
+		for (int32 p = 0; p < GParkurSay; ++p)
+		{
+			FString E = O->bTr ? GParkurTr[p] : GParkurEn[p];
+			const float Rek = O->Mod == 1 ? O->EnIyi[p] : O->EnIyiZ[p];
+			if (Rek > 0.f) E += FString::Printf(TEXT("   %d:%02d"), (int32)Rek / 60, (int32)Rek % 60);
+			D(O, 50 + p, X + (p % 2) * (Yg + Ar), Yy, Yg, Ph, E, O->Parkur == p, 0.8f);   // iki sütun: yazı küçülmeden sığar
+			if (p % 2 || p == GParkurSay - 1) Yy += Ph + 8.f * S;
+		}
+	}
+	else
+	{
+		Yy = Metin(O->T(TEXT("Eminönü'nden Beşiktaş'a, Sultanahmet'ten Yedikule'ye: dilediğin yere sür."), TEXT("From Eminönü to Beşiktaş, Sultanahmet to Yedikule: drive anywhere.")), X, Yy, Gen, 0.7f, Beyaz);
+		Y(FString::Printf(TEXT("%s %d / %d"), *O->T(TEXT("Gezilen yerler:"), TEXT("Places visited:")), O->GorulenSimge.Num(), O->H->Simgeler.Num()), X, Yy, 0.7f, Sari, false, false); Yy += Yuk(0.7f);
+		if (!O->bDokunmatik) Yy = Metin(O->T(TEXT("WASD/oklar sür · Boşluk el freni · C kamera · Esc menü"), TEXT("WASD/arrows drive · Space handbrake · C camera · Esc menu")), X, Yy, Gen, 0.6f, Beyaz);
+	}
+	Yy += 14.f * S;
+	const float Bh = DugY(76.f, 1.1f), Kc2 = DugY(56.f, 0.7f);
+	D(O, 20, X, Yy, Yg, Bh, O->T(TEXT("BAŞLA"), TEXT("START")), true, 1.1f);
+	if (O->bKervan) D(O, 90, X + Yg + Ar, Yy, Yg, Bh, O->T(TEXT("Ayarlar"), TEXT("Settings")), false, 0.85f);
+	else
+	{
+		static const TCHAR* SaatTr[3] = { TEXT("Saat: Öğle"), TEXT("Saat: Gün batımı"), TEXT("Saat: Gece") };
+		static const TCHAR* SaatEn[3] = { TEXT("Time: Noon"), TEXT("Time: Sunset"), TEXT("Time: Night") };
+		const float Sg = (Yg - Ar) * 0.56f;
+		D(O, 21, X + Yg + Ar, Yy, Sg, Bh, O->bTr ? SaatTr[O->Saat] : SaatEn[O->Saat], false, 0.85f);
+		D(O, 90, X + Yg + Ar * 2.f + Sg, Yy, Yg - Ar - Sg, Bh, O->T(TEXT("Ayarlar"), TEXT("Settings")), false, 0.85f);   // yazı boyutu buradan da seçilir
+	}
+	Yy += Bh + 12.f * S;
+	if (!O->bKervan) { D(O, 60, X, Yy, Gen, Kc2, O->T(TEXT("Yeni bölüm: Kervan Yolu · Bandırma → rüzgâr sahası"), TEXT("New chapter: Caravan Road · Bandırma → wind farm")), false, 0.75f); Yy += Kc2 + 10.f * S; }
+	// Ayaz önizlemesi (Emre, 11 Ara): Şehir Turu'nun çizim hattıyla antrepo çatışması; TestFlight'ta denemek için
+	D(O, 62, X, Yy, Gen, Kc2, O->T(TEXT("Önizleme: Ayaz · antrepo çatışması"), TEXT("Preview: Ayaz · warehouse shootout")), false, 0.75f);
+	return Yy + Kc2;
+}
+
 void ATurHUD::DrawHUD()
 {
 	Super::DrawHUD();
@@ -5330,117 +5604,38 @@ void ATurHUD::DrawHUD()
 	O->DugmeR.Reset(); O->DugmeId.Reset();
 	if (O->bTan && O->Faz == ETurFaz::Oyun) return;   // tanıtım çekimi: arayüz yok
 	const float W = Canvas->ClipX, Hh = Canvas->ClipY;
-	S = Hh / 1080.f; TB = O->bDokunmatik ? 2.2f : 1.7f;
+	S = Hh / 1080.f; bDar = O->bDokunmatik && W < Hh * 1.6f; TB = bDar ? 1.5f : (O->bDokunmatik ? 2.2f : 1.7f);   // bDar: tablet; ekranı fiziksel olarak büyük, aynı oran gerekmez
+	// yazı boyutu: Küçük 0,8 · Normal 1 · Büyük 1,2 · Çok büyük 1,45. Taban telefonda Normal'de ≈15 nokta satır (Emre, 25 Ara: "karınca duası"), masaüstünde 1080p'de ≈28 px
+	static const float Uk[5] = { 1.f, 0.8f, 1.f, 1.2f, 1.45f };
+	Ub = Uk[O->YaziB == 0 ? O->YaziOto() : FMath::Clamp(O->YaziB, 1, 4)]; Tbn = (O->bDokunmatik ? 1.2f : 1.05f) * Ub; Kc = 1.f; bHam = false; bDokun = O->bDokunmatik; bDenet = O->bOto;
 	const FLinearColor Beyaz(1.f, 1.f, 1.f), Lacivert(0.06f, 0.1f, 0.2f), Kirmizi(0.85f, 0.12f, 0.1f), Sari(1.f, 0.82f, 0.2f);
 	const FString Imza = TEXT("Bir Mr. Anduv! yapımıdır.");
-	auto Baslik = [&]()
-	{
-		if (O->bKervan)
-		{
-			Y(TEXT("KERVAN YOLU"), 80.f * S, 60.f * S, 2.6f, Beyaz);
-			Y(O->T(TEXT("Bandırma Limanı'ndan rüzgâr sahasına, gerçek yolda"), TEXT("From Bandırma Port to the wind farm, on the real road")), 86.f * S, 150.f * S, 0.9f, Sari, false, false);
-			return;
-		}
-		Y(TEXT("İSTANBUL TURU"), 80.f * S, 60.f * S, 2.6f, Beyaz);
-		Y(O->T(TEXT("Güneşli bir günde şehrin yollarında"), TEXT("A sunny day on the streets of the city")), 86.f * S, 150.f * S, 0.9f, Sari, false, false);
-	};
 	if (O->Faz == ETurFaz::Dil)
 	{
 		DrawRect(FLinearColor(0.f, 0.05f, 0.12f, 0.35f), 0, 0, W, Hh);
-		Y(O->bKervan ? TEXT("KERVAN YOLU") : TEXT("İSTANBUL TURU"), W * 0.5f, Hh * 0.2f, 3.6f, Beyaz, true);
-		Y(TEXT("Dil seçin  /  Choose your language"), W * 0.5f, Hh * 0.47f, 1.0f, Beyaz, true);
-		const float BW = 300.f * S, BH = 74.f * S;
-		D(O, 1, W * 0.5f - BW - 20.f * S, Hh * 0.55f, BW, BH, TEXT("Türkçe"), false, 1.1f);
-		D(O, 2, W * 0.5f + 20.f * S, Hh * 0.55f, BW, BH, TEXT("English"), false, 1.1f);
-		Y(Imza, W * 0.5f, Hh - 70.f * S, 0.9f, Beyaz, true, false);
+		Y(O->bKervan ? TEXT("KERVAN YOLU") : TEXT("İSTANBUL TURU"), W * 0.5f, Hh * 0.2f, 3.4f, Beyaz, true, true, W * 0.9f);
+		Y(TEXT("Dil seçin  /  Choose your language"), W * 0.5f, Hh * 0.45f, 1.0f, Beyaz, true, true, W * 0.9f);
+		const float BW = 380.f * S, BH = DugY(90.f, 1.1f);
+		D(O, 1, W * 0.5f - BW - 20.f * S, Hh * 0.57f, BW, BH, TEXT("Türkçe"), false, 1.1f);
+		D(O, 2, W * 0.5f + 20.f * S, Hh * 0.57f, BW, BH, TEXT("English"), false, 1.1f);
+		Y(Imza, W * 0.5f, Hh - 20.f * S - Yuk(0.9f), 0.9f, Beyaz, true, false);
 		return;
 	}
 	if (O->Faz == ETurFaz::Menu)
 	{
 		if (O->Mola == 3) { YardimPaneli(O, W, Hh); return; }   // Ayarlar → Nasıl Oynanır (Klasik sHelp → #help)
 		if (O->Mola == 2) { AyarPaneli(O, W, Hh); return; }   // menüden açılan Ayarlar (Klasik bSet → #setp)
-		DrawRect(FLinearColor(0.f, 0.04f, 0.1f, 0.25f), 0, 0, W * 0.48f, Hh);
-		Baslik();
-		const float X = 80.f * S, TW = 300.f * S, TH = 66.f * S;
-		const float SW = (TW * 2.f - 16.f * S) / 3.f;
-		if (O->bKervan)
-		{
-			// Klasik'teki gibi iki sekme: Serbest (ilk) · Kariyer; konum kayıtta tutulur
-			const int32 Dl = O->bTr ? 0 : 1;
-			D(O, 70, X, 230.f * S, TW, TH, KsMetin(GKsUi[0][Dl]), O->KvSekme == 0, 0.8f);
-			D(O, 71, X + TW + 16.f * S, 230.f * S, TW, TH, KsMetin(GKsUi[1][Dl]), O->KvSekme == 1, 0.8f);
-			if (O->KvSekme == 1) { KariyerKarti(O, X, 320.f * S, TW * 2.f + 16.f * S); Y(Imza, X, Hh - 70.f * S, 0.9f, Beyaz, false, false); return; }
-		}
-		else
-		{
-			D(O, 10, X, 230.f * S, SW, TH, O->T(TEXT("Serbest"), TEXT("Cruise")), O->Mod == 0, 0.8f);
-			D(O, 11, X + SW + 16.f * S, 230.f * S, SW, TH, O->T(TEXT("Yarış"), TEXT("Race")), O->Mod == 1, 0.8f);
-			D(O, 12, X + (SW + 16.f * S) * 2.f, 230.f * S, SW, TH, O->T(TEXT("Süreli"), TEXT("Blitz")), O->Mod == 2, 0.8f);
-		}
-		// araç seçimi
-		const FTurOzellik& Oz = GOz[O->AracBas + O->Arac];
-		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.45f), X, 320.f * S, TW * 2.f + 16.f * S, 200.f * S);
-		D(O, 40, X + 14.f * S, 340.f * S, 70.f * S, 70.f * S, TEXT("<"), false, 1.2f);
-		D(O, 41, X + TW * 2.f + 16.f * S - 84.f * S, 340.f * S, 70.f * S, 70.f * S, TEXT(">"), false, 1.2f);
-		Y(O->bTr ? Oz.Tr : Oz.En, X + TW + 8.f * S, 342.f * S, 1.5f, Beyaz, true);
-		Y(Oz.Yil, X + TW + 8.f * S, 412.f * S, 0.8f, Sari, true, false);
-		const float Bar[3] = { Oz.MaxS / 60.f, Oz.Ivme / 14.f, Oz.Tutus / 6.5f };
-		const TCHAR* BarTr[3] = { TEXT("Hız"), TEXT("Hızlanma"), TEXT("Yol tutuş") };
-		const TCHAR* BarEn[3] = { TEXT("Speed"), TEXT("Acceleration"), TEXT("Grip") };
-		for (int32 i = 0; i < 3; ++i)
-		{
-			Y(O->bTr ? BarTr[i] : BarEn[i], X + 24.f * S, 446.f * S + i * 26.f * S, 0.55f, Beyaz, false, false);
-			DrawRect(FLinearColor(1, 1, 1, 0.2f), X + 200.f * S, 452.f * S + i * 26.f * S, 380.f * S, 10.f * S);
-			DrawRect(Kirmizi, X + 200.f * S, 452.f * S + i * 26.f * S, 380.f * S * FMath::Clamp(Bar[i], 0.f, 1.f), 10.f * S);
-		}
-		float Yy = 540.f * S;
-		if (O->bKervan)
-		{
-			Y(O->Arac == 0 ? O->T(TEXT("Görev: sabah vardiyası. Saha ekibini limandan rüzgâr sahasına götür."), TEXT("Job: morning shift. Take the site crew from the port to the wind farm."))
-				: O->Arac == 1 ? O->T(TEXT("Görev: arızalı türbine yedek parça yetiştir. Son kısımda yolu bırak, tarladan sür."), TEXT("Job: rush a spare part to the broken turbine. Leave the road for the last stretch."))
-				: O->T(TEXT("Görev: 70 m'lik kanadı limandan sahaya götür. Eskort önde, 50 km/sa; kanat ucu direklere, ağaçlara değmesin."), TEXT("Job: haul the 70 m blade from the port to the site. Escort ahead, 50 km/h; keep the tip clear of poles and trees.")), X, Yy, 0.7f, Beyaz, false, false); Yy += 32.f * S;
-			Y(O->T(TEXT("Gerçek yol: 14 km, yokuşlu Edincik yolu · gerçek arazi ve türbinler"), TEXT("Real road: 14 km of hilly Edincik road · real terrain and turbines")), X, Yy, 0.6f, Sari, false, false); Yy += 30.f * S;
-			const float Rek = O->KvEnIyi[FMath::Clamp(O->Arac, 0, 2)];
-			if (Rek > 0.f) { Y(FString::Printf(TEXT("%s %d:%02d"), *O->T(TEXT("En iyi süre:"), TEXT("Best time:")), (int32)Rek / 60, (int32)Rek % 60), X, Yy, 0.7f, Sari, false, false); }
-			Yy += 50.f * S;
-		}
-		else if (O->Mod >= 1)
-		{
-			for (int32 p = 0; p < GParkurSay; ++p)
-			{
-				FString E = O->bTr ? GParkurTr[p] : GParkurEn[p];
-				const float Rek = O->Mod == 1 ? O->EnIyi[p] : O->EnIyiZ[p];
-				if (Rek > 0.f) E += FString::Printf(TEXT("   %d:%02d"), (int32)Rek / 60, (int32)Rek % 60);
-				D(O, 50 + p, X, Yy, TW * 2.f + 16.f * S, 52.f * S, E, O->Parkur == p, 0.8f);
-				Yy += 60.f * S;
-			}
-		}
-		else
-		{
-			Y(O->T(TEXT("Eminönü'nden Beşiktaş'a, Sultanahmet'ten Yedikule'ye: dilediğin yere sür."), TEXT("From Eminönü to Beşiktaş, Sultanahmet to Yedikule: drive anywhere.")), X, Yy, 0.7f, Beyaz, false, false); Yy += 32.f * S;
-			Y(FString::Printf(TEXT("%s %d / %d"), *O->T(TEXT("Gezilen yerler:"), TEXT("Places visited:")), O->GorulenSimge.Num(), O->H->Simgeler.Num()), X, Yy, 0.7f, Sari, false, false); Yy += 32.f * S;
-			if (!O->bDokunmatik) Y(O->T(TEXT("WASD/oklar sür · Boşluk el freni · C kamera · Esc menü"), TEXT("WASD/arrows drive · Space handbrake · C camera · Esc menu")), X, Yy, 0.6f, Beyaz, false, false);
-			Yy += 50.f * S;
-		}
-		D(O, 20, X, FMath::Max(Yy + 10.f * S, 760.f * S), TW, 80.f * S, O->T(TEXT("BAŞLA"), TEXT("START")), true, 1.2f);
-		if (!O->bKervan) D(O, 60, X, FMath::Max(Yy + 10.f * S, 760.f * S) + 96.f * S, TW * 2.f + 16.f * S, 64.f * S, O->T(TEXT("Yeni bölüm: Kervan Yolu · Bandırma → rüzgâr sahası"), TEXT("New chapter: Caravan Road · Bandırma → wind farm")), false, 0.75f);
-		// Ayaz önizlemesi (Emre, 11 Ara): Şehir Turu'nun çizim hattıyla antrepo çatışması; TestFlight'ta denemek için
-		D(O, 62, X, FMath::Max(Yy + 10.f * S, 760.f * S) + (O->bKervan ? 96.f : 176.f) * S, TW * 2.f + 16.f * S, 64.f * S, O->T(TEXT("Önizleme: Ayaz · antrepo çatışması"), TEXT("Preview: Ayaz · warehouse shootout")), false, 0.75f);
-		if (O->bKervan) D(O, 90, X + TW + 16.f * S, FMath::Max(Yy + 10.f * S, 760.f * S), TW, 80.f * S, O->T(TEXT("Ayarlar"), TEXT("Settings")), false, 0.85f);
-		if (!O->bKervan)
-		{
-			static const TCHAR* SaatTr[3] = { TEXT("Saat: Öğle"), TEXT("Saat: Gün batımı"), TEXT("Saat: Gece") };
-			static const TCHAR* SaatEn[3] = { TEXT("Time: Noon"), TEXT("Time: Sunset"), TEXT("Time: Night") };
-			D(O, 21, X + TW + 16.f * S, FMath::Max(Yy + 10.f * S, 760.f * S), TW, 80.f * S, O->bTr ? SaatTr[O->Saat] : SaatEn[O->Saat], false, 0.85f);
-		}
-		Y(Imza, X, Hh - 70.f * S, 0.9f, Beyaz, false, false);
+		const float X = 80.f * S, Gm = O->bDokunmatik ? FMath::Min(W * 0.56f, 1300.f * S) : FMath::Min(W * 0.44f, 820.f * S);
+		DrawRect(FLinearColor(0.f, 0.04f, 0.1f, 0.42f), 0, 0, X + Gm + 40.f * S, Hh);
+		Sigdir(Hh - 24.f * S - Yuk(0.7f), [&]() { return MenuCiz(O, X, Gm); });
+		Y(Imza, X, Hh - 12.f * S - Yuk(0.7f), 0.7f, Beyaz, false, false);
 		return;
 	}
 	if (O->Faz == ETurFaz::Son && O->KvRaporVar()) { RaporPaneli(O, W, Hh); return; }
 	if (O->Faz == ETurFaz::Son)
 	{
 		DrawRect(FLinearColor(0.f, 0.04f, 0.1f, 0.55f), 0, 0, W, Hh);
-		FString A, B;
+		FString A, B; TArray<TPair<FString, FLinearColor>> Ek;
 		if (O->Sonuc == 1)
 		{
 			const float Rek = O->Mod == 1 ? O->EnIyi[O->Parkur] : O->EnIyiZ[O->Parkur];
@@ -5460,19 +5655,22 @@ void ATurHUD::DrawHUD()
 				// Klasik acil.js rapor satırları: taşınan ekip 4 kişi, yolcu konforu (%85+ iyi, %60 altı kötü)
 				const int32 Kp = O->KvKonforYuzde();
 				const FString Ks = FString::Printf(TEXT("%s: %s · %s: %%%d"), *O->T(TEXT("Taşınan ekip"), TEXT("Team carried")), *O->T(TEXT("4 kişi"), TEXT("4 people")), *O->T(TEXT("Yolcu konforu"), TEXT("Passenger comfort")), Kp);
-				Y(Ks, W * 0.5f, Hh * 0.3f + 175.f * S, 0.9f, Kp >= 85 ? FLinearColor(0.56f, 0.94f, 0.64f) : (Kp < 60 ? FLinearColor(1.f, 0.54f, 0.5f) : Beyaz), true);
+				Ek.Add({ Ks, Kp >= 85 ? FLinearColor(0.56f, 0.94f, 0.64f) : (Kp < 60 ? FLinearColor(1.f, 0.54f, 0.5f) : Beyaz) });
 			}
 			// Klasik sonuç satırları: r_fine "Trafik cezası" (EDS + kaza), r_cond "Yük durumu" (hasar varsa)
-			if (O->KvCeza > 0) Y(FString::Printf(TEXT("%s: %d TL"), *O->T(TEXT("Trafik cezası"), TEXT("Traffic fine")), O->KvCeza), W * 0.5f, Hh * 0.3f + 220.f * S, 0.8f, Kirmizi, true);
-			if (O->KvHasar > 0.f) Y(FString::Printf(TEXT("%s: %%%d"), *O->T(TEXT("Yük durumu"), TEXT("Cargo condition")), FMath::RoundToInt(100.f - O->KvHasar)), W * 0.5f, Hh * 0.3f + 260.f * S, 0.8f, O->KvHasar > 4.f ? Kirmizi : Beyaz, true);
+			if (O->KvCeza > 0) Ek.Add({ FString::Printf(TEXT("%s: %d TL"), *O->T(TEXT("Trafik cezası"), TEXT("Traffic fine")), O->KvCeza), Kirmizi });
+			if (O->KvHasar > 0.f) Ek.Add({ FString::Printf(TEXT("%s: %%%d"), *O->T(TEXT("Yük durumu"), TEXT("Cargo condition")), FMath::RoundToInt(100.f - O->KvHasar)), O->KvHasar > 4.f ? Kirmizi : Beyaz });
 		}
 		else if (O->Sonuc == 4) { A = O->T(TEXT("Süre doldu!"), TEXT("Time's up!")); B = O->T(TEXT("Kestirmeleri dene, trafiğe takılma."), TEXT("Try shortcuts and dodge the traffic.")); }
 		else { A = O->T(TEXT("Polis seni yakaladı!"), TEXT("Busted!")); B = O->T(TEXT("Bir dahaki sefere trafik kurallarına uy."), TEXT("Mind the traffic rules next time.")); }
-		Y(A, W * 0.5f, Hh * 0.3f, 2.6f, Beyaz, true);
-		Y(B, W * 0.5f, Hh * 0.3f + 120.f * S, 1.0f, Sari, true);
-		D(O, 30, W * 0.5f - 320.f * S, Hh * 0.58f, 300.f * S, 74.f * S, O->T(TEXT("Tekrar"), TEXT("Again")), true, 1.f);
-		D(O, 31, W * 0.5f + 20.f * S, Hh * 0.58f, 300.f * S, 74.f * S, O->T(TEXT("Menü"), TEXT("Menu")), false, 1.f);
-		Y(Imza, W * 0.5f, Hh - 70.f * S, 0.9f, Beyaz, true, false);
+		float Yy = Hh * 0.16f;
+		Y(A, W * 0.5f, Yy, 2.4f, Beyaz, true, true, W * 0.92f); Yy += Yuk(2.4f, true) + 14.f * S;
+		Y(B, W * 0.5f, Yy, 1.0f, Sari, true, true, W * 0.92f); Yy += Yuk(1.f, true) + 8.f * S;
+		for (const TPair<FString, FLinearColor>& Q : Ek) { Y(Q.Key, W * 0.5f, Yy, 0.8f, Q.Value, true, true, W * 0.92f); Yy += Yuk(0.8f, true) + 4.f * S; }
+		const float Bh = DugY(80.f, 1.f); Yy = FMath::Max(Yy + 20.f * S, Hh * 0.58f);
+		D(O, 30, W * 0.5f - 380.f * S, Yy, 360.f * S, Bh, O->T(TEXT("Tekrar"), TEXT("Again")), true, 1.f);
+		D(O, 31, W * 0.5f + 20.f * S, Yy, 360.f * S, Bh, O->T(TEXT("Menü"), TEXT("Menu")), false, 1.f);
+		Y(Imza, W * 0.5f, Hh - 16.f * S - Yuk(0.7f), 0.7f, Beyaz, true, false);
 		return;
 	}
 	// oyun içi
@@ -5480,99 +5678,84 @@ void ATurHUD::DrawHUD()
 	const bool bVinc = O->bKvIndir;   // Klasik montaj: sürüş göstergeleri gizlenir, yalnız vinç kartı ve düğmeler kalır
 	if (!bVinc) Harita(O, W - R - 30.f * S - (O->bDokunmatik ? 290.f * S : 0.f), R + 30.f * S, R);
 	const int32 Kmh = FMath::RoundToInt(FMath::Abs(O->Ben.Hiz) * 3.6f);
-	if (!bVinc) YZ(FString::Printf(TEXT("%d"), Kmh), W - 120.f * S, O->bDokunmatik ? Hh * 0.42f : Hh - 170.f * S, 2.4f, Beyaz, true);
-	if (!bVinc) YZ(O->T(TEXT("km/sa"), TEXT("km/h")), W - 120.f * S, (O->bDokunmatik ? Hh * 0.42f : Hh - 170.f * S) + 95.f * S, 0.8f, Sari, true, false);
+	if (!bVinc)
+	{
+		const float Yh = O->bDokunmatik ? Hh * 0.37f : Hh - 40.f * S - Yuk(2.2f, true) - Yuk(0.8f);
+		const float Ya = YZ(FString::Printf(TEXT("%d"), Kmh), W - 130.f * S, Yh, 2.2f, Beyaz, true);
+		YZ(O->T(TEXT("km/sa"), TEXT("km/h")), W - 130.f * S, Ya - 6.f * S, 0.8f, Sari, true, false);
+	}
+	const float Sx = 40.f * S, SGen = (W - OrtaGen()) * 0.5f - Sx - 32.f * S;   // sol sütun: ortadaki kartlara değmez
+	float Sy = 30.f * S;
+	auto Levha = [&]()
+	{
+		// hız sınırı levhası (Klasik limB: o anki curLimit); sayı levhanın ortasında
+		const float Lb = FMath::Max(72.f * S, Yuk(0.9f, true) * 1.35f), Cz = Lb * 0.11f;
+		DrawRect(FLinearColor(0.8f, 0.05f, 0.05f), Sx, Sy, Lb, Lb); DrawRect(FLinearColor::White, Sx + Cz, Sy + Cz, Lb - Cz * 2.f, Lb - Cz * 2.f);
+		const FString Ls = FString::FromInt(O->KvLimit); UFont* Fl = GEngine->GetLargeFont();
+		DrawText(Ls, FLinearColor::Black, Sx + (Lb - Gn(Ls, 0.9f, true)) * 0.5f, Sy + (Lb - Yuk(0.9f, true)) * 0.5f, Fl, Boy(0.9f) * TB * S);
+		return Lb;
+	};
 	if (O->bKervan)
 	{
 		const FVector2D Dd = O->KvHedef - O->Ben.P;
-		if (bVinc) {}
-		else if (O->KvSeferN > 0)
+		if (!bVinc)
 		{
-			// Klasik r2b: Kariyer'de kalan süre (yük bağlanınca işler; süre aşılınca kırmızı ve eksi)
-			const float Kal = O->KvSureSinir - (O->bKvBagli ? (O->KvTeslimSure >= 0.f ? O->KvTeslimSure : O->Sure) : 0.f);
-			YZ(ATurOyun::KvDk(Kal), 40.f * S, 30.f * S, 1.6f, Kal < 0.f ? Kirmizi : Beyaz);
-		}
-		else YZ(FString::Printf(TEXT("%d:%02d"), (int32)O->Sure / 60, (int32)O->Sure % 60), 40.f * S, 30.f * S, 1.6f, Beyaz);
-		if (!bVinc) YZ(O->Arac == 1 ? O->T(TEXT("Hedef: arızalı türbin"), TEXT("Target: broken turbine")) : O->T(TEXT("Hedef: rüzgâr sahası girişi"), TEXT("Target: wind farm gate")), 40.f * S, 100.f * S, 0.9f, Sari);
-		if (bVinc) {}
-		else if (O->Arac == 2)
-		{
-			// hız sınırı levhası ve kanat ucu teması
-			const float Lx = 40.f * S, Ly = 200.f * S;
-			DrawRect(FLinearColor(0.8f, 0.05f, 0.05f), Lx, Ly, 64.f * S, 64.f * S); DrawRect(FLinearColor::White, Lx + 7.f * S, Ly + 7.f * S, 50.f * S, 50.f * S);
-			Y(FString::FromInt(O->KvLimit), Lx + 32.f * S, Ly + 32.f * S, 0.9f, FLinearColor::Black, true);   // Klasik limB: o anki curLimit
 			if (O->KvSeferN > 0)
 			{
-				// Klasik r1b: yük durumu (%4 üstü hasarda sarı, %20 üstünde kırmızı)
-				const int32 Dy = FMath::RoundToInt(100.f - O->KvHasar);
-				YZ(O->T(TEXT("Yük"), TEXT("Load")) + (O->bTr ? FString::Printf(TEXT(" %%%d"), Dy) : FString::Printf(TEXT(" %d%%"), Dy)), Lx + 80.f * S, Ly + (O->KvKanat() ? 58.f : 18.f) * S, 0.7f, O->KvHasar > 20.f ? Kirmizi : (O->KvHasar > 4.f ? Sari : Beyaz), false, false);
+				// Klasik r2b: Kariyer'de kalan süre (yük bağlanınca işler; süre aşılınca kırmızı ve eksi)
+				const float Kal = O->KvSureSinir - (O->bKvBagli ? (O->KvTeslimSure >= 0.f ? O->KvTeslimSure : O->Sure) : 0.f);
+				Sy = YZ(ATurOyun::KvDk(Kal), Sx, Sy, 1.5f, Kal < 0.f ? Kirmizi : Beyaz);
 			}
-			if (O->KvKanat()) YZ(FString::Printf(TEXT("%s: %d"), *O->T(TEXT("Kanat ucu teması"), TEXT("Blade tip hits")), O->KanatHasar), Lx + 80.f * S, Ly + 18.f * S, 0.7f, O->KanatHasar ? Kirmizi : Beyaz, false, false);
-		}
-		else
-		{
-			// ekip / servis: o anki hız sınırı levhası (Klasik limB) ve kısa uyarı kartı (hız, EDS)
-			const float Lx = 40.f * S, Ly = 200.f * S;
-			DrawRect(FLinearColor(0.8f, 0.05f, 0.05f), Lx, Ly, 64.f * S, 64.f * S); DrawRect(FLinearColor::White, Lx + 7.f * S, Ly + 7.f * S, 50.f * S, 50.f * S);
-			Y(FString::FromInt(O->KvLimit), Lx + 32.f * S, Ly + 32.f * S, 0.9f, FLinearColor::Black, true);
+			else Sy = YZ(FString::Printf(TEXT("%d:%02d"), (int32)O->Sure / 60, (int32)O->Sure % 60), Sx, Sy, 1.5f, Beyaz);
+			Sy = YZ(O->Arac == 1 ? O->T(TEXT("Hedef: arızalı türbin"), TEXT("Target: broken turbine")) : O->T(TEXT("Hedef: rüzgâr sahası girişi"), TEXT("Target: wind farm gate")), Sx, Sy, 0.8f, Sari, false, false, SGen);
+			FString Uz = FString::Printf(TEXT("%.1f km"), Dd.Size() / 1000.f); if (O->bTr) Uz.ReplaceInline(TEXT("."), TEXT(","));
+			Sy = YZ(Uz, Sx, Sy, 0.8f, Beyaz, false, false);
+			const float Lb = Levha(), Yx = Sx + Lb + 24.f * S, Yn = SGen - Lb - 24.f * S;
+			if (O->Arac == 2)
+			{
+				float Yb = O->KvKanat() && O->KvSeferN > 0 ? Sy : Sy + (Lb - Yuk(0.7f)) * 0.5f;
+				if (O->KvKanat()) Yb = YZ(FString::Printf(TEXT("%s: %d"), *O->T(TEXT("Kanat ucu teması"), TEXT("Blade tip hits")), O->KanatHasar), Yx, Yb, 0.7f, O->KanatHasar ? Kirmizi : Beyaz, false, false, Yn);
+				if (O->KvSeferN > 0)
+				{
+					// Klasik r1b: yük durumu (%4 üstü hasarda sarı, %20 üstünde kırmızı)
+					const int32 Dy = FMath::RoundToInt(100.f - O->KvHasar);
+					YZ(O->T(TEXT("Yük"), TEXT("Load")) + (O->bTr ? FString::Printf(TEXT(" %%%d"), Dy) : FString::Printf(TEXT(" %d%%"), Dy)), Yx, Yb, 0.7f, O->KvHasar > 20.f ? Kirmizi : (O->KvHasar > 4.f ? Sari : Beyaz), false, false, Yn);
+				}
+			}
 		}
 		// kısa uyarı kartı (Klasik toast): hız, EDS, kaza ve yük teması
 		// Klasik #obj (görev çubuğu) ve #act (sarı eylem düğmesi): Kariyer seferinde
+		// ortadaki kartlar yukarıdan aşağı dizilir: görev → telsiz → uyarı; biri yoksa öbürü yukarı çıkar, hiçbiri üst üste binmez
 		const FString Gorev = O->KvGorev();
-		if (!Gorev.IsEmpty() && O->Mola == 0)
+		float Oy = (O->bKvDrone || bVinc ? 40.f : bDar ? 300.f : 190.f) * S;   // tablette harita ortaya yakın: kartlar onun altından başlar; drone ve vinçte üstte yön oku yok
+		const FLinearColor Koyu(0.02f, 0.03f, 0.05f, 0.8f), Yok(0.f, 0.f, 0.f, 0.f);
+		if (!Gorev.IsEmpty() && O->Mola == 0) Oy = Kart(Gorev, Oy, Koyu, FLinearColor::FromSRGBColor(FColor(242, 182, 50)), Beyaz, 0.6f);
+		if (O->AltyaziT > 0.f && !O->Altyazi.IsEmpty() && O->Mola == 0) Oy = Kart(O->T(TEXT("TELSİZ · "), TEXT("RADIO · ")) + O->Altyazi, Oy, Koyu, FLinearColor(1.f, 0.7f, 0.1f), Beyaz, 0.6f);
+		if (O->KvSpanzetDugme()) Eylem(O, 100, O->T(TEXT("SPANZET BAĞLA"), TEXT("STRAP DOWN")), W, Hh);
+		if (O->KvTeslimDugme()) Eylem(O, 101, O->T(TEXT("TESLİM ET"), TEXT("DELIVER")), W, Hh);
+		if (O->bKvIndir)
 		{
-			const float Gw = FMath::Min(W * 0.62f, 900.f * S), Gx = (W - Gw) * 0.5f, Gy = 206.f * S;
-			DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.78f), Gx, Gy, Gw, 52.f * S);
-			DrawRect(FLinearColor::FromSRGBColor(FColor(242, 182, 50)), Gx, Gy, 6.f * S, 52.f * S);
-			Y(Gorev, W * 0.5f, Gy + 10.f * S, 0.55f, FLinearColor::White, true, false);
-		}
-		if (O->KvSpanzetDugme())
-		{
-			const float Nb = 0.5f + 0.5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 5.f);   // Klasik pulse
-			const float Aw = 380.f * S, Ah = 70.f * S, Ax = (W - Aw) * 0.5f, Ay = Hh - 104.f * S - Ah;
-			DrawRect(FLinearColor::FromSRGBColor(FColor(255, 226, 154, (uint8)(110 + 120 * Nb))), Ax - 4.f * S, Ay - 4.f * S, Aw + 8.f * S, Ah + 8.f * S);
-			DrawRect(FLinearColor::FromSRGBColor(FColor(246, 198, 78)), Ax, Ay, Aw, Ah * 0.5f);
-			DrawRect(FLinearColor::FromSRGBColor(FColor(208, 142, 22)), Ax, Ay + Ah * 0.5f, Aw, Ah * 0.5f);
-			Y(O->T(TEXT("SPANZET BAĞLA"), TEXT("STRAP DOWN")), W * 0.5f, Ay + Ah * 0.5f - 15.f * S, 0.72f, FLinearColor::FromSRGBColor(FColor(42, 26, 0)), true, false);
-			O->DugmeR.Add(FBox2D(FVector2D(Ax, Ay), FVector2D(Ax + Aw, Ay + Ah))); O->DugmeId.Add(100);
-		}
-		if (O->KvTeslimDugme())
-		{
-			// Klasik #act: TESLİM ET (aynı sarı eylem düğmesi)
-			const float Nb = 0.5f + 0.5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 5.f);
-			const float Aw = 380.f * S, Ah = 70.f * S, Ax = (W - Aw) * 0.5f, Ay = Hh - 104.f * S - Ah;
-			DrawRect(FLinearColor::FromSRGBColor(FColor(255, 226, 154, (uint8)(110 + 120 * Nb))), Ax - 4.f * S, Ay - 4.f * S, Aw + 8.f * S, Ah + 8.f * S);
-			DrawRect(FLinearColor::FromSRGBColor(FColor(246, 198, 78)), Ax, Ay, Aw, Ah * 0.5f);
-			DrawRect(FLinearColor::FromSRGBColor(FColor(208, 142, 22)), Ax, Ay + Ah * 0.5f, Aw, Ah * 0.5f);
-			Y(O->T(TEXT("TESLİM ET"), TEXT("DELIVER")), W * 0.5f, Ay + Ah * 0.5f - 15.f * S, 0.72f, FLinearColor::FromSRGBColor(FColor(42, 26, 0)), true, false);
-			O->DugmeR.Add(FBox2D(FVector2D(Ax, Ay), FVector2D(Ax + Aw, Ay + Ah))); O->DugmeId.Add(101);
+			// Klasik MT.ov: başlık ve yüzde, ne yapılacağı, rüzgâr (12 m/s üstü kırmızı); OPERATÖRE BIRAK (Klasik #mtAtla)
+			const float Bw = OrtaGen() * 1.1f, Bx = (W - Bw) * 0.5f, h = Yuk(0.6f), En = Bw - 40.f * S;
+			const TArray<FString> St = Sar(O->T(TEXT("Vinç yükü dorseden alıp istif sahasına indiriyor. GAZ'a basılı tut, rüzgâr 12 m/s üstüne çıkarsa bırak."), TEXT("The crane is lifting the load off the trailer onto the laydown area. Hold GAS, let go if the wind goes above 12 m/s.")), En, 0.6f);
+			const int32 Yz = FMath::RoundToInt(O->KvIndirP * 100.f); const bool bSert = O->KvRuz > 12.f;
+			const float Bh = Yuk(0.8f, true) + h * (St.Num() + (O->bKvIndirDur ? 2.f : 1.f)) + 30.f * S;
+			DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.85f), Bx, Oy, Bw, Bh);
+			DrawRect(FLinearColor(1.f, 0.72f, 0.1f), Bx, Oy, Bw * O->KvIndirP, 8.f * S);
+			float Yk = Oy + 14.f * S;
+			Y(O->T(TEXT("VİNÇLE İNDİRME"), TEXT("CRANE OFFLOAD")) + (O->bTr ? FString::Printf(TEXT(" · %%%d"), Yz) : FString::Printf(TEXT(" · %d%%"), Yz)), W * 0.5f, Yk, 0.8f, Beyaz, true, true, En); Yk += Yuk(0.8f, true);
+			for (const FString& Q : St) { Y(Q, W * 0.5f, Yk, 0.6f, FLinearColor(0.85f, 0.89f, 0.93f), true, false); Yk += h; }
+			FString Rz = FString::Printf(TEXT("%.1f m/s"), O->KvRuz); if (O->bTr) Rz.ReplaceInline(TEXT("."), TEXT(","));
+			Y(O->T(TEXT("Rüzgâr "), TEXT("Wind ")) + Rz, W * 0.5f, Yk, 0.6f, bSert ? FLinearColor(1.f, 0.5f, 0.45f) : FLinearColor(0.5f, 0.95f, 0.55f), true, false); Yk += h;
+			if (O->bKvIndirDur) Y(O->T(TEXT("Rüzgâr sert! Kaldırma durdu, bekle."), TEXT("Gusts too strong! Lift stopped, wait.")), W * 0.5f, Yk, 0.6f, FLinearColor(1.f, 0.5f, 0.45f), true, false, En);
+			Oy += Bh + 10.f * S;
+			if (!O->bKvIndirOto && O->KvIndirSonT < 0.f) { const FString Ob = O->T(TEXT("OPERATÖRE BIRAK"), TEXT("LEAVE IT TO THE OPERATOR")); const float Dh = DugY(84.f, 0.8f); D(O, 103, 40.f * S, Hh - 40.f * S - Dh, FMath::Max(440.f * S, Gn(Ob, 0.8f, true) + 60.f * S), Dh, Ob, false, 0.8f); }
 		}
 		if (O->KvToastT > 0.f && !O->KvToast.IsEmpty())
 		{
 			const float Ta = FMath::Clamp(O->KvToastT * 3.f, 0.f, 1.f);
-			const bool bAlt = O->AltyaziT > 0.f && !O->Altyazi.IsEmpty() && !Gorev.IsEmpty();   // altyazı görev çubuğunun altındaysa uyarı kartı bir sıra aşağı
-			const float Bw = FMath::Min(W * 0.62f, 900.f * S), Bx = (W - Bw) * 0.5f, By = (bAlt ? 346.f : 280.f) * S;
-			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.78f * Ta), Bx, By, Bw, 60.f * S);
 			FLinearColor Tc = O->KvToastRenk; Tc.A = Ta;
-			Y(O->KvToast, W * 0.5f, By + 12.f * S, 0.62f, Tc, true, false);
-		}
-		if (O->bKvIndir)
-		{
-			// Klasik MT.ov: başlık ve yüzde, ne yapılacağı, rüzgâr (12 m/s üstü kırmızı); OPERATÖRE BIRAK (Klasik #mtAtla)
-			const float Bw = FMath::Min(W * 0.62f, (O->bDokunmatik ? 1150.f : 900.f) * S), Bx = (W - Bw) * 0.5f, By = (O->bDokunmatik ? 330.f : 205.f) * S;
-			UFont* Fn = GEngine->GetMediumFont(); const float Ol = OlcTaban * 1.25f; float a = 0, h = 0; GetTextSize(TEXT("ÇĞŞgy"), a, h, Fn, Ol * TB * S);
-			TArray<FString> Sz, St; O->T(TEXT("Vinç yükü dorseden alıp istif sahasına indiriyor. GAZ'a basılı tut, rüzgâr 12 m/s üstüne çıkarsa bırak."), TEXT("The crane is lifting the load off the trailer onto the laydown area. Hold GAS, let go if the wind goes above 12 m/s.")).ParseIntoArrayWS(Sz);
-			FString Sat; for (const FString& Q : Sz) { const FString Dn = Sat.IsEmpty() ? Q : Sat + TEXT(" ") + Q; float g = 0, q = 0; GetTextSize(Dn, g, q, Fn, Ol * TB * S); if (g > Bw - 40.f * S && !Sat.IsEmpty()) { St.Add(Sat); Sat = Q; } else Sat = Dn; } St.Add(Sat);
-			const int32 Yz = FMath::RoundToInt(O->KvIndirP * 100.f); const bool bSert = O->KvRuz > 12.f;
-			DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.85f), Bx, By, Bw, h * (St.Num() + (O->bKvIndirDur ? 3.f : 2.f)) + 34.f * S);
-			DrawRect(FLinearColor(1.f, 0.72f, 0.1f), Bx, By, Bw * O->KvIndirP, 6.f * S);
-			float Yk = By + 16.f * S;
-			Y(O->T(TEXT("VİNÇLE İNDİRME"), TEXT("CRANE OFFLOAD")) + (O->bTr ? FString::Printf(TEXT(" · %%%d"), Yz) : FString::Printf(TEXT(" · %d%%"), Yz)), W * 0.5f, Yk, Ol, Beyaz, true, false); Yk += h;
-			for (const FString& Q : St) { Y(Q, W * 0.5f, Yk, Ol, FLinearColor(0.78f, 0.83f, 0.88f), true, false); Yk += h; }
-			FString Rz = FString::Printf(TEXT("%.1f m/s"), O->KvRuz); if (O->bTr) Rz.ReplaceInline(TEXT("."), TEXT(","));
-			Y(O->T(TEXT("Rüzgâr "), TEXT("Wind ")) + Rz, W * 0.5f, Yk, Ol, bSert ? FLinearColor(1.f, 0.5f, 0.45f) : FLinearColor(0.5f, 0.95f, 0.55f), true, false); Yk += h;
-			if (O->bKvIndirDur) Y(O->T(TEXT("Rüzgâr sert! Kaldırma durdu, bekle."), TEXT("Gusts too strong! Lift stopped, wait.")), W * 0.5f, Yk, Ol, FLinearColor(1.f, 0.5f, 0.45f), true, false);
-			if (!O->bKvIndirOto && O->KvIndirSonT < 0.f) D(O, 103, 40.f * S, Hh - 130.f * S, (O->bDokunmatik ? 560.f : 440.f) * S, 84.f * S, O->T(TEXT("OPERATÖRE BIRAK"), TEXT("LEAVE IT TO THE OPERATOR")), false, 0.7f);
+			Oy = Kart(O->KvToast, Oy, FLinearColor(0.f, 0.f, 0.f, 0.78f * Ta), Yok, Tc, 0.65f);
 		}
 		// Klasik drone işaretleri (TEX.marker: turuncu ışıltı, beyaz halka ve artı; derinlik sınaması yok, hep önde). Taranınca TEX.soft
 		// ışıltısı: temiz yeşil #46ff7a, hasarlı kırmızı #ff3b2f, 1,3 m. Boyut dünyada sabit (0,95 m), ekranda uzaklıkla küçülür.
@@ -5589,7 +5772,7 @@ void ATurHUD::DrawHUD()
 				auto Daire = [&](float K, FLinearColor C)   // yarı saydam (K2_DrawPolygon saydamlığı yok sayar)
 				{
 					FCanvasNGonItem It(A, FVector2D(Rr * K, Rr * K), 28, GWhiteTexture, C);
-					It.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(It);
+					Canvas->DrawItem(It);
 				};
 				if (M.bTarandi)
 				{
@@ -5628,17 +5811,6 @@ void ATurHUD::DrawHUD()
 				DrawText(TEXT("!"), FLinearColor(1.f, 1.f, 1.f, Al), Ep.X - Tw * Sc * 0.5f, Ep.Y - Th * Sc * 0.5f, Fn, Sc);
 			}
 		}
-		if (O->AltyaziT > 0.f && !O->Altyazi.IsEmpty())
-		{
-			// telsiz altyazısı (Kervan Yolu'ndaki üst uyarı kartı)
-			// Kariyer'de görev çubuğu (206–258 px) açıksa altyazı onun altına iner, üst üste binmez
-			const bool bGorevVar = O->bKervan && O->Mola == 0 && !O->KvGorev().IsEmpty();
-			const float Bw = FMath::Min(W * 0.7f, 1100.f * S), Bx = (W - Bw) * 0.5f, By = (bGorevVar ? 266.f : 190.f) * S;
-			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.78f), Bx, By, Bw, 70.f * S);
-			DrawRect(FLinearColor(1.f, 0.7f, 0.1f), Bx, By, 6.f * S, 70.f * S);
-			Y(TEXT("TELSİZ · ") + O->Altyazi, Bx + 24.f * S, By + 18.f * S, 0.62f, Beyaz, false, false);
-		}
-		if (!bVinc) YZ(FString::Printf(TEXT("%.1f km"), Dd.Size() / 1000.f), 40.f * S, 150.f * S, 0.9f, Beyaz, false, false);
 		const float A = FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(O->Ben.Yaw, FMath::RadiansToDegrees(FMath::Atan2(Dd.Y, Dd.X))));
 		const FVector2D C(W * 0.5f, 120.f * S), U(FMath::Sin(A), -FMath::Cos(A)), Pp(-U.Y, U.X);
 		const FVector2D Uc = C + U * 50.f * S, L = C - U * 25.f * S + Pp * 30.f * S, Rr = C - U * 25.f * S - Pp * 30.f * S;
@@ -5651,44 +5823,50 @@ void ATurHUD::DrawHUD()
 		{
 			const float Kalan = FMath::Max(0.f, O->Limit - O->Sure);
 			const bool bAz = Kalan < 10.f && FMath::Fmod(GetWorld()->GetTimeSeconds(), 0.5f) < 0.25f;
-			YZ(FString::Printf(TEXT("%d:%02d"), (int32)Kalan / 60, (int32)Kalan % 60), 40.f * S, 30.f * S, 1.6f, bAz ? Kirmizi : Beyaz);
-			YZ(O->T(TEXT("Kalan süre"), TEXT("Time left")), 40.f * S, 100.f * S, 1.1f, Sari);
+			Sy = YZ(FString::Printf(TEXT("%d:%02d"), (int32)Kalan / 60, (int32)Kalan % 60), Sx, Sy, 1.5f, bAz ? Kirmizi : Beyaz);
+			Sy = YZ(O->T(TEXT("Kalan süre"), TEXT("Time left")), Sx, Sy, 1.f, Sari, false, true, SGen);
 		}
 		else
 		{
-			YZ(FString::Printf(TEXT("%d:%02d"), (int32)O->Sure / 60, (int32)O->Sure % 60), 40.f * S, 30.f * S, 1.6f, Beyaz);
-			YZ(FString::Printf(TEXT("%s %d/4"), *O->T(TEXT("Sıra"), TEXT("Pos")), O->Sira()), 40.f * S, 100.f * S, 1.1f, Sari);
+			Sy = YZ(FString::Printf(TEXT("%d:%02d"), (int32)O->Sure / 60, (int32)O->Sure % 60), Sx, Sy, 1.5f, Beyaz);
+			Sy = YZ(FString::Printf(TEXT("%s %d/4"), *O->T(TEXT("Sıra"), TEXT("Pos")), O->Sira()), Sx, Sy, 1.f, Sari);
 		}
-		YZ(FString::Printf(TEXT("%s %d/%d · %s"), *O->T(TEXT("Kontrol"), TEXT("Checkpoint")), FMath::Min(O->Kn, N - 1), N - 1, GCapaAd[GParkur[O->Parkur][FMath::Min(O->Kn, N - 1)]]), 40.f * S, 150.f * S, 0.8f, Beyaz, false, false);
+		YZ(FString::Printf(TEXT("%s %d/%d · %s"), *O->T(TEXT("Kontrol"), TEXT("Checkpoint")), FMath::Min(O->Kn, N - 1), N - 1, GCapaAd[GParkur[O->Parkur][FMath::Min(O->Kn, N - 1)]]), Sx, Sy, 0.8f, Beyaz, false, false, SGen);
 		// yön oku: sıradaki kontrol noktasına
 		const FVector2D Dd = O->KontrolNoktasi(O->Kn) - O->Ben.P;
 		const float A = FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(O->Ben.Yaw, FMath::RadiansToDegrees(FMath::Atan2(Dd.Y, Dd.X))));
 		const FVector2D C(W * 0.5f, 120.f * S), U(FMath::Sin(A), -FMath::Cos(A)), Pp(-U.Y, U.X);
 		const FVector2D Uc = C + U * 50.f * S, L = C - U * 25.f * S + Pp * 30.f * S, Rr = C - U * 25.f * S - Pp * 30.f * S;
 		DrawLine(Uc.X, Uc.Y, L.X, L.Y, Kirmizi, 7.f * S); DrawLine(Uc.X, Uc.Y, Rr.X, Rr.Y, Kirmizi, 7.f * S); DrawLine(L.X, L.Y, Rr.X, Rr.Y, Kirmizi, 7.f * S);
-		Y(FString::Printf(TEXT("%d m"), FMath::RoundToInt(Dd.Size())), W * 0.5f, 180.f * S, 0.7f, Beyaz, true, false);
+		YZ(FString::Printf(TEXT("%d m"), FMath::RoundToInt(Dd.Size())), W * 0.5f, 184.f * S, 0.7f, Beyaz, true, false);
 		if (O->GeriSay > 0.f) Y(FString::Printf(TEXT("%d"), FMath::CeilToInt(O->GeriSay)), W * 0.5f, Hh * 0.35f, 4.f, Sari, true);
 	}
 	else
 	{
-		Y(FString::Printf(TEXT("%s %d/%d"), *O->T(TEXT("Gezilen"), TEXT("Visited")), O->GorulenSimge.Num(), O->H->Simgeler.Num()), 40.f * S, 30.f * S, 0.9f, Beyaz);
+		YZ(FString::Printf(TEXT("%s %d/%d"), *O->T(TEXT("Gezilen"), TEXT("Visited")), O->GorulenSimge.Num(), O->H->Simgeler.Num()), Sx, Sy, 0.9f, Beyaz);
 		if (O->SimgeT > 0.f && O->SonSimge >= 0)
 		{
 			const auto& Sm = O->H->Simgeler[O->SonSimge];
 			const float A = FMath::Clamp(O->SimgeT, 0.f, 1.f);
-			DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.85f * A), W * 0.5f - 360.f * S, 50.f * S, 720.f * S, 90.f * S);
-			DrawRect(FLinearColor(0.85f, 0.12f, 0.1f, A), W * 0.5f - 360.f * S, 136.f * S, 720.f * S, 4.f * S);
-			Y(O->bTr ? Sm.Tr : Sm.En, W * 0.5f, 72.f * S, 1.1f, FLinearColor(0.06f, 0.1f, 0.2f, A), true);
+			const float Bw = OrtaGen(), Lh = Yuk(1.1f, true), Bh = Lh + 32.f * S, Bx = (W - Bw) * 0.5f; const FString& Ad = O->bTr ? Sm.Tr : Sm.En;
+			DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.88f * A), Bx, 40.f * S, Bw, Bh);
+			DrawRect(FLinearColor(0.85f, 0.12f, 0.1f, A), Bx, 36.f * S + Bh, Bw, 4.f * S);
+			const float K = FMath::Min(1.f, (Bw - 40.f * S) / FMath::Max(1.f, Gn(Ad, 1.1f, true)));
+			DrawText(Ad, FLinearColor(0.02f, 0.04f, 0.1f, A), W * 0.5f - Gn(Ad, 1.1f, true) * K * 0.5f, 54.f * S + Lh * (1.f - K) * 0.5f, GEngine->GetLargeFont(), Boy(1.1f) * TB * S * K);
 		}
-		if (O->Sonuc == 3 && O->SimgeT > 0.f) Y(O->T(TEXT("Polisi atlattın!"), TEXT("You lost the police!")), W * 0.5f, 160.f * S, 1.2f, Sari, true);
+		if (O->Sonuc == 3 && O->SimgeT > 0.f) Y(O->T(TEXT("Polisi atlattın!"), TEXT("You lost the police!")), W * 0.5f, 190.f * S, 1.2f, Sari, true);
 	}
 	// radyo: şarkı değişince altta kısa yazı
 	if (O->RadyoYazi > 0.f && O->RadyoI >= 0)
 	{
 		const FString Rt = O->bRadyo ? FString::Printf(TEXT("Mr. Anduv! FM  ·  %s"), GRadyo[O->RadyoI][1]) : O->T(TEXT("Radyo kapalı"), TEXT("Radio off"));
 		const float Ra = FMath::Clamp(O->RadyoYazi, 0.f, 1.f);
-		DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.55f * Ra), W * 0.5f - 330.f * S, Hh - 118.f * S, 660.f * S, 54.f * S);
-		Y(Rt, W * 0.5f, Hh - 108.f * S, 0.85f, FLinearColor(0.98f, 0.86f, 0.5f, Ra), true);
+		// tablette alttaki şerit düğmelere değer: hızın altında, sağa yaslı iki satır
+		TArray<FString> Rs; if (bDar) { FString Ra1, Ra2; if (Rt.Split(TEXT("·"), &Ra1, &Ra2)) { Rs.Add(Ra1.TrimStartAndEnd()); Rs.Add(Ra2.TrimStartAndEnd()); } } if (!Rs.Num()) Rs.Add(Rt);
+		const float Rh = Yuk(0.7f); float Rg = 0.f; for (const FString& Q : Rs) Rg = FMath::Max(Rg, Gn(Q, 0.7f)); Rg = FMath::Min(Rg + 48.f * S, bDar ? W * 0.27f : W);
+		const float Rx = bDar ? W - 30.f * S - Rg * 0.5f : W * 0.5f; float Ry = bDar ? Hh * 0.49f : Hh - 30.f * S - Rh;
+		DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.78f * Ra), Rx - Rg * 0.5f, Ry, Rg, Rh * Rs.Num() + 16.f * S);
+		for (const FString& Q : Rs) { Y(Q, Rx, Ry + 8.f * S, 0.7f, FLinearColor(0.98f, 0.86f, 0.5f, Ra), true, false, Rg - 24.f * S); Ry += Rh; }
 	}
 	if (O->Aranma > 0.f && FMath::Fmod(GetWorld()->GetTimeSeconds(), 0.6f) < 0.4f)
 		Y(O->T(TEXT("POLİS PEŞİNDE"), TEXT("POLICE PURSUIT")), W * 0.5f, Hh * 0.22f, 1.4f, FLinearColor(0.3f, 0.5f, 1.f), true);
@@ -5707,12 +5885,13 @@ void ATurHUD::DrawHUD()
 	if (O->bDokunmatik)
 	{
 		const TCHAR* Et[7] = { TEXT("<"), TEXT(">"), TEXT("FREN"), TEXT("GAZ"), TEXT("EL"), TEXT("II"), TEXT("FM") };
+		static const TCHAR* EtEn[7] = { TEXT("<"), TEXT(">"), TEXT("BRAKE"), TEXT("GAS"), TEXT("HAND"), TEXT("II"), TEXT("FM") };
 		for (int32 k = 0; k < (O->bRadyoVar ? 7 : 6); ++k)
 		{
 			if (O->bKvIndir && k < 5 && k != 3) continue;   // vinçte yalnız GAZ
 			if (O->bKvDrone && k < 5) continue;   // Klasik showCtl(false): drone sırasında sürüş düğmeleri yok
 			const FBox2D B = ATurOyun::DokunR(k, W, Hh);
-			DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.22f), B.Min.X, B.Min.Y, B.Max.X - B.Min.X, B.Max.Y - B.Min.Y);
+			DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, k >= 5 ? 0.8f : 0.55f), B.Min.X, B.Min.Y, B.Max.X - B.Min.X, B.Max.Y - B.Min.Y);
 			if (k == 5)
 			{
 				// mola: iki dik çubuk (yazı değil; iOS emojiye çevirmesin)
@@ -5720,7 +5899,14 @@ void ATurHUD::DrawHUD()
 				DrawRect(Beyaz, Cx - Ch * 0.42f, Cy - Ch * 0.5f, Ch * 0.26f, Ch); DrawRect(Beyaz, Cx + Ch * 0.16f, Cy - Ch * 0.5f, Ch * 0.26f, Ch);
 				continue;
 			}
-			Y(Et[k], (B.Min.X + B.Max.X) * 0.5f, (B.Min.Y + B.Max.Y) * 0.5f - 22.f * S, 1.0f, Beyaz, true);
+			if (k < 2)
+			{
+				// yön düğmesi: harf yerine çizilmiş büyük ok
+				const float Cx = (B.Min.X + B.Max.X) * 0.5f, Cy = (B.Min.Y + B.Max.Y) * 0.5f, Ro = 46.f * S, Yn = k ? 1.f : -1.f;
+				DrawLine(Cx - Yn * Ro * 0.5f, Cy - Ro, Cx + Yn * Ro * 0.5f, Cy, Beyaz, 12.f * S); DrawLine(Cx + Yn * Ro * 0.5f, Cy, Cx - Yn * Ro * 0.5f, Cy + Ro, Beyaz, 12.f * S);
+				continue;
+			}
+			Y(O->bTr ? Et[k] : EtEn[k], (B.Min.X + B.Max.X) * 0.5f, (B.Min.Y + B.Max.Y - Yuk(1.2f, true)) * 0.5f, 1.2f, Beyaz, true, true, B.Max.X - B.Min.X - 16.f * S);
 		}
 	}
 }
