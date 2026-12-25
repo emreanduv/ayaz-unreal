@@ -5296,7 +5296,13 @@ void ATurOyun::Tick(float Dt)
 			}
 			// -KvDestek: tam seferi oyuncu gibi destekler sürer (30 km/sa'e kadar gaz, sonra eller serbest)
 			static const bool bDst = FParse::Param(FCommandLine::Get(), TEXT("KvDestek"));
-			if (bKvTam && bDst)
+			// servisin hedefi yoldan 90 m içeride, tarladaki türbin: yol bitince desteksiz oraya sürülür (oyuncu gibi)
+			if (bKvTam && Arac == 1 && RotaS(Ben.P) > H->DugS.Last() - 20.f)
+			{
+				bKvSerit = false; KvSabit = 0.f;
+				Pilot(Ben, KvHedef, Gaz, Dir, 6.f);
+			}
+			else if (bKvTam && bDst)
 			{
 				bKvSerit = bKvLimitle = true;
 				if (KvSabit <= 0.f && FVector2D::Distance(Ben.P, KvHedef) > 40.f) { Gaz = 1.f; if (Ben.Hiz * 3.6f > 24.f) { KvSabit = 80.f / 3.6f; Gaz = 0.f; } }
