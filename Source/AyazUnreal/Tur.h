@@ -59,6 +59,7 @@ public:
 	TArray<uint8> PaftaAd; int32 PaftaNI = 0, PaftaNJ = 0;   // 1 km paftaların örgü adımı (1: 25 m, 4: 100 m)
 	float MkX0 = 0.f, MkY0 = 0.f, MkH = 10.f; int32 MkNI = 0, MkNJ = 0;   // kara maskesi ızgarası
 	FVector2D KvHedef = FVector2D::ZeroVector, KvTurbin = FVector2D::ZeroVector;
+	FVector2D VincP = FVector2D::ZeroVector; bool bVincVar = false;   // sahadaki paletli vinç
 	TArray<float> KvEdsS;                                   // EDS kameralarının rota üstündeki yeri (m)
 	TArray<FVector2D> KvLimS;                               // hız sınırı değişimleri (rota S m, km/sa); Klasik baseLimit + kent kesimi
 	UPROPERTY() TArray<class UTextRenderComponent*> KvEdsYazi;   // "EDS · Hız kontrolü" tabela yazıları (dil seçilince)
@@ -162,10 +163,12 @@ public:
 	UPROPERTY() TArray<UStaticMeshComponent*> KasaBant;         // etiketin üretici şeridi (Klasik OEM_COL)
 	UPROPERTY() TArray<class UTextRenderComponent*> KasaYazi;   // kasa başına 2 yan × (üretici, yük, KIRILACAK EŞYA)
 	void KasaEtiket(ACity* G, const FString& Oem, bool bTr);
+	UPROPERTY() USceneComponent* KasaKok = nullptr;             // üç kasa ve spanzetleri (vinç birlikte kaldırır)
 	void SpanzetGoster(bool bVar);
 };
 
 struct FKvEngel { FVector2D P; float R; };   // trafiğin geçmeyeceği gövde noktası (yarıçap = yarı en)
+struct FKvRaporSatir { FString A, B; uint8 Renk = 0; };   // Sefer Raporu satırı: ad, değer, renk (1 kötü, 2 iyi)
 struct FKvIsaret { FVector P = FVector::ZeroVector; bool bTarandi = false, bKotu = false; };   // drone tarama işareti (Klasik world.markers)
 
 // sürücü durumu: oyuncu, yarışçı, polis, trafik
@@ -311,7 +314,23 @@ public:
 	void KervanYukle();
 	// Klasik ↔ Modern: kariyer (1923 sefer, kart metinleri Klasik'ten üretilir: KervanSefer.h)
 	int32 KvSekme = 0;            // 0 Serbest (ilk sekme), 1 Kariyer
-	TSet<int32> KvBitti;          // tamamlanan sefer numaraları
+	TMap<int32, uint8> KvBitti;   // tamamlanan sefer → en iyi yıldız (Klasik SAVE.done)
+	FString KvKayitYolu() const;
+	bool KvAyniYon(const FTurSurucu& S) const;
+	// Sefer Raporu (Klasik showReport; hesap KervanRapor.h)
+	TArray<FKvRaporSatir> KvRaporS; FString KvRaporNot; int32 KvYildiz = 0;
+	float KvSureSinir = 0.f;      // Klasik G.deadline (sn)
+	float KvYol = 0.f; double KvLitre = 0.0;   // Klasik G.dist (m); yakılan motorin (L)
+	bool bKvTam = false; float KvTamYaz = 0.f, KvTamCik = 0.f, KvTamYan = 2.f; FVector2D KvTamD = FVector2D(1, 0);   // deneme: -KvTam
+	int32 KvAdimBas = 0;          // deneme: -KvAdim=
+	float KvDarbe = 0.f, KvCarpBek = 0.f;
+	void KvYukTick(float Dt, float Gaz, float Darbe);
+	void KvRaporla();
+	bool KvRaporVar() const { return bKervan && Sonuc == 5 && KvRaporS.Num() > 0; }
+	static FString KvTl(double X);
+	static FString KvDk(float Sn);
+	UPROPERTY() TArray<class USoundBase*> KvParaS;   // Ses_para1–2 (teslim ödülü)
+	UPROPERTY() TArray<class USoundBase*> KvKasaS;   // Ses_kasa1 (kusursuz teslim)
 	int64 KvPara = 0; float KvKm = 0.f;
 	int32 KvOtoOn = 0;
 	int32 KvVirSay[3] = { 0, 0, 0 };   // CI: yol veren araçların viraj sınıfı sayımı (Klasik c.vir)
@@ -357,6 +376,18 @@ public:
 	void KvDroneTara(int32 I);
 	bool KvDroneDokun(const FVector2D& Ekran);
 	void KvDroneBitir();
+	// Sahada vinçle indirme (Klasik santiye.js montajBasla ind = true, mtAdim): GAZ'a basılı tut, rüzgâr 12 m/s üstündeyse bırak
+	UPROPERTY() class AKvVinc* KvVinc = nullptr;
+	UPROPERTY() TArray<UStaticMeshComponent*> KvTakoz;
+	bool bKvIndir = false, bKvIndirOto = false, bKvIndirPrim = false, bKvIndirDur = false;
+	float KvIndirP = 0.f, KvIndirT = 0.f, KvIndirSonT = -1.f, KvRuz = 7.f, KvRuzT = 0.f, KvInYaw0 = 0.f, KvInYaw1 = 0.f, KvInH = 0.f;
+	FVector KvInA = FVector::ZeroVector, KvInB = FVector::ZeroVector;
+	int32 KvIndirDurN = 0; bool KvDeneOp = false; float KvDeneP = 0.f;   // CI
+	int32 KvTasiN = 0; float KvTasiOnEn = 1e9f;   // CI: taşınan aynı yönlü araç, tırın önünde en yakın taşıma
+	void KvIndirBasla();
+	void KvIndirTick(float Dt, bool bGaz);
+	void KvIndirSifirla();
+	void KvSonuc();
 	void KvDroneSifirla();
 	UPROPERTY() class UProceduralMeshComponent* KvHalka = nullptr;
 	UPROPERTY() class UProceduralMeshComponent* KvSutun = nullptr;
@@ -439,6 +470,8 @@ private:
 	void D(ATurOyun* O, int32 Id, float X, float Yy, float W, float H, const FString& Etiket, bool bSecili, float Olcek);
 	void KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
 	void MolaPaneli(ATurOyun* O, float W, float Hh);
+	void RaporPaneli(ATurOyun* O, float W, float Hh);   // Klasik #over: Sefer Raporu
+	void Yildiz(float X, float Yy, float R, bool bDolu);
 	void AyarPaneli(ATurOyun* O, float W, float Hh);
 	void YardimPaneli(ATurOyun* O, float W, float Hh);   // Klasik openHelp: HELP kartları, Klavye, Lisanslar ve kaynaklar, imza
 	TArray<FYardimSatir> YrSatir; TArray<FYardimKart> YrKart;
