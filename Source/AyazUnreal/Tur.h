@@ -155,9 +155,11 @@ public:
 	float Boy = 4.4f, Genis = 1.8f, Yuk = 1.5f;
 	// Kervan trafiği: dörtlü (Klasik vehAnim: yol veren araç 2 m/s altında turuncu yanıp söner)
 	UPROPERTY() TArray<UStaticMeshComponent*> Dortlu;
-	bool bDortlu = false;
+	int32 SinyalYan = 0;   // 1 sol, 2 sağ, 3 dörtlü
 	void DortluKur(UStaticMesh* Kup, UMaterialInterface* Mt);
 	void DortluYak(bool bYan);
+	void SinyalKur(UStaticMesh* Kup, UMaterialInterface* Mt);   // oyuncunun aracı ve dorseleri
+	void SinyalYak(int32 Yan);
 	// kasa dorsesi (Model 13; Klasik buildTrailer + buildCrate): üç kasa, etiketleri ve spanzetleri
 	UPROPERTY() TArray<UStaticMeshComponent*> Spanzet;          // Klasik world.straps (bağlanınca görünür)
 	UPROPERTY() TArray<UStaticMeshComponent*> KasaBant;         // etiketin üretici şeridi (Klasik OEM_COL)
@@ -307,6 +309,13 @@ public:
 	bool bHis = true;   // Klasik SAVE.his ("Sarsıntı ve titreşim"); Ayarlar ekranı gelince oradan açılıp kapanacak
 	double KvTitreSon = -1.0; int32 KvTitreN = 0;
 	UPROPERTY() TArray<class USoundBase*> KvKornaS;   // Ses_korna1–2 (GGBotNet CC0, iki vuruş)
+	// oyuncunun kornası, dörtlüsü, sinyali (Klasik korna, dortlu, sinyalStep)
+	UPROPERTY() TArray<class USoundBase*> KvTirKornaS;
+	UPROPERTY() TArray<class USoundBase*> KvSinyalS;
+	bool bKvDortlu = false; int32 KvLambaFoto = 0; float KvBenKornaT = 0.f, KvSinyalT = 0.f; int32 KvBenKornaN = 0, KvSinyalYon = 0, KvSinyalK = -1;
+	void KvBenKorna();
+	void KvDortluBas();
+	void KvSinyal(float Dt, float Dir);
 	int32 KvKornaI = 0, KvKornaN = 0;
 	void KvKorna();   // Klasik trafficStep hitCab / hitTr
 	UPROPERTY() TArray<class USoundBase*> KvEdsSes;   // Ses_eds1–2 (EDS kamerası bip; Klasik blip(900,900,.15))
