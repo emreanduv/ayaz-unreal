@@ -4527,10 +4527,10 @@ void ATurOyun::Tick(float Dt)
 			case 4:
 			{
 				// ayar kaydı: seç, unut, dosyadan oku; eski (6. alansız) kayıt Otomatik sayılır
-				const int32 E0 = YaziB; Bas(108); YaziB = 0; AyarYukle(); const int32 E1 = YaziB;
+				const int32 E0 = YaziB; const bool Bs[4] = { bSes, bTelsiz, bRadyo, bHis }; Bas(108); YaziB = 0; AyarYukle(); const int32 E1 = YaziB;
 				const FString Dy = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")); FFileHelper::SaveStringToFile(TEXT("ayar1 1 1 1 1"), *Dy); YaziB = 0; AyarYukle();
 				UE_LOG(LogTemp, Warning, TEXT("ARAYUZ kayit: secilen 4, okunan %d; eski kayit %d (0 olmali)"), E1, YaziB);
-				Bas(104 + E0); Bas(87); break;
+				bSes = Bs[0]; bTelsiz = Bs[1]; bRadyo = Bs[2]; bHis = Bs[3]; Bas(104 + E0); Bas(87); break;
 			}
 			case 5: Cek(TEXT("a03_yardim")); break;
 			case 6: Bas(88); Bas(91); Bas(71); Bas(20); break;
@@ -5028,7 +5028,7 @@ static FSlateFontInfo HudYazi(const UFont* F, float Olcek)
 	// tuval yalnız UFont nesnesi olan yazı tipini çizer: motorun çalışırken pişirilen Roboto'su (Regular / Bold)
 	static TWeakObjectPtr<UFont> Rb;
 	if (!Rb.IsValid()) { Rb = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto")); if (Rb.IsValid()) Rb->AddToRoot(); }
-	return FSlateFontInfo(Rb.Get(), FMath::Max(4.f, FMath::RoundToFloat(Olcek * 9.9f * 2.f) * 0.5f), F == GEngine->GetLargeFont() ? TEXT("Bold") : TEXT("Regular"));   // 9,9: eski orta boyun 1× satır yüksekliği
+	return FSlateFontInfo(Rb.IsValid() ? Rb.Get() : F, FMath::Max(4.f, FMath::RoundToFloat(Olcek * 9.9f * 2.f) * 0.5f), F == GEngine->GetLargeFont() ? TEXT("Bold") : TEXT("Regular"));   // 9,9: eski orta boyun 1× satır yüksekliği
 }
 
 void ATurHUD::GetTextSize(const FString& Str, float& W, float& Hh, UFont* F, float Olcek) const
@@ -5112,6 +5112,7 @@ float ATurHUD::OrtaGen() const { return FMath::Min(Canvas->ClipX * (bDar ? 0.42f
 void ATurHUD::Eylem(ATurOyun* O, int32 Id, const FString& Str, float W, float Hh)
 {
 	// Klasik #act: sarı, nabız gibi parlayan eylem düğmesi (SPANZET BAĞLA, TESLİM ET)
+	if (bOlcum) return;
 	const float Nb = 0.5f + 0.5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 5.f), Lh = Yuk(0.9f, true);
 	const float Aw = FMath::Max(380.f * S, Gn(Str, 0.9f, true) + 70.f * S), Ah = FMath::Max(70.f * S, Lh * 1.6f), Ax = (W - Aw) * 0.5f, Ay = Hh - 104.f * S - Ah;
 	DrawRect(FLinearColor::FromSRGBColor(FColor(255, 226, 154, (uint8)(110 + 120 * Nb))), Ax - 4.f * S, Ay - 4.f * S, Aw + 8.f * S, Ah + 8.f * S);
