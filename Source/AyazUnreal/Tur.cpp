@@ -1227,16 +1227,17 @@ void ATurHarita::Kur(ACity* InG)
 	{
 		const int32 NB = UE_ARRAY_COUNT(GOsmBina) / 6;
 		const int32 Tam = bMob ? GTamBina / 2 : GTamBina;
+		const int32 Avrupa = NB - GAsyaBina;
+		const int32 Sinir = bMob ? FMath::Min(Avrupa, 16000) : Avrupa;
 		BinaIz.Reset();
 		for (int32 i = 0; i < NB; ++i)
 		{
+			if (i >= Sinir && i < Avrupa) continue;   // telefonda çizilmeyen bina dükkânın önünü kapatmaz
 			const float* B = &GOsmBina[i * 6];
 			const float Rr = FMath::Sqrt(B[3] * B[3] + B[4] * B[4]) * 0.5f;
 			for (int32 I = FMath::FloorToInt((B[0] - Rr) / GHucre); I <= FMath::FloorToInt((B[0] + Rr) / GHucre); ++I)
 				for (int32 J = FMath::FloorToInt((B[1] - Rr) / GHucre); J <= FMath::FloorToInt((B[1] + Rr) / GHucre); ++J) BinaIz.FindOrAdd(HucreAnahtar(I, J)).Add(i);
 		}
-		const int32 Avrupa = NB - GAsyaBina;
-		const int32 Sinir = bMob ? FMath::Min(Avrupa, 16000) : Avrupa;
 		for (int32 i = 0; i < NB; ++i)
 		{
 			if (i >= Sinir && i < Avrupa) continue;
