@@ -3526,6 +3526,7 @@ void ATurOyun::KvLifter(float Dt)
 	const float Sp = RotaS(Ben.P), Son = H->DugS.Last(), HedS = RotaS(KvHedef), Kalan = FMath::Abs(HedS - Sp);
 	const float Iler = 1.f - Kalan / FMath::Max(1.f, FMath::Abs(HedS - (HedS > Son * 0.5f ? 0.f : Son)));
 	bool bIci = false; for (const FVector2D& Q : KvFk) bIci |= Sp >= Q.X && Sp <= Q.Y;
+	bool bKuyruk = false; for (const FVector2D& Q : KvFk) bKuyruk |= Sp >= Q.X - 40.f && Sp <= Q.Y + 40.f;
 	const FLinearColor Sr = FLinearColor::FromSRGBColor(FColor(255, 224, 138)), Ye = FLinearColor::FromSRGBColor(FColor(143, 240, 164));
 	auto Kaldir = [&](const FString& Y, float Sn)
 	{
@@ -3546,7 +3547,8 @@ void ATurOyun::KvLifter(float Dt)
 	}
 	else if (bKvFkKalici) KvBlT = 1.f;
 	else if (bIci && KvBlT < 0.5f) Kaldir(T(TEXT("Dar firkete: lifter kanadı kaldırıyor. Kanat kalkıkken en çok 18 km/sa."), TEXT("Hairpin ahead: the lifter is raising the blade. Max 18 km/h with the blade raised.")), 3.f);
-	else if (!bIci && bKvFkOto && KvBlT > 0.5f) { Indir(T(TEXT("Firkete bitti: kanat iniyor."), TEXT("Hairpin cleared: blade coming down."))); bKvFkOto = false; }
+	// Klasik bölge biter bitmez indirir, orada yol kenarı evleri engel sayılmaz; Modern'de evler katı: kuyruk da virajdan çıkınca iner
+	else if (!bIci && bKvFkOto && KvBlT > 0.5f && !bKuyruk) { Indir(T(TEXT("Firkete bitti: kanat iniyor."), TEXT("Hairpin cleared: blade coming down."))); bKvFkOto = false; }
 	KvBl += FMath::Clamp(KvBlT - KvBl, -Dt / 2.6f, Dt / 2.6f);
 	KvUz += FMath::Clamp(46.f * (1.f - KvBl) - KvUz, -Dt * 8.f, Dt * 8.f);
 	Dorse->KanatAyar(KvBl, KvUz);
@@ -3653,6 +3655,7 @@ void ATurOyun::KervanTir(float Dt)
 				const float Imp = FMath::Max(0.f, Ileri);
 				if (KvSeferN > 0 && Imp > 1.5f) KvTitre(FMath::RoundToInt(18.f + FMath::Min(1.f, 0.18f + Imp * 1.4f / 10.f) * 50.f));
 				if (KvSeferN > 0 && Imp > 1.5f) KvHasar = FMath::Min(100.f, KvHasar + Imp * 1.4f);   // Klasik bladeHit: G.dmg += imp × 1,4
+				if (bOto) { FVector2D Qd; const float Qs = RotaS(Q); const FVector2D Qn = RotaNokta(Qs, &Qd); UE_LOG(LogTemp, Warning, TEXT("KERVAN kanat ucu: tir S %.0f, nokta %.0f m, S %.0f yanal %.2f m, konum %.1f %.1f, kanat acisi %.0f, alt yukseklik %.1f"), RotaS(Ben.P), d, Qs, FVector2D::DotProduct(Q - Qn, Sag(Qd)), Q.X, Q.Y, FMath::RadiansToDegrees(KvBl), 3.75f + d * FMath::Sin(KvBl)); }
 				++KanatHasar; HasarBekle = 2.5f; Sarsinti = FMath::Max(Sarsinti, 0.5f); Ben.V *= 0.75f;
 				if (CarpW) CarpW->Hit2 = 1.f;
 				Altyazi = T(TEXT("Kanat ucu engele değdi!"), TEXT("The blade tip hit an obstacle!")); AltyaziT = 3.f;
@@ -4427,6 +4430,9 @@ void ATurOyun::Trafik(float Dt)
 			// 6,6 m banket yalnız kanatta (Klasik c.vir===2 && type==='kanat').
 			if (!S.bYolVer) S.Vir = -1;
 			else if (S.Vir < 0) { S.Vir = KvViraj(S.P, Dk); ++KvVirSay[S.Vir]; }
+			// Modern'de dorse omurgası da katı (Klasik'te yalnız kanat noktaları, onlar aracın üstünden geçer): yol verdikten sonra
+			// viraja giren araç da bankete çekilir, kanadın altındaki dorse ona sürtmez
+			else if (S.Vir == 0 && KvKanat()) S.Vir = KvViraj(S.P, Dk) == 2 ? 2 : 0;
 			const float OffT = S.bYolVer ? ((S.Vir == 2 && KvKanat()) ? FMath::Max(1.9f, 6.6f - FMath::Abs(S.Serit)) : 1.9f) : 0.f;
 			const float Lm = FMath::Min(2.5f, 0.3f * FMath::Max(0.f, S.Hiz));
 			const float Hd = FMath::Clamp((OffT - S.YolVer) * 0.8f, -Lm, Lm);
