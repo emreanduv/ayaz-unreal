@@ -1888,7 +1888,7 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		UStaticMesh* DTk = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Araba/SM_dorse_teker.SM_dorse_teker"));
 		const bool bMdl = DOn && DAr && DTk;
 		// glTF örgüsü: ön −Y, GercekYaw ile +X'e döner; kutunun merkezi Klasik çatısındaki yerine (UE m: −z, x, y) oturtulur
-		auto Glb = [&](UStaticMesh* M, USceneComponent* P, FVector MerkezM, float EkYaw)
+		auto Glb = [&](UStaticMesh* M, USceneComponent* P, FVector MerkezM, float EkYaw) -> UStaticMeshComponent*
 		{
 			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
 			C->SetStaticMesh(M); C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -1897,7 +1897,15 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 			C->SetRelativeRotation(Rr);
 			C->SetRelativeLocation(MerkezM * 100.f - Rr.RotateVector(M->GetBounds().Origin));
 			C->RegisterComponent();
+			return C;
 		};
+		// DENEME: kasa yerine kule (birleştirilmeyecek)
+		UStaticMesh* KSeg = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Araba/SM_kule_segment.SM_kule_segment"));
+		UStaticMesh* KEy = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Araba/SM_kule_eyer.SM_kule_eyer"));
+		UStaticMesh* KKy = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Araba/SM_kule_kayis.SM_kule_kayis"));
+		const bool bKule = KSeg && KEy && KKy;
+		UE_LOG(LogTemp, Warning, TEXT("KERVAN kule deneme: model %d"), bKule ? 1 : 0);
+		if (bKule) UE_LOG(LogTemp, Warning, TEXT("KERVAN kule yari segment %s eyer %s kayis %s"), *KSeg->GetBounds().BoxExtent.ToString(), *KEy->GetBounds().BoxExtent.ToString(), *KKy->GetBounds().BoxExtent.ToString());
 		if (bMdl) { Glb(DOn, Govde, FVector(-5.695f, 0, 1.657f), 0); UE_LOG(LogTemp, Warning, TEXT("KERVAN dorse: Blender modeli")); }
 		if (bMdl) K(2.5f, 0.06f, 13.2f, 0, 1.6f, 5.7f, Tahta);                  // ahşap güverte (çelik modelde)
 		else
@@ -1911,8 +1919,9 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		for (float Zt = 0.f; Zt < 13.f; Zt += 1.1f) for (int32 s = -1; s <= 1; s += 2) K(0.06f, 0.06f, 0.06f, s * 1.28f, 1.4f, Zt, Amber);
 		Boji = NewObject<USceneComponent>(this);
 		Boji->SetupAttachment(Govde); Boji->RegisterComponent();
-		Boji->SetRelativeLocation(FVector(-10.5f * 100.f, 0, 0));
+		Boji->SetRelativeLocation(FVector((bKule ? -21.5f : -10.5f) * 100.f, 0, 0));
 		ParKok = Boji;
+		if (bKule) K(2.3f, 0.06f, 4.4f, 0, 1.6f, 0, Tahta);
 		if (bMdl) Glb(DAr, Boji, FVector(0, 0, 0.976f), 0);
 		else
 		{
@@ -1940,7 +1949,13 @@ void ATurArac::Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Pl
 		UMaterialInterface* Kagit = G->LevhaZemin(FLinearColor::FromSRGBColor(FColor(0xe9, 0xdc, 0xbf)));
 		UMaterialInterface* Koyu = G->Mat(FLinearColor::FromSRGBColor(FColor(0x1d, 0x1a, 0x16)), 0, 0.8f);
 		const float Dk = 1.63f;   // güverte üstü (Klasik slot y)
-		for (int32 i = 0; i < 3; ++i)
+		if (bKule)
+		{
+			ParKok = nullptr; K(0.9f, 0.42f, 12.f, 0, 1.25f, 18.3f, Kasa); ParKok = KasaKok;
+			Glb(KSeg, KasaKok, FVector(-10.6f, 0, 3.93f), 0); Glb(KEy, KasaKok, FVector(-10.6f, 0, 2.2565f), 0);
+			Spanzet.Add(Glb(KKy, KasaKok, FVector(-10.6f, 0, 4.2475f), 0));
+		}
+		for (int32 i = bKule ? 3 : 0; i < 3; ++i)
 		{
 			const float Zs = 2.4f + i * 3.6f;
 			K(1.7f, 0.16f, 1.9f, 0, Dk + 0.08f, Zs, Tahta);                                                   // palet
