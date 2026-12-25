@@ -298,6 +298,13 @@ void ATurHarita::KurKervan(ACity* InG)
 	Ek.Add(Dug.Last().P);
 	for (int32 i = 0; i < Ek.Num(); ++i) Sg.Add(Sag((Ek[FMath::Min(i + 1, Ek.Num() - 1)] - Ek[FMath::Max(i - 1, 0)]).GetSafeNormal()));
 	TArray<float> Ez; for (const FVector2D& P : Ek) Ez.Add(Z(P));
+	// görünen (yumuşatılmış) yol eksenine uzaklık; YolUzakligi köşeli düğüm zincirine bakar, virajda ikisi ayrılır
+	auto EkUzak = [&Ek](const FVector2D& P)
+	{
+		float En = 1e18f;
+		for (int32 j = 0; j + 1 < Ek.Num(); ++j) En = FMath::Min(En, (float)FVector2D::DistSquared(P, FMath::ClosestPointOnSegment2D(P, Ek[j], Ek[j + 1])));
+		return FMath::Sqrt(En);
+	};
 	auto Serit = [&](float O0, float O1, float Zo, UMaterialInterface* Mat)
 	{
 		const int32 Parca = 64;
@@ -367,7 +374,10 @@ void ATurHarita::KurKervan(ACity* InG)
 		}
 		for (int32 s = -1; s <= 1; s += 2)
 		{
-			const FVector2D P = Ek[i] + Sg[i] * (s * (HW + 1.2f)) + F * (s * 12.f);
+			// karşı kenardaki dikme yol boyunca kaydırılır: teğet boyunca düz kaydırınca virajda şeridin içine düşüyordu (Emre, sefer 1)
+			const int32 j = FMath::Clamp(i + s, 0, Ek.Num() - 1);
+			FVector2D P = Ek[j] + Sg[j] * (s * (HW + 1.2f));
+			if (EkUzak(P) < HW + 1.f) continue;
 			G->ZOfs = Z(P);
 			G->Box(FVector(P.X, P.Y, 0.5f), FVector(0.12f, 0.12f, 1.0f), Yaw, FLinearColor(0.9f, 0.9f, 0.88f), 0, 0.5f);
 			G->Box(FVector(P.X, P.Y, 0.8f), FVector(0.13f, 0.13f, 0.18f), Yaw, FLinearColor(0.03f, 0.03f, 0.03f), 0, 0.5f);
@@ -559,7 +569,22 @@ void ATurHarita::KurKervan(ACity* InG)
 		// son sınav: gür çim öbekleri, ısırgan ve eğrelti (Poly Haven, Nanite) yol boyunca
 		{
 			const int32 NC = bMob ? 3000 : 18000, NI = bMob ? 400 : 2000, NE = bMob ? 200 : 900;
-			for (int32 k = 0; k < NC; ++k) if (Yer(HW + 1.3f, HW + 38.f, P)) Doga(TEXT("grass_medium_01"), P, Arazi(P) - 0.03f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(1.5f, 2.3f), bMob ? 45.f : 110.f, false);
+			// öbek modeli geniş (12 m'ye varır) ve merkezi kayık: kutusunun kenarları yola taşıyorsa konmaz
+			UStaticMesh* CimM = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Doga/SM_grass_medium_01.SM_grass_medium_01"));
+			const FBox CimK = CimM ? CimM->GetBoundingBox() : FBox(FVector::ZeroVector, FVector::ZeroVector);
+			for (int32 k = 0; k < NC; ++k)
+			{
+				if (!Yer(HW + 1.3f, HW + 38.f, P)) continue;
+				const float Ya = Rng.FRandRange(0.f, 360.f), Ol = Rng.FRandRange(1.5f, 2.3f);
+				bool bTasar = false;
+				if (EkUzak(P) < HW + 14.f)
+					for (int32 a = 0; a <= 4 && !bTasar; ++a) for (int32 b = 0; b <= 4 && !bTasar; ++b)
+					{
+						const FVector Kn = FRotator(0, Ya, 0).RotateVector(FVector(FMath::Lerp(CimK.Min.X, CimK.Max.X, a * 0.25f), FMath::Lerp(CimK.Min.Y, CimK.Max.Y, b * 0.25f), 0.f)) * (Ol * 0.01f);
+						bTasar = EkUzak(P + FVector2D(Kn.X, Kn.Y)) < HW + 0.3f;
+					}
+				if (!bTasar) Doga(TEXT("grass_medium_01"), P, Arazi(P) - 0.03f, Ya, Ol, bMob ? 45.f : 110.f, false);
+			}
 			for (int32 k = 0; k < NI; ++k) if (Yer(HW + 1.6f, HW + 25.f, P)) Doga(TEXT("nettle_plant"), P, Arazi(P) - 0.03f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(1.4f, 2.2f), bMob ? 45.f : 90.f, false);
 			for (int32 k = 0; k < NE; ++k) if (Yer(HW + 3.f, HW + 40.f, P)) Doga(TEXT("fern_02"), P, Arazi(P) - 0.03f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(1.2f, 2.f), bMob ? 45.f : 90.f, false);
 		}
@@ -654,6 +679,47 @@ void ATurHarita::KurKervan(ACity* InG)
 	G->ZOfs = 0.f;
 	LambaMat = Cast<UMaterialInstanceDynamic>(G->Mat(FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f));
 	// performans (İstanbul ile aynı kural): uzak parçalar kırpılır, yassılar gölgesiz; türbinler ve kuleler her yerden görünür
+	// -KvYolDenet: asfaltın (ve kenar çizgisinin) üstünde duran nesneleri sayar; araç yüksekliğinde (0,2–4,5 m) olanlar kusurdur
+	if (FParse::Param(FCommandLine::Get(), TEXT("KvYolDenet")))
+	{
+		TMap<FString, int32> Say; TMap<FString, FString> Yer1; int32 Top = 0, Bak = 0;
+		TArray<UInstancedStaticMeshComponent*> Hep; G->GetComponents(Hep); { TArray<UInstancedStaticMeshComponent*> B2; GetComponents(B2); Hep.Append(B2); }
+		for (UInstancedStaticMeshComponent* I : Hep)
+		{
+			if (!I || !I->GetStaticMesh()) continue;
+			const FBox Kb = I->GetStaticMesh()->GetBoundingBox();
+			for (int32 k = 0; k < I->GetInstanceCount(); ++k)
+			{
+				FTransform Tf; I->GetInstanceTransform(k, Tf, true); ++Bak;
+				const FBox Wb = Kb.TransformBy(Tf);
+				float En = 1e9f; int32 J = 0; FVector2D Eb = FVector2D::ZeroVector;
+				const FVector2D C(Wb.GetCenter().X / 100.f, Wb.GetCenter().Y / 100.f);
+				for (int32 j = 0; j + 1 < Ek.Num(); ++j)
+				{
+					if (FVector2D::DistSquared(Ek[j], C) > 3600.f) continue;
+					// yolun bu parçasındaki noktaların nesnenin kendi kutusuna uzaklığı (dönük kutu)
+					for (float t : { 0.f, 0.25f, 0.5f, 0.75f })
+					{
+						const FVector2D E = FMath::Lerp(Ek[j], Ek[j + 1], t);
+						const FVector L0 = Tf.InverseTransformPosition(FVector(E.X * 100.f, E.Y * 100.f, Tf.GetLocation().Z));
+						const FVector Yk = Tf.TransformPosition(FVector(FMath::Clamp(L0.X, Kb.Min.X, Kb.Max.X), FMath::Clamp(L0.Y, Kb.Min.Y, Kb.Max.Y), FMath::Clamp(L0.Z, Kb.Min.Z, Kb.Max.Z)));
+						const float D = FVector2D::Distance(FVector2D(Yk.X / 100.f, Yk.Y / 100.f), E);
+						if (D < En) { En = D; J = j; Eb = E; }
+					}
+				}
+				if (En > HW - 0.1f) continue;
+				const float Alt = Wb.Min.Z / 100.f - Ez[J], Ust = Wb.Max.Z / 100.f - Ez[J];
+				if (Ust < 0.2f || Alt > 4.5f) continue;
+				const FVector Sb = Wb.GetSize() / 100.f;
+				const FString Ad = FString::Printf(TEXT("%s %.1fx%.1fx%.1f"), *I->GetStaticMesh()->GetName(), Sb.X, Sb.Y, Sb.Z);
+				FString Kisa = I->GetStaticMesh()->GetName() + (Sb.Z < 1.3f ? TEXT(" alcak") : TEXT(" yuksek"));
+				++Say.FindOrAdd(Kisa); ++Top; FString& Yr = Yer1.FindOrAdd(Kisa);
+				if (Yr.Len() < 260) Yr += FString::Printf(TEXT(" [%s eksene %.1f m, yol %d/%d]"), *Ad, En, J, Ek.Num());
+			}
+		}
+		UE_LOG(LogTemp, Warning, TEXT("KERVAN yol denetimi: %d nesne bakildi, %d tanesi asfaltta (0 olmali)"), Bak, Top);
+		for (const TPair<FString, int32>& Q : Say) UE_LOG(LogTemp, Warning, TEXT("KERVAN yol denetimi: %s x%d%s"), *Q.Key, Q.Value, *Yer1[Q.Key]);
+	}
 	const int32 Uzak = bMob ? 70000 : 140000;
 	for (TPair<FString, UInstancedStaticMeshComponent*>& KV : G->Pools)
 	{

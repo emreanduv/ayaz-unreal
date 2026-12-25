@@ -4204,9 +4204,21 @@ void ATurOyun::RadyoSonraki()
 
 void ATurOyun::RadyoTick(float Dt)
 {
+	// -KvFmDene: FM açık başlar; 4 sn sonra kapatılır, 12 sn kapalı kalmalı; sonra açılır ve çalmalı
+	static const bool bFmDene = FParse::Param(FCommandLine::Get(), TEXT("KvFmDene"));
+	if (bOto && bFmDene && RadyoA)
+	{
+		static float Ft = 0.f; static int32 Fa = 0, Kendi = 0; Ft += Dt;
+		if (Fa == 0) { bRadyo = true; if (Ft > 4.f) { UE_LOG(LogTemp, Warning, TEXT("KERVAN fm: acik, caliyor %d, sarki %d"), RadyoA->IsPlaying(), RadyoI); Bas(94); Fa = 1; Ft = 0.f; } }
+		else if (Fa == 1) { if (bRadyo && !Kendi) { Kendi = 1; UE_LOG(LogTemp, Warning, TEXT("KERVAN fm: KENDILIGINDEN ACILDI (%.1f sn sonra)"), Ft); } if (Ft > 12.f) { UE_LOG(LogTemp, Warning, TEXT("KERVAN fm: kapatildi, 12 sn sonra kapali %d (1 olmali), faz %d"), !bRadyo, (int32)Faz); if (!bRadyo) Bas(94); Fa = 2; Ft = 0.f; } }
+		else if (Fa == 2 && Ft > 2.f) { UE_LOG(LogTemp, Warning, TEXT("KERVAN fm: yeniden acildi %d, caliyor %d, sarki %d"), bRadyo, RadyoA->IsPlaying(), RadyoI); Fa = 3; }
+	}
 	RadyoYazi = FMath::Max(0.f, RadyoYazi - Dt);
 	if (!bRadyoVar || !RadyoA) return;
 	RadyoA->SetVolumeMultiplier(bRadyo && bSes ? (Faz == ETurFaz::Oyun ? 0.5f : 0.65f) : 0.f);
+	// FM kapalıyken şarkı duraklar: sesi sıfırlanan şarkıyı motor durduruyor, "şarkı bitti" sanılıp sıradakine geçilince FM kendiliğinden açılıyordu (Emre)
+	RadyoA->SetPaused(!bRadyo || !bSes);
+	if (!bRadyo || !bSes) return;   // yeniden açılınca sıradaki şarkıyla sürer
 	if (!RadyoA->IsPlaying())
 	{
 		if (Faz != ETurFaz::Oyun) RadyoCal(0);           // menüde açılış teması döner
@@ -4860,7 +4872,7 @@ void ATurOyun::Tick(float Dt)
 			// Klasik oyun kolu: B korna, X kamera, Y dörtlü; el freni LB'de
 			if (Vur(EKeys::H) || Vur(EKeys::Gamepad_FaceButton_Right)) KvBenKorna(); if (Vur(EKeys::Z) || Vur(EKeys::Gamepad_FaceButton_Top)) KvDortluBas(); }
 		if (Vur(EKeys::R) || Vur(EKeys::Gamepad_DPad_Right)) RadyoSonraki();
-		if (Vur(EKeys::M)) { bRadyo = !bRadyo; RadyoYazi = 3.f; }
+		if (Vur(EKeys::M)) Bas(94);   // ayarlardaki düğmeyle aynı: seçim saklanır
 		if (Basili(EKeys::W) || Basili(EKeys::Up)) Gaz += 1.f;
 		if (Basili(EKeys::S) || Basili(EKeys::Down)) Gaz -= 1.f;
 		if (Basili(EKeys::D) || Basili(EKeys::Right)) Dir += 1.f;
@@ -4930,7 +4942,7 @@ void ATurOyun::Tick(float Dt)
 			{
 				if (KvTeslimDugme()) KvTeslim();
 				const float Sm = RotaS(Ben.P);
-				if (KvVirajFoto > 0.f && Sm > KvVirajFoto) { int32 Vk = 1; FParse::Value(FCommandLine::Get(), TEXT("KvVirajKam="), Vk); KameraK = Vk; if (Sm > KvVirajFoto + 25.f) { Foto(*FString::Printf(TEXT("viraj_%.0f"), Sm)); KvVirajFoto = Sm > 860.f ? -1.f : Sm + 20.f - 25.f; } }   // -KvVirajFoto=S: kanat dorsesi virajda
+				if (KvVirajFoto > 0.f && Sm > KvVirajFoto) { int32 Vk = 1; FParse::Value(FCommandLine::Get(), TEXT("KvVirajKam="), Vk); KameraK = Vk; if (Sm > KvVirajFoto + 25.f) { Foto(*FString::Printf(TEXT("viraj_%.0f"), Sm)); static float Vb = Sm; KvVirajFoto = Sm > Vb + 120.f ? -1.f : Sm + 20.f - 25.f; } }   // -KvVirajFoto=S: kanat dorsesi virajda
 				if (Sm > KvTamYaz) { UE_LOG(LogTemp, Warning, TEXT("KERVAN tam yol: S %.0f, sure %.0f, hiz %.0f km/sa (sinir %d), hasar %%%.2f, motorin %.1f L, ceza %d, kaza %d/%d, yanal %.2f, yol disi %.1f, uyari '%s'"), Sm, Sure, Ben.Hiz * 3.6f, KvLimit, KvHasar, KvLitre, KvCeza, KvKazaN[0], KvKazaN[1], KvLatS, H->YolUzakligi(Ben.P), *KvToast); UE_LOG(LogTemp, Warning, TEXT("KERVAN tam trafik: dogan %d, en cok yolda %d (sinir %d), ayni yon dogan %d (0 olmali)"), KvDoganN, KvAktifEnCok, (PLATFORM_IOS || PLATFORM_ANDROID) ? 4 : 5, KvAyniN); KvTamYaz += 1000.f; }
 				if (Sure > 2400.f) { UE_LOG(LogTemp, Warning, TEXT("KERVAN tam: bitmedi, S %.0f"), Sm); FPlatformMisc::RequestExit(false, TEXT("kvtam")); }
 			}
