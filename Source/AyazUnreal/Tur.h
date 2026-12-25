@@ -163,6 +163,7 @@ public:
 };
 
 struct FKvEngel { FVector2D P; float R; };   // trafiğin geçmeyeceği gövde noktası (yarıçap = yarı en)
+struct FKvRaporSatir { FString A, B; uint8 Renk = 0; };   // Sefer Raporu satırı: ad, değer, renk (1 kötü, 2 iyi)
 struct FKvIsaret { FVector P = FVector::ZeroVector; bool bTarandi = false, bKotu = false; };   // drone tarama işareti (Klasik world.markers)
 
 // sürücü durumu: oyuncu, yarışçı, polis, trafik
@@ -308,7 +309,23 @@ public:
 	void KervanYukle();
 	// Klasik ↔ Modern: kariyer (1923 sefer, kart metinleri Klasik'ten üretilir: KervanSefer.h)
 	int32 KvSekme = 0;            // 0 Serbest (ilk sekme), 1 Kariyer
-	TSet<int32> KvBitti;          // tamamlanan sefer numaraları
+	TMap<int32, uint8> KvBitti;   // tamamlanan sefer → en iyi yıldız (Klasik SAVE.done)
+	FString KvKayitYolu() const;
+	bool KvAyniYon(const FTurSurucu& S) const;
+	// Sefer Raporu (Klasik showReport; hesap KervanRapor.h)
+	TArray<FKvRaporSatir> KvRaporS; FString KvRaporNot; int32 KvYildiz = 0;
+	float KvSureSinir = 0.f;      // Klasik G.deadline (sn)
+	float KvYol = 0.f; double KvLitre = 0.0;   // Klasik G.dist (m); yakılan motorin (L)
+	bool bKvTam = false; float KvTamYaz = 0.f, KvTamCik = 0.f, KvTamYan = 2.f; FVector2D KvTamD = FVector2D(1, 0);   // deneme: -KvTam
+	int32 KvAdimBas = 0;          // deneme: -KvAdim=
+	float KvDarbe = 0.f, KvCarpBek = 0.f;
+	void KvYukTick(float Dt, float Gaz, float Darbe);
+	void KvRaporla();
+	bool KvRaporVar() const { return bKervan && Sonuc == 5 && KvRaporS.Num() > 0; }
+	static FString KvTl(double X);
+	static FString KvDk(float Sn);
+	UPROPERTY() TArray<class USoundBase*> KvParaS;   // Ses_para1–2 (teslim ödülü)
+	UPROPERTY() TArray<class USoundBase*> KvKasaS;   // Ses_kasa1 (kusursuz teslim)
 	int64 KvPara = 0; float KvKm = 0.f;
 	int32 KvOtoOn = 0;
 	int32 KvVirSay[3] = { 0, 0, 0 };   // CI: yol veren araçların viraj sınıfı sayımı (Klasik c.vir)
@@ -436,6 +453,8 @@ private:
 	void D(ATurOyun* O, int32 Id, float X, float Yy, float W, float H, const FString& Etiket, bool bSecili, float Olcek);
 	void KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
 	void MolaPaneli(ATurOyun* O, float W, float Hh);
+	void RaporPaneli(ATurOyun* O, float W, float Hh);   // Klasik #over: Sefer Raporu
+	void Yildiz(float X, float Yy, float R, bool bDolu);
 	void AyarPaneli(ATurOyun* O, float W, float Hh);
 	void YardimPaneli(ATurOyun* O, float W, float Hh);   // Klasik openHelp: HELP kartları, Klavye, Lisanslar ve kaynaklar, imza
 	TArray<FYardimSatir> YrSatir; TArray<FYardimKart> YrKart;
