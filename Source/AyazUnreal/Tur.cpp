@@ -390,6 +390,28 @@ bool ATurHarita::PanoSigar(const FVector2D& C, const FVector2D& Yuz, int32 YolId
 	return true;
 }
 
+float ATurHarita::Aciklik(const FVector2D& C, const FVector2D& Yon, float Yari, float En) const
+{
+	const float Yan = FMath::Min(En * 0.35f, 3.5f);
+	for (float D = 0.25f; D < 6.f; D += 0.5f)
+		for (int32 e = -1; e <= 1; ++e)
+		{
+			const FVector2D P = C + Yon * (Yari + D) + Sag(Yon) * (e * Yan);
+			const TArray<int32>* L = BinaIz.Find(HucreAnahtar(FMath::FloorToInt(P.X / GHucre), FMath::FloorToInt(P.Y / GHucre)));
+			if (!L) continue;
+			for (int32 i : *L)
+			{
+				const float* B = &GOsmBina[i * 6];
+				const FVector2D V = P - FVector2D(B[0], B[1]);
+				if (FVector2D::Distance(C, FVector2D(B[0], B[1])) < 0.05) continue;   // kendisi
+				const float A = FMath::DegreesToRadians(B[2]);
+				const FVector2D F(FMath::Cos(A), FMath::Sin(A));
+				if (FMath::Abs(FVector2D::DotProduct(V, F)) < B[4] * 0.5f && FMath::Abs(FVector2D::DotProduct(V, Sag(F))) < B[3] * 0.5f) return D;
+			}
+		}
+	return 6.f;
+}
+
 void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, int32 Stil)
 {
 	// İstanbul apartmanı: sıvalı pastel cephe, beyaz pencere pervazları, kiremit çatı, zemin katta dükkân
@@ -464,28 +486,50 @@ void ATurHarita::Bina(FVector2D C, float Yaw, float En, float Derin, float Hh, i
 	// zemin kat dükkânı
 	if (Rng.FRand() < 0.65f)
 	{
-		const FVector OnY = B + F3 * (Derin * 0.5f + 0.05f);
-		G->Box(OnY + FVector(0, 0, 1.6f), FVector(0.08f, En * 0.8f, 2.6f), Yaw, FLinearColor(0.08f, 0.1f, 0.12f), 0, 0.1f);
-		G->Box(OnY + F3 * 0.8f + FVector(0, 0, 3.2f), FVector(1.6f, En * 0.82f, 0.08f), Yaw, Tente[Stil % 4], 0, 0.8f);
-		if (Rng.FRand() < 0.6f)
+		const bool bLevha = Rng.FRand() < 0.6f;
+		const int32 Ad = bLevha ? Rng.RandRange(0, 7) : 0;
+		// ön cephe bitişik binaya bakıyorsa dükkân yola en yakın açık cepheye geçer; açık cephe yoksa konmaz
+		float DYaw = Yaw, DYari = Derin * 0.5f, DEn = En;
+		bool bOn = true;
+		if (Aciklik(C, F, DYari, DEn) < 6.f)
+		{
+			float EnIyi = 1e9f;
+			for (int32 k = 1; k <= 3; ++k)
+			{
+				const float A = Yaw + 90.f * k, Yr = (k == 2 ? Derin : En) * 0.5f, Ge = k == 2 ? En : Derin;
+				const FVector Y3 = FRotator(0, A, 0).Vector();
+				const FVector2D Y2(Y3.X, Y3.Y);
+				const float Uz = YolUzakligi(C + Y2 * (Yr + 1.7f));   // tente ucu yola taşmasın
+				if (Uz < 0.3f || Uz >= EnIyi || Aciklik(C, Y2, Yr, Ge) < 6.f) continue;
+				EnIyi = Uz; DYaw = A; DYari = Yr; DEn = Ge; bOn = false;
+			}
+			if (bOn) { ++DukkanKalkan; return; }
+			++DukkanDonen;
+		}
+		const FVector D3 = FRotator(0, DYaw, 0).Vector();
+		const FVector OnY = B + D3 * (DYari + 0.05f);
+		G->Box(OnY + FVector(0, 0, 1.6f), FVector(0.08f, DEn * 0.8f, 2.6f), DYaw, FLinearColor(0.08f, 0.1f, 0.12f), 0, 0.1f);
+		G->Box(OnY + D3 * 0.8f + FVector(0, 0, 3.2f), FVector(1.6f, DEn * 0.82f, 0.08f), DYaw, Tente[Stil % 4], 0, 0.8f);
+		if (bLevha)
 		{
 			// cumbalı evde levha tentenin ön kenarında durur: duvardayken cumbanın alt silmesi yazının üstünü kesiyordu
-			const FVector Lv = OnY + F3 * (bCumba ? 1.5f : 0.06f) + FVector(0, 0, bCumba ? 3.67f : 3.75f);
-			const float LvEn = FMath::Min(En * 0.7f, 7.f);
+			const bool bOnde = bCumba && bOn;
+			const FVector Lv = OnY + D3 * (bOnde ? 1.5f : 0.06f) + FVector(0, 0, bOnde ? 3.67f : 3.75f);
+			const float LvEn = FMath::Min(DEn * 0.7f, 7.f);
 			UTextRenderComponent* Tx = NewObject<UTextRenderComponent>(G); G->IsikliYazi(Tx);
 			Tx->SetupAttachment(G->Root);
 			Tx->RegisterComponent();
-			Tx->SetWorldLocation((Lv + F3 * 0.06f) * 100.f);
-			Tx->SetWorldRotation(R);
-			Tx->SetText(FText::FromString(Dukkan[Rng.RandRange(0, 7)]));
+			Tx->SetWorldLocation((Lv + D3 * 0.06f) * 100.f);
+			Tx->SetWorldRotation(FRotator(0, DYaw, 0));
+			Tx->SetText(FText::FromString(Dukkan[Ad]));
 			Tx->SetHorizontalAlignment(EHTA_Center);
 			Tx->SetVerticalAlignment(EVRTA_TextCenter);
 			Tx->SetWorldSize(55.f);
 			float YaziEn = (float)Tx->GetTextLocalSize().Y;
 			const float Sigan = LvEn * 100.f * 0.88f;   // dar cephede yazı levhaya sığacak kadar küçülür
 			if (YaziEn > Sigan) { Tx->SetWorldSize(55.f * Sigan / YaziEn); YaziEn = Sigan; }
-			G->Box(Lv, FVector(0.06f, LvEn, 0.8f), Yaw, FLinearColor(0.004f, 0.005f, 0.012f), 0, 0.95f, 1.f);   // metal 1: koyu zemin güneşi yansıtıp griye dönmesin
-			Tabelalar.Add({ FVector2D(Lv.X, Lv.Y), F, YaziEn * 0.005f });
+			G->Box(Lv, FVector(0.06f, LvEn, 0.8f), DYaw, FLinearColor(0.004f, 0.005f, 0.012f), 0, 0.95f, 1.f);   // metal 1: koyu zemin güneşi yansıtıp griye dönmesin
+			Tabelalar.Add({ FVector2D(Lv.X, Lv.Y), FVector2D(D3.X, D3.Y), YaziEn * 0.005f });
 		}
 	}
 }
@@ -1026,7 +1070,7 @@ void ATurHarita::Kur(ACity* InG)
 	G = InG;
 	G->bHier = true;   // büyük gerçek harita: kümeli kırpma
 	const double KurBas = FPlatformTime::Seconds();
-	Tabelalar.Reset(); DirekKayan = DirekKalan = 0;
+	Tabelalar.Reset(); DirekKayan = DirekKalan = DukkanDonen = DukkanKalkan = 0;
 	// ---- gerçek yol ağı (OSM)
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(GOsmDug) / 2; ++i) Dug.Add({ FVector2D(GOsmDug[i * 2], GOsmDug[i * 2 + 1]), FString() });
 	Kom.SetNum(Dug.Num());
@@ -1179,6 +1223,14 @@ void ATurHarita::Kur(ACity* InG)
 	{
 		const int32 NB = UE_ARRAY_COUNT(GOsmBina) / 6;
 		const int32 Tam = bMob ? GTamBina / 2 : GTamBina;
+		BinaIz.Reset();
+		for (int32 i = 0; i < NB; ++i)
+		{
+			const float* B = &GOsmBina[i * 6];
+			const float Rr = FMath::Sqrt(B[3] * B[3] + B[4] * B[4]) * 0.5f;
+			for (int32 I = FMath::FloorToInt((B[0] - Rr) / GHucre); I <= FMath::FloorToInt((B[0] + Rr) / GHucre); ++I)
+				for (int32 J = FMath::FloorToInt((B[1] - Rr) / GHucre); J <= FMath::FloorToInt((B[1] + Rr) / GHucre); ++J) BinaIz.FindOrAdd(HucreAnahtar(I, J)).Add(i);
+		}
 		const int32 Avrupa = NB - GAsyaBina;
 		const int32 Sinir = bMob ? FMath::Min(Avrupa, 16000) : Avrupa;
 		for (int32 i = 0; i < NB; ++i)
@@ -1275,7 +1327,8 @@ void ATurHarita::Kur(ACity* InG)
 			}
 		}
 	}
-	UE_LOG(LogTemp, Log, TEXT("TABELA: %d dukkan yazisi, onunden kayan direk %d, yer bulamayip kalan %d"), Tabelalar.Num(), DirekKayan, DirekKalan);
+	UE_LOG(LogTemp, Log, TEXT("TABELA: %d dukkan yazisi, onunden kayan direk %d, yer bulamayip kalan %d; onu kapali dukkan: donen %d, kaldirilan %d"), Tabelalar.Num(), DirekKayan, DirekKalan, DukkanDonen, DukkanKalkan);
+	BinaIz.Empty();
 	const double PanoBas = FPlatformTime::Seconds();
 	// ---- reklam panoları: yalnız Mr. Anduv! ve oyunları
 	const TCHAR* Pano[] = { TEXT("Mr. Anduv!"), TEXT("Kaptan Mecit"), TEXT("Kervan Yolu"), TEXT("Tamga Yolu"), TEXT("Mr. Anduv! FM"), TEXT("Tulpar") };
