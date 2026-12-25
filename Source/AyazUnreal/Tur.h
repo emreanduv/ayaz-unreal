@@ -86,6 +86,7 @@ public:
 	TArray<float> IsikOfset;                    // düğüm başına (<0: ışık yok)
 	TArray<FTurIsik> Isiklar;
 	TArray<FTurTabela> Tabelalar;
+	mutable int32 DirekKayan = 0, DirekKalan = 0;              // yazının önünden kayan / yer bulamayıp kalan direkler (günlüğe)
 	bool TabelaOnu(const FVector2D& P) const;                  // direk buraya dikilirse bir dükkân yazısını keser mi
 	FVector2D DirekYeri(const FVector2D& K, const FVector2D& Yon, bool bIkiYon) const;   // yazıyı kesiyorsa yol boyunca en çok 3 m kaydır
 	bool PanoSigar(const FVector2D& C, const FVector2D& Yuz, int32 YolId) const;
