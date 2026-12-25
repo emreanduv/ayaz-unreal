@@ -59,17 +59,6 @@ FRotator ATurHarita::Duz(const FVector2D& P, float Yaw) const
 	return FRotationMatrix::MakeFromXY(Fw, Sg).Rotator();
 }
 
-FVector2D ATurHarita::EgriNokta(int32 Yi, float T, FVector2D* OutDir) const
-{
-	// KurKervan'da çizilen eksenle aynı Catmull-Rom; düğüm zincirinin düz kirişi virajda ondan ayrılır
-	const FTurYol& Y = Yol[Yi];
-	const FVector2D P0 = Dug[FMath::Max(Y.A - 1, 0)].P, P1 = Dug[Y.A].P, P2 = Dug[Y.B].P, P3 = Dug[FMath::Min(Y.B + 1, Dug.Num() - 1)].P;
-	const float t = FMath::Clamp(T / FMath::Max(Y.Len, 0.01f), 0.f, 1.f), t2 = t * t, t3 = t2 * t;
-	const FVector2D C1 = P2 - P0, C2 = P0 * 2.f - P1 * 5.f + P2 * 4.f - P3, C3 = P1 * 3.f - P0 - P2 * 3.f + P3;
-	if (OutDir) *OutDir = (C1 + C2 * (2.f * t) + C3 * (3.f * t2)).GetSafeNormal();
-	return (P1 * 2.f + C1 * t + C2 * t2 + C3 * t3) * 0.5f;
-}
-
 bool ATurHarita::Doga(const TCHAR* Ad, const FVector2D& P, float Zz, float Yaw, float Olc, float Uzak, bool bGolge)
 {
 	const FString K(Ad);
@@ -114,9 +103,25 @@ void ATurHarita::KurKervan(ACity* InG)
 	Maske.Init(0, MkNI * MkNJ);
 	for (int32 k = 0; k < MkNI * MkNJ; ++k) Maske[k] = ArzZ[k] > -0.5f ? 1 : 0;
 
-	// ---- yol: gerçek rota tek zincir (40 m düğümler), iki şeritli
-	const int32 NY = (int32)UE_ARRAY_COUNT(GKvYol) / 3;
-	for (int32 i = 0; i < NY; ++i) { Dug.Add({ FVector2D(GKvYol[i * 3], GKvYol[i * 3 + 1]), FString() }); DugZ.Add(GKvYol[i * 3 + 2]); }
+	// ---- yol: gerçek rota tek zincir, iki şeritli. Rota verisi 40 m aralıklı; Klasik'teki gibi sık noktalı tek eğriye çevrilir
+	// (Catmull-Rom, ≈10 m). Çizilen yol, trafik, şerit desteği, uyarılar ve yol sınırı aynı zinciri kullanır: ayrı çizgi kullanınca
+	// virajda destek aracı orta çizgide, trafik kenar çizgisinin dışında gidiyordu.
+	const int32 NVeri = (int32)UE_ARRAY_COUNT(GKvYol) / 3;
+	auto Vr = [&](int32 i) { i = FMath::Clamp(i, 0, NVeri - 1); return FVector2D(GKvYol[i * 3], GKvYol[i * 3 + 1]); };
+	KvVeriDug.Reset();
+	for (int32 i = 0; i < NVeri; ++i)
+	{
+		KvVeriDug.Add(Dug.Num());
+		const FVector2D P0 = Vr(i - 1), P1 = Vr(i), P2 = Vr(i + 1), P3 = Vr(i + 2);
+		const int32 Adim = i + 1 < NVeri ? FMath::Max(1, FMath::RoundToInt(FVector2D::Distance(P1, P2) / 10.f)) : 1;
+		for (int32 k = 0; k < Adim; ++k)
+		{
+			const float t = (float)k / Adim, t2 = t * t, t3 = t2 * t;
+			Dug.Add({ (P1 * 2.f + (P2 - P0) * t + (P0 * 2.f - P1 * 5.f + P2 * 4.f - P3) * t2 + (P1 * 3.f - P0 - P2 * 3.f + P3) * t3) * 0.5f, FString() });
+			DugZ.Add(FMath::Lerp(GKvYol[i * 3 + 2], GKvYol[FMath::Min(i + 1, NVeri - 1) * 3 + 2], t));
+		}
+	}
+	const int32 NY = Dug.Num();
 	Kom.SetNum(Dug.Num());
 	for (int32 i = 0; i + 1 < NY; ++i)
 	{
@@ -127,7 +132,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		Yol.Add(R);
 	}
 	IsikOfset.Init(-1.f, Dug.Num());
-	for (int32 k = 0; k < 34; ++k) Capa.Add(FMath::Min(k * 3, NY - 1));
+	for (int32 k = 0; k < 34; ++k) Capa.Add(KvDug(k * 3));
 	for (int32 yi = 0; yi < Yol.Num(); ++yi)
 	{
 		const FTurYol& Y = Yol[yi];
@@ -188,7 +193,7 @@ void ATurHarita::KurKervan(ACity* InG)
 
 	// ---- arazi örgüsü: yola yakın 1 km'lik paftalar 25 m, uzaktakiler 100 m; tarlalar (buğday, sürülmüş toprak, çayır, maki)
 	TArray<FVector2D> YolOrn;
-	for (int32 i = 0; i < NY; i += 3) YolOrn.Add(Dug[i].P);
+	for (int32 i = 0; i < NVeri; i += 3) YolOrn.Add(Dug[KvVeriDug[i]].P);
 	auto YolaUz = [&](const FVector2D& P) { float D = 1e9f; for (const FVector2D& Q : YolOrn) D = FMath::Min(D, FVector2D::DistSquared(P, Q)); return FMath::Sqrt(D); };
 	UMaterialInterface* Mt[5] = {
 		// renkler Klasik'in Marmara paletinden (www/index.html cols: g1 #6f8f3e, g2 #47692c, dry #a59b5c, rock #857a6c, kum #d6c597; doygunluk x1,22),
@@ -294,22 +299,12 @@ void ATurHarita::KurKervan(ACity* InG)
 			++(bInce ? Pafta : Kose);
 		}
 
-	// ---- yol yüzeyi: yumuşatılmış eksen (Catmull-Rom, 10 m), banket + asfalt + kenar/orta çizgiler
+	// ---- yol yüzeyi: yol zinciri (yumuşatılmış, ≈10 m), banket + asfalt + kenar/orta çizgiler
 	TArray<FVector2D> Ek, Sg;
-	for (int32 i = 0; i + 1 < NY; ++i)
-	{
-		const FVector2D P0 = Dug[FMath::Max(i - 1, 0)].P, P1 = Dug[i].P, P2 = Dug[i + 1].P, P3 = Dug[FMath::Min(i + 2, NY - 1)].P;
-		const int32 Adim = FMath::Max(1, FMath::RoundToInt(FVector2D::Distance(P1, P2) / 10.f));
-		for (int32 k = 0; k < Adim; ++k)
-		{
-			const float t = (float)k / Adim, t2 = t * t, t3 = t2 * t;
-			Ek.Add((P1 * 2.f + (P2 - P0) * t + (P0 * 2.f - P1 * 5.f + P2 * 4.f - P3) * t2 + (P1 * 3.f - P0 - P2 * 3.f + P3) * t3) * 0.5f);
-		}
-	}
-	Ek.Add(Dug.Last().P);
+	for (const FTurDugum& Dn : Dug) Ek.Add(Dn.P);
 	for (int32 i = 0; i < Ek.Num(); ++i) Sg.Add(Sag((Ek[FMath::Min(i + 1, Ek.Num() - 1)] - Ek[FMath::Max(i - 1, 0)]).GetSafeNormal()));
 	TArray<float> Ez; for (const FVector2D& P : Ek) Ez.Add(Z(P));
-	// görünen (yumuşatılmış) yol eksenine uzaklık; YolUzakligi köşeli düğüm zincirine bakar, virajda ikisi ayrılır
+	// görünen (yumuşatılmış) yol eksenine uzaklık
 	auto EkUzak = [&Ek](const FVector2D& P)
 	{
 		float En = 1e18f;
@@ -658,7 +653,7 @@ void ATurHarita::KurKervan(ACity* InG)
 	// ---- saha girişi: çakıl alan, konteyner ofis, kapı, tabela
 	{
 		const FVector2D P = KvHedef;
-		const FVector2D D = (Dug.Last().P - Dug[NY - 3].P).GetSafeNormal(), Rt = Sag(D);
+		const FVector2D D = (Dug.Last().P - Dug[KvDug(NVeri - 3)].P).GetSafeNormal(), Rt = Sag(D);
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X));
 		G->ZOfs = Z(P);
 		// tesviye edilmiş şantiye sekisi: üstü düz, kenarları dolgu (araç üstünde yürür, içinden geçmez)
