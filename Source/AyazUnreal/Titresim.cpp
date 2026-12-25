@@ -14,6 +14,8 @@ namespace
 {
 	std::atomic<bool> GHareketAz{ false };
 	double GHareketAzT = -10.0;
+	std::atomic<int32> GYaziBoy{ 0 };
+	double GYaziBoyT = -10.0;
 }
 
 void Titresim::Titret(int32 Ms, APlayerController* PC)
@@ -51,4 +53,24 @@ bool Titresim::HareketAzalt()
 	}
 #endif
 	return GHareketAz.load();
+}
+
+int32 Titresim::YaziTercihi()
+{
+#if PLATFORM_IOS
+	const double N = FPlatformTime::Seconds();
+	if (N - GYaziBoyT > 2.0)
+	{
+		GYaziBoyT = N;
+		dispatch_async(dispatch_get_main_queue(), ^{
+			UIContentSizeCategory K = [UIApplication sharedApplication].preferredContentSizeCategory;
+			int32 V = 0;   // iOS'un varsayılanı Large
+			if (UIContentSizeCategoryIsAccessibilityCategory(K)) V = 2;
+			else if (UIContentSizeCategoryCompareToCategory(K, UIContentSizeCategoryLarge) == NSOrderedDescending) V = 1;
+			else if (UIContentSizeCategoryCompareToCategory(K, UIContentSizeCategoryMedium) == NSOrderedAscending) V = -1;
+			GYaziBoy = V;
+		});
+	}
+#endif
+	return GYaziBoy.load();
 }
