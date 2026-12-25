@@ -30,7 +30,7 @@ namespace KvRapor
 	inline double LitreKm(const char* T) { return !std::strcmp(T, "donus") ? .32 : Agir(T) ? .6 : .42; }
 	inline double Yakim(double Metre, double YolM, double GercekKm, const char* T, bool bGaz) { return Metre / YolM * GercekKm * LitreKm(T) * (bGaz ? 1.15 : .75); }
 
-	enum EKalem { Ordino, Antrepo, Izin, Kgm, Prot, KiraTel, KiraSpmt, Yakit, KalemSay };
+	enum EKalem { Ordino, Antrepo, Izin, Kgm, Prot, KiraTel, KiraSpmt, Yakit, Indirme, KalemSay };
 	struct FKalem { int Ad; double Tl; };
 
 	// jobCosts (index.html + firma.js; firma donanımı ve beceri yokken). Ege'nin blade lifter satırları o donanımla gelecek. Dönen: kalem sayısı
