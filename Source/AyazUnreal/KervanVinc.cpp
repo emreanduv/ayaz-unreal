@@ -19,13 +19,16 @@ void AKvVinc::Seg(UStaticMeshComponent* C, const FVector& A, const FVector& B)
 	C->SetRelativeScale3D(FVector(S.X, S.Y, FMath::Max(5.f, D.Size()) / 100.f));
 }
 
-void AKvVinc::Kur(ACity* G, const FTransform& Yer)
+void AKvVinc::Kur(ACity* G, const FTransform& Yer, float BomM, bool bLiman)
 {
 	if (Kok || !G) return;
+	Bom = FMath::Max(12.f, BomM); Dl = FMath::Max(14.f, Bom * 0.28f);
 	auto Dugum = [&](USceneComponent* P, FVector L) { USceneComponent* S = NewObject<USceneComponent>(this); if (P) S->SetupAttachment(P); S->RegisterComponent(); S->SetRelativeLocation(L * 100.f); return S; };
 	Kok = NewObject<USceneComponent>(this); SetRootComponent(Kok); Kok->RegisterComponent(); SetActorTransform(Yer);
 	auto M = [&](uint8 R, uint8 Gr, uint8 B, float Pr) { return G->Mat(FLinearColor::FromSRGBColor(FColor(R, Gr, B)), 0, Pr); };
-	UMaterialInterface* Sari = M(0xe0, 0xa8, 0x1c, 0.45f); UMaterialInterface* SariK = M(0xa8, 0x7a, 0x12, 0.5f);
+	UMaterialInterface* Sari = bLiman ? M(0xc7, 0x36, 0x2b, 0.45f) : M(0xe0, 0xa8, 0x1c, 0.45f);    // gövde rengi (liman vinci kırmızı)
+	UMaterialInterface* SariK = bLiman ? M(0x8f, 0x24, 0x1c, 0.5f) : M(0xa8, 0x7a, 0x12, 0.5f);   // koyu tonu
+	UMaterialInterface* Ikaz = M(0xe0, 0xa8, 0x1c, 0.45f);                                          // korkuluk, ikaz şeridi, kanca bloğu, kiriş: hep sarı
 	UMaterialInterface* Koyu = M(0x2a, 0x2d, 0x30, 0.75f); UMaterialInterface* Pabuc = M(0x3b, 0x3f, 0x42, 0.7f); UMaterialInterface* Agirlik = M(0x4a, 0x4d, 0x50, 0.8f);
 	UMaterialInterface* Cam = G->Mat(FLinearColor(0.03f, 0.05f, 0.07f), 0, 0.05f, 0.6f); UMaterialInterface* Celik = M(0x9a, 0x9d, 0xa0, 0.35f);
 	UMaterialInterface* Tel = M(0x1a, 0x1a, 0x1a, 0.6f); UMaterialInterface* Kirmizi = M(0xd3, 0x26, 0x1d, 0.4f);
@@ -50,14 +53,14 @@ void AKvVinc::Kur(ACity* G, const FTransform& Yer)
 	for (int32 s = -1; s <= 1; s += 2)
 	{
 		Par(Kup, Ust, FVector(-1.4f, s * 2.81f, 1.5f), FVector(2.4f, 0.04f, 1.2f), R0, Koyu, false);
-		for (float X : { -2.6f, -0.6f, 1.4f }) Par(Kup, Ust, FVector(X, s * 2.7f, 3.05f), FVector(0.06f, 0.06f, 0.9f), R0, Sari, false);
-		Par(Kup, Ust, FVector(-0.6f, s * 2.7f, 3.5f), FVector(4.2f, 0.06f, 0.06f), R0, Sari, false);
+		for (float X : { -2.6f, -0.6f, 1.4f }) Par(Kup, Ust, FVector(X, s * 2.7f, 3.05f), FVector(0.06f, 0.06f, 0.9f), R0, Ikaz, false);
+		Par(Kup, Ust, FVector(-0.6f, s * 2.7f, 3.5f), FVector(4.2f, 0.06f, 0.06f), R0, Ikaz, false);
 	}
 	Par(Kup, Ust, FVector(1.6f, -2.2f, 2.6f), FVector(2.6f, 2.2f, 2.6f), R0, SariK);
 	Par(Kup, Ust, FVector(1.7f, -2.2f, 3.0f), FVector(2.45f, 2.26f, 1.2f), R0, Cam, false);
 	Par(Kup, Ust, FVector(2.92f, -2.2f, 2.8f), FVector(0.06f, 1.9f, 1.5f), R0, Cam, false);
 	for (int32 k = 0; k < 5; ++k) Par(Kup, Ust, FVector(-3.8f, 0, 0.62f + k * 0.6f), FVector(2.4f, 5.f, 0.56f), R0, Agirlik);
-	Par(Kup, Ust, FVector(-5.01f, 0, 2.9f), FVector(0.03f, 4.8f, 0.4f), R0, Sari, false);
+	Par(Kup, Ust, FVector(-5.01f, 0, 2.9f), FVector(0.03f, 4.8f, 0.4f), R0, Ikaz, false);
 	for (int32 k = -4; k <= 4; ++k) Par(Kup, Ust, FVector(-5.03f, k * 0.55f, 2.9f), FVector(0.03f, 0.2f, 0.46f), FRotator(0, 0, 35.f), Koyu, false);   // ikaz şeridi
 	// kafes bom: dört köşe borusu, bağlar ve çaprazlar; ayak ve baş daralır
 	BomK = Dugum(Ust, FVector(2.4f, 0, 2.4f));
@@ -84,9 +87,10 @@ void AKvVinc::Kur(ACity* G, const FTransform& Yer)
 	Par(Kup, BomK, FVector(0, 0, Bom), FVector(1.1f, 1.6f, 1.2f), R0, SariK);
 	for (float Y : { -0.45f, 0.45f }) Par(Sil, BomK, FVector(0.3f, Y, Bom + 0.3f), FVector(1.1f, 1.1f, 0.18f), Yan, Koyu);
 	// direk (derrick) ve gergi halatları
-	const float Dl = 14.f, Da = 0.5f; const FVector Dp(0.6f, 0, 2.6f), Dt = Dp + FVector(-FMath::Sin(Da) * Dl, 0, FMath::Cos(Da) * Dl);
+	const float Da = 0.5f; const FVector Dp(0.6f, 0, 2.6f), Dt = Dp + FVector(-FMath::Sin(Da) * Dl, 0, FMath::Cos(Da) * Dl);
 	for (float Y : { -0.55f, 0.55f }) Par(Kup, Ust, (Dp + Dt) * 0.5f + FVector(0, Y, 0), FVector(0.22f, 0.22f, Dl), FRotationMatrix::MakeFromZ(Dt - Dp).Rotator(), Sari);
-	for (int32 k = 1; k < 8; ++k) Par(Kup, Ust, FMath::Lerp(Dp, Dt, k / 8.f), FVector(0.1f, 1.1f, 0.1f), R0, Sari, false);
+	const int32 Nd = FMath::RoundToInt(Dl / 1.75f);
+	for (int32 k = 1; k < Nd; ++k) Par(Kup, Ust, FMath::Lerp(Dp, Dt, k / (float)Nd), FVector(0.1f, 1.1f, 0.1f), R0, Sari, false);
 	Par(Kup, Ust, Dt, FVector(0.6f, 1.4f, 0.8f), R0, SariK);
 	for (int32 s = -1; s <= 1; s += 2)
 	{
@@ -97,12 +101,12 @@ void AKvVinc::Kur(ACity* G, const FTransform& Yer)
 	for (int32 k = 0; k < 3; ++k) Halat.Add(Par(Sil, Kok, FVector::ZeroVector, FVector(0.07f, 0.07f, 1.f), R0, Tel, false));
 	// kanca bloğu
 	KancaK = Dugum(Kok, FVector::ZeroVector);
-	Par(Kup, KancaK, FVector(0, 0, 0.8f), FVector(0.9f, 0.55f, 1.2f), R0, Sari);
+	Par(Kup, KancaK, FVector(0, 0, 0.8f), FVector(0.9f, 0.55f, 1.2f), R0, Ikaz);
 	for (int32 s = -1; s <= 1; s += 2) Par(Kup, KancaK, FVector(s * 0.47f, 0, 0.8f), FVector(0.06f, 0.5f, 1.f), R0, Kirmizi);
 	Par(Sil, KancaK, FVector(0, 0, 0.1f), FVector(0.16f, 0.16f, 0.3f), R0, Celik);
 	Par(Kup, KancaK, FVector(0.14f, 0, -0.1f), FVector(0.1f, 0.1f, 0.3f), FRotator(20.f, 0, 0), Celik); Par(Kup, KancaK, FVector(0.f, 0, -0.24f), FVector(0.34f, 0.1f, 0.1f), R0, Celik);
 	// kaldırma kirişi ve sapanlar
-	Kiris = Par(Kup, Kok, FVector::ZeroVector, FVector(7.6f, 0.4f, 0.4f), R0, Sari);
+	Kiris = Par(Kup, Kok, FVector::ZeroVector, FVector(7.6f, 0.4f, 0.4f), R0, Ikaz);
 	for (int32 k = 0; k < 14; ++k) Sapan.Add(Par(Sil, Kok, FVector::ZeroVector, FVector(0.07f, 0.07f, 1.f), R0, Tel, false));
 	Hal();
 }
@@ -112,7 +116,7 @@ FVector AKvVinc::BomUcu() const { return BomK ? BomK->GetComponentTransform().Tr
 void AKvVinc::PendCiz()
 {
 	const FTransform U = Ust->GetComponentTransform(), B = BomK->GetComponentTransform();
-	const FVector Dt(0.6f - FMath::Sin(0.5f) * 14.f, 0, 2.6f + FMath::Cos(0.5f) * 14.f);
+	const FVector Dt(0.6f - FMath::Sin(0.5f) * Dl, 0, 2.6f + FMath::Cos(0.5f) * Dl);
 	for (int32 k = 0; k < Pend.Num(); ++k)
 	{
 		const float Y = (k < 2 ? -1.f : 1.f) * (0.3f + (k % 2) * 0.18f);
