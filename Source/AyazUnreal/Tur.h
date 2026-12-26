@@ -451,6 +451,14 @@ public:
 	UPROPERTY() class AKvHalatci* KvHalatci = nullptr;   // kılavuz halatını tutan yer görevlisi (KervanHalat.cpp)
 	void KvHalatBasla(); void KvHalatTick(const FVector& Uc, float Dt);
 	float KvHalMin = 1e9f, KvHalVEn = 0.f;   // deneme: görevlinin yüke en yakın yatay uzaklığı (m), en çok hızı
+	// vinç ve bariyer sesleri (KervanVincSes.cpp)
+	UPROPERTY() TArray<class USoundBase*> KvBariyerS;
+	UPROPERTY() TArray<class USoundBase*> KvVincKalkS;
+	UPROPERTY() TArray<class USoundBase*> KvVincOturS;
+	UPROPERTY() TArray<class USoundBase*> KvVincMotorS;
+	UPROPERTY() UAudioComponent* KvVincSesA = nullptr;
+	int32 KvVincSesI = 0, KvVincSesN[3] = { 0, 0, 0 }; float KvVincSesP = 0.f, KvVincSesV = 0.f, KvVincSesD = 0.f, KvVincSesK = 1.f;
+	void KvVincSesYukle(); void KvVincSes(int32 Olay); void KvVincSesTick(float Dt);
 	// Kule segmentinin dikilmesi (KervanMontaj.cpp)
 	UPROPERTY() class AKvVinc* KvVincB = nullptr;
 	UPROPERTY() TArray<UStaticMeshComponent*> KvKuleSeg;

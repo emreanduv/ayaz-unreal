@@ -2713,6 +2713,7 @@ void ATurOyun::KvIndirBasla()
 	KvInH = FMath::Max(KvInA.Z, KvInB.Z) + 700.f;   // Klasik MT.H: +7 m (tırın kabini ve kapı direkleri altta kalır)
 	Dorse->SpanzetGoster(false);
 	Dorse->KasaKok->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	KvVincSes(1);
 	if (!KvTakoz.Num())
 		for (int32 k = 0; k < 6; ++k)
 		{
@@ -2769,7 +2770,7 @@ void ATurOyun::KvVincKamera(const FVector& P, const FVector& Vinc, float Uz)
 
 void ATurOyun::KvVincBitisSes()
 {
-	KvSesYukle(); KvTitre(30);
+	KvSesYukle(); KvTitre(30); KvVincSes(2);
 	if (KvEdsSes.Num() && Efk()) UGameplayStatics::PlaySound2D(this, KvEdsSes[0], 0.6f, 1.12f * FMath::FRandRange(0.94f, 1.06f));
 }
 
@@ -4937,6 +4938,7 @@ void ATurOyun::Tick(float Dt)
 	if (!PC || !H || !Ben.A) return;
 	auto Basili = [PC](const FKey& K) { return PC->IsInputKeyDown(K); };
 	auto Vur = [PC](const FKey& K) { return PC->WasInputKeyJustPressed(K); };
+	KvVincSesTick(Dt);
 	if (bArkaIstek) { bArkaIstek = false; MolaAc(); }   // arka plandan dönünce oyuncu oyunu mola ekranında bulur
 
 	float Mx = 0, My = 0; Uzerinde = -1;
@@ -6176,8 +6178,8 @@ void ATurHUD::YardimPaneli(ATurOyun* O, float W, float Hh)
 		Kart(O->T(TEXT("Lisanslar ve kaynaklar"), TEXT("Licences and sources")), [&]()
 		{
 			Metin(O->T(
-				TEXT("Harita ve yol verisi: © OpenStreetMap katkıcıları (ODbL), rotalar OSRM ile. Yükseklik: SRTM 1\" (NASA/USGS, kamu malı). 3B motor: Unreal Engine (Epic Games); gökyüzü ve bulutlar motorun kendi gök sistemi. Yazı tipleri: Roboto (Apache 2.0); tabelalarda Inter (© The Inter Project Authors, SIL OFL 1.1). Asfalt, zemin, beton ve sıva dokuları; ağaç, çalı ve ot modelleri, yük kasaları (wooden_crate_01): Poly Haven (CC0). Trafikteki otomobiller: comrade1280'in \"Generic passenger car pack\" modeli, Sketchfab (CC BY 4.0). Karşıdan gelen aracın kornası: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). Sinyal tıkı: artemditkovsky, Freesound (CC0). EDS kamerasının bip sesi, spanzet cırcırı, para ve yazar kasa sesi: ElevenLabs ses efekti. Telsiz anonsları: yapımcının kendi sesi (ElevenLabs ses klonu). Müzik: Mr. Anduv! FM, yapımcının kendi şarkıları. Tır, dorse, kanat, eskort aracı ve diğer çizim ve modeller bizim."),
-				TEXT("Map and road data: © OpenStreetMap contributors (ODbL), routes via OSRM. Elevation: SRTM 1\" (NASA/USGS, public domain). 3D engine: Unreal Engine (Epic Games); sky and clouds from the engine's own sky system. Fonts: Roboto (Apache 2.0); Inter on signs (© The Inter Project Authors, SIL OFL 1.1). Asphalt, ground, concrete and plaster textures; tree, shrub and grass models, cargo crates (wooden_crate_01): Poly Haven (CC0). Traffic cars: \"Generic passenger car pack\" by comrade1280, Sketchfab (CC BY 4.0). Oncoming car horn: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). Indicator tick: artemditkovsky, Freesound (CC0). Speed camera beep, strap ratchet, coins and cash register: ElevenLabs sound effects. Radio calls: the developer's own voice (ElevenLabs voice clone). Music: Mr. Anduv! FM, the developer's own songs. The truck, trailer, blade, escort car and other drawings and models are our own.")));
+				TEXT("Harita ve yol verisi: © OpenStreetMap katkıcıları (ODbL), rotalar OSRM ile. Yükseklik: SRTM 1\" (NASA/USGS, kamu malı). 3B motor: Unreal Engine (Epic Games); gökyüzü ve bulutlar motorun kendi gök sistemi. Yazı tipleri: Roboto (Apache 2.0); tabelalarda Inter (© The Inter Project Authors, SIL OFL 1.1). Asfalt, zemin, beton ve sıva dokuları; ağaç, çalı ve ot modelleri, yük kasaları (wooden_crate_01): Poly Haven (CC0). Trafikteki otomobiller: comrade1280'in \"Generic passenger car pack\" modeli, Sketchfab (CC BY 4.0). Karşıdan gelen aracın kornası: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). Sinyal tıkı: artemditkovsky, Freesound (CC0). Vinç ve bariyer sesleri: GGBotNet, artisticdude ve rubberduck (OpenGameArt) ile craigsmith (Freesound) kayıtlarından türetildi (hepsi CC0). EDS kamerasının bip sesi, spanzet cırcırı, para ve yazar kasa sesi: ElevenLabs ses efekti. Telsiz anonsları: yapımcının kendi sesi (ElevenLabs ses klonu). Müzik: Mr. Anduv! FM, yapımcının kendi şarkıları. Tır, dorse, kanat, eskort aracı ve diğer çizim ve modeller bizim."),
+				TEXT("Map and road data: © OpenStreetMap contributors (ODbL), routes via OSRM. Elevation: SRTM 1\" (NASA/USGS, public domain). 3D engine: Unreal Engine (Epic Games); sky and clouds from the engine's own sky system. Fonts: Roboto (Apache 2.0); Inter on signs (© The Inter Project Authors, SIL OFL 1.1). Asphalt, ground, concrete and plaster textures; tree, shrub and grass models, cargo crates (wooden_crate_01): Poly Haven (CC0). Traffic cars: \"Generic passenger car pack\" by comrade1280, Sketchfab (CC BY 4.0). Oncoming car horn: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). Indicator tick: artemditkovsky, Freesound (CC0). Crane and barrier sounds: derived from recordings by GGBotNet, artisticdude and rubberduck (OpenGameArt) and craigsmith (Freesound), all CC0. Speed camera beep, strap ratchet, coins and cash register: ElevenLabs sound effects. Radio calls: the developer's own voice (ElevenLabs voice clone). Music: Mr. Anduv! FM, the developer's own songs. The truck, trailer, blade, escort car and other drawings and models are our own.")));
 		});
 		YrSatir.Add({ TEXT("Bir Mr. Anduv! yapımıdır."), FString(), Yk + 6.f * S, 3 }); Yk += Lt + 18.f * S;
 		YrBoy = Yk;

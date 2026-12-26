@@ -94,6 +94,7 @@ void ATurOyun::KvKapiSifirla()
 void ATurOyun::KvKapiKol(float Dt)
 {
 	const float Hd = bKvKapiAcik ? 1.f : 0.f;
+	if (Dt > 0.f && Hd > 0.5f && KvKolA <= 0.f && H && FMath::Abs(RotaS(Ben.P) - H->KapiS) < 80.f) KvVincSes(0);   // kol kalkmaya başlar
 	KvKolA += FMath::Clamp(Hd - KvKolA, -Dt * 0.8f, Dt * 0.8f);
 	// Klasik 1,45 radyan; kule segmenti 2,3 m yarıçaplı ve kendi şeridinde: kol tam dik durur ki yüke değmesin
 	if (H && H->KapiKol) { FRotator R = H->KapiKol->GetRelativeRotation(); R.Roll = KvKolA * 90.f; H->KapiKol->SetRelativeRotation(R); }
