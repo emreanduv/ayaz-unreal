@@ -3563,6 +3563,22 @@ int32 ATurOyun::KvViraj(const FVector2D& P, const FVector2D& Dk) const
 }
 
 // Klasik js/firkete.js: yarıçapı 40 m'den dar virajlar, 110 m yaklaşma ve 30 m çıkış payıyla; arası 150 m'den kısaysa kanat inmeden devam
+// Kule için dar viraj parçaları (yarıçap 30 m altı): 21,5 m'lik düz dorsenin ortası burada karşı şeridin 5 m içine girer
+void ATurOyun::KvDarBul()
+{
+	KvDar.Reset(); KvDarBoy = H->DugS.Last();
+	constexpr float Kr = 11.f;
+	for (float S0 = Kr; S0 < KvDarBoy - Kr; S0 += 2.2f)
+	{
+		const FVector2D A = RotaNokta(S0 - Kr), B = RotaNokta(S0), C = RotaNokta(S0 + Kr);
+		const float Alan = FMath::Abs(FVector2D::CrossProduct(B - A, C - A)) * 0.5f;
+		if (Alan < 1e-3f || (B - A).Size() * (C - B).Size() * (C - A).Size() / (4.f * Alan) >= 30.f) continue;
+		if (KvDar.Num() && S0 - KvDar.Last().Y < 60.f) KvDar.Last().Y = S0; else KvDar.Add(FVector2D(S0, S0));   // arada bekleyecek yer yoksa tek viraj sayılır
+	}
+	FString L; for (const FVector2D& Q : KvDar) L += FString::Printf(TEXT(" %.0f-%.0f"), Q.X, Q.Y);
+	UE_LOG(LogTemp, Warning, TEXT("KERVAN dar viraj (kule): %d%s"), KvDar.Num(), *L);
+}
+
 void ATurOyun::KvFirketeBul()
 {
 	KvFk.Reset();
@@ -4389,14 +4405,27 @@ void ATurOyun::KvTrafikAkis(float Dt)
 	}
 	const int32 Mx = (PLATFORM_IOS || PLATFORM_ANDROID) ? 4 : 5;   // Klasik MOBILE ? 4 : 5
 	KvTrT -= Dt;
-	if (KvTrT <= 0.f && FMath::Abs(Ben.Hiz) > 2.f)
+	// yalnız deneme: -KvKarsi=S, tır o noktaya 90 m kala S'nin 40 m ötesine (-KvKarsiOn=) bir karşı araç koyar; karşılaşma şansa kalmaz
+	bool bZorla = false; static float KrsS = -1.f, KrsOn = 40.f;
+	{
+		static bool bBak = false, bOldu = false;
+		if (!bBak) { bBak = true; FParse::Value(FCommandLine::Get(), TEXT("KvKarsi="), KrsS); FParse::Value(FCommandLine::Get(), TEXT("KvKarsiOn="), KrsOn); }
+		const float Kl = (KrsS - Sp) * Sgn;
+		if (KrsS > 0.f && !bOldu && Kl > 0.f && Kl < 90.f)
+		{
+			bOldu = bZorla = true;
+			for (FTurSurucu& O : Trafikler) if (O.bOn && FMath::Abs(AracS(O) - (KrsS + Sgn * KrsOn)) < 40.f) KvTrafikKapat(O);
+			UE_LOG(LogTemp, Warning, TEXT("KERVAN tam karsi arac: tir S %.0f, arac S %.0f"), Sp, KrsS + Sgn * KrsOn);
+		}
+	}
+	if (bZorla || (KvTrT <= 0.f && FMath::Abs(Ben.Hiz) > 2.f))
 	{
 		KvTrT = 4.f + G->Rng.FRand() * 7.f;
-		if (Akt < Mx)
+		if (bZorla || Akt < Mx)
 		{
 			TArray<int32, TInlineAllocator<16>> Bos;
 			for (int32 k = 0; k < Trafikler.Num(); ++k) if (!Trafikler[k].bOn && Trafikler[k].A) Bos.Add(k);
-			const float S0 = Sp + Sgn * (130 + G->Rng.RandRange(0, 89)) * Ad;
+			const float S0 = bZorla ? KrsS + Sgn * KrsOn : Sp + Sgn * (130 + G->Rng.RandRange(0, 89)) * Ad;
 			bool bYer = Bos.Num() > 0 && S0 > 50.f * Ad && S0 < Len - 50.f * Ad;
 			for (const FTurSurucu& O : Trafikler) if (bYer && O.bOn && FMath::Abs(AracS(O) - S0) < 35.f * Ad) bYer = false;
 			if (bYer)
@@ -4495,6 +4524,8 @@ void ATurOyun::Trafik(float Dt)
 	const bool bYolBoyu = bKervan && Faz == ETurFaz::Oyun && Ben.A && H->DugS.Num() > 1;
 	float SBen = 0.f, SgnBen = 1.f;
 	if (bYolBoyu) { FVector2D Db; SBen = RotaS(Ben.P); RotaNokta(SBen, &Db); const float Yb = FMath::DegreesToRadians(Ben.Yaw); SgnBen = FVector2D::DotProduct(Db, FVector2D(FMath::Cos(Yb), FMath::Sin(Yb))) >= 0.f ? 1.f : -1.f; }
+	const bool bKuleYol = bYolBoyu && KvKule() && Arac == 2 && Dorse && !Dorse->IsHidden();
+	if (bKuleYol && KvDarBoy != H->DugS.Last()) KvDarBul();
 	for (FTurSurucu& S : Trafikler)
 	{
 		if (bKervan && !S.bOn) continue;   // Klasik c.on: yolda olmayan araç sürülmez
@@ -4512,16 +4543,19 @@ void ATurOyun::Trafik(float Dt)
 			const bool bKarsi = bYolBoyu ? S.Yon * SgnBen < 0.f : FVector2D::DotProduct(Dk, Ft) < -0.5f;
 			if (!bTirYol) S.bYolVer = false;
 			else if (bKarsi && Ahead > 0.f && Ahead < 170.f) { if (!S.bYolVer) S.Vir = -1; S.bYolVer = true; }
-			else if (Ahead < -(KvKanat() ? 64.f : 25.f) || !bKarsi) S.bYolVer = false;   // Klasik −25 m; 58 m'lik kanat dorsesi geçmeden şeride dönülmez
+			else if (Ahead < -(KvKanat() ? 64.f : KvKule() ? 40.f : 25.f) || !bKarsi) S.bYolVer = false;   // Klasik −25 m; kule dorsesinin ucu 32 m geride, 58 m'lik kanat dorsesi geçmeden şeride dönülmez
 			// viraj (Klasik c.vir): yol vermeye başlarken bir kez bakılır. Araç virajın dibindeyse (2) ve yük kanatsa kanat ucu karşı
 			// şeridi süpüreceğinden yol ekseninden 6,6 m'ye (banket) çekilir; viraj ilerideyse (1) 130 m'den önce de yavaşlar.
-			// 6,6 m banket yalnız kanatta (Klasik c.vir===2 && type==='kanat').
+			// Klasik'te 6,6 m banket yalnız kanatta (c.vir===2 && type==='kanat'). Modern'de kule dorsesinin dümenli arka bojisi keskin
+			// virajda karşı şeride 5,8 m'ye kadar taşar ve segment katıdır: aynı kural kulede de uygulanır (Dell, S 7789'da değmişti).
+			const bool bUzunYuk = KvKanat() || KvKule();
 			if (!S.bYolVer) S.Vir = -1;
 			else if (S.Vir < 0) { S.Vir = KvViraj(S.P, Dk); ++KvVirSay[S.Vir]; }
 			// Modern'de dorse omurgası da katı (Klasik'te yalnız kanat noktaları, onlar aracın üstünden geçer): yol verdikten sonra
 			// viraja giren araç da bankete çekilir, kanadın altındaki dorse ona sürtmez
-			else if (S.Vir == 0 && KvKanat()) S.Vir = KvViraj(S.P, Dk) == 2 ? 2 : 0;
-			const float OffT = S.bYolVer ? ((S.Vir == 2 && KvKanat()) ? FMath::Max(1.9f, 6.6f - FMath::Abs(S.Serit)) : 1.9f) : 0.f;
+			// (viraj uzaktayken 1 alan araç da: eskiden 1'de kalıp yalnız 1,9 m çekiliyor, duruyor, kule ona değiyordu)
+			else if (S.Vir != 2 && bUzunYuk && KvViraj(S.P, Dk) == 2) S.Vir = 2;
+			const float OffT = S.bYolVer ? ((S.Vir == 2 && bUzunYuk) ? FMath::Max(1.9f, 6.6f - FMath::Abs(S.Serit)) : 1.9f) : 0.f;
 			const float Lm = FMath::Min(2.5f, 0.3f * FMath::Max(0.f, S.Hiz));
 			const float Hd = FMath::Clamp((OffT - S.YolVer) * 0.8f, -Lm, Lm);
 			S.YolVerV += FMath::Clamp(Hd - S.YolVerV, -1.2f * Dt, 1.2f * Dt);
@@ -4533,6 +4567,21 @@ void ATurOyun::Trafik(float Dt)
 			{
 				const bool bAgir = KvAgirYuk() || (Ahead > 0.f && Ahead < 170.f && KvAgirBak(S.P, Dk, Ahead));
 				YvHedef = (Ahead > 0.f && (bAgir || Ahead < 45.f) && (Ahead < 130.f || S.Vir == 1)) ? FMath::Min(S.Hedef, FMath::Abs(S.YolVer - OffT) > 0.35f ? 2.5f : (bAgir ? 2.8f : 4.2f)) : S.Hedef * 0.45f;
+				// Kulede dar viraj: karşıdan gelen araç viraja girmeden, girişten 14 m önce bekler; dorsenin kuyruğu virajdan çıkınca
+				// geçer. Viraja önceden girmiş araç, tır uzaktayken beklemeden çıkar. Klasik'te yok: orada araç virajın içinde durur, kule
+				// üstünden geçer; Modern'de kule katı olduğundan değiyordu (Dell, S 7789).
+				if (bKuleYol)
+				{
+					const float Ks = SBen + Ahead * SgnBen;
+					for (const FVector2D& Q : KvDar)
+					{
+						const float Gir = SgnBen > 0.f ? Q.Y : Q.X, Cik = SgnBen > 0.f ? Q.X : Q.Y;   // aracın virajı gördüğü ve terk ettiği uç
+						if ((SBen - Gir) * SgnBen > 34.f) continue;                                     // tırın kuyruğu virajdan çıktı
+						const float Kalan = (Ks - Gir) * SgnBen - 14.f;
+						if (Kalan > -4.f && Kalan < 45.f) YvHedef = FMath::Min(YvHedef, FMath::Max(0.f, Kalan * 0.6f));
+						else if (Kalan <= -4.f && (Ks - Cik) * SgnBen > -8.f && Ahead > 40.f) YvHedef = FMath::Max(YvHedef, 6.f);
+					}
+				}
 			}
 		}
 		// Klasik trafficStep (c.brake / c.honk): karşıdan gelen araç 0–90 m öndeyken oyuncu onun şeridindeyse (aracın o anki ya da
