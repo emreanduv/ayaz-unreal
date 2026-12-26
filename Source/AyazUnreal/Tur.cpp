@@ -4944,7 +4944,7 @@ void ATurOyun::Yukle()
 void ATurOyun::Foto(const TCHAR* Ad)
 {
 	FScreenshotRequest::RequestScreenshot(FPaths::Combine(FotoDizin, FString(Ad) + TEXT(".png")), true, false);
-	UE_LOG(LogTemp, Log, TEXT("TUR foto %s"), Ad);
+	UE_LOG(LogTemp, Log, TEXT("TUR foto %s"), Ad); FotoAd = Ad;
 }
 
 void ATurOyun::TanGit(int32 K)
@@ -5917,8 +5917,19 @@ void ATurHUD::DrawText(const FString& Str, FLinearColor C, float X, float Yy, UF
 	if (bOlcum || !Canvas) return;
 	FCanvasTextItem It(FVector2D(FMath::RoundToFloat(X), FMath::RoundToFloat(Yy)), FText::FromString(Str), HudYazi(F, Olcek), Tema(C, true));
 	Canvas->DrawItem(It);
+	if (bTara && C.A > 0.6f)
+	{
+		float Tw = 0.f, Th = 0.f; GetTextSize(Str, Tw, Th, F, Olcek); const FColor Q = Tema(C, true).ToFColor(true);
+		Tara.Add(FString::Printf(TEXT("%.0f,%.0f,%.0f,%.0f|%d,%d,%d|%s"), X, Yy, X + Tw, Yy + Th, Q.R, Q.G, Q.B, *Str));
+	}
 }
-void ATurHUD::DrawRect(FLinearColor C, float X, float Yy, float W, float Hh) { if (!bOlcum) AHUD::DrawRect(Tema(C, false, Canvas && W >= Canvas->SizeX * 0.99f), X, Yy, W, Hh); }
+void ATurHUD::DrawRect(FLinearColor C, float X, float Yy, float W, float Hh)
+{
+	if (bOlcum) return;
+	const bool bTam = Canvas && W >= Canvas->SizeX * 0.99f;
+	if (bTam && Hh >= Canvas->SizeY * 0.99f && C.A > 0.3f) Tara.Reset();   // perdenin altında kalan yazı ölçülmez
+	AHUD::DrawRect(Tema(C, false, bTam), X, Yy, W, Hh);
+}
 void ATurHUD::DrawLine(float X0, float Y0, float X1, float Y1, FLinearColor C, float Kal) { if (!bOlcum) AHUD::DrawLine(X0, Y0, X1, Y1, C, Kal); }
 
 float ATurHUD::Boy(float Ol) const { return bHam ? Ol : FMath::Max(Ol * FMath::Clamp(Ub, 0.85f, 1.2f), Ol >= 1.1f ? Tbn * 1.2f : Tbn) * Kc; }   // başlıklar (1,1 ve üstü) gövdeden belirgin büyük kalır
@@ -6010,7 +6021,7 @@ void ATurHUD::D(ATurOyun* O, int32 Id, float X, float Yy, float W, float Hh, con
 	if (bOlcum) return;
 	TGuardValue<bool> Tg(bAcik, false);   // düğmenin kendi zemini var, temayla değişmez
 	const bool bUst = O->Uzerinde == Id;
-	DrawRect(bSecili ? FLinearColor(0.85f, 0.12f, 0.1f, 0.95f) : FLinearColor(1.f, 1.f, 1.f, bUst ? 0.95f : 0.82f), X, Yy, W, Hh);
+	DrawRect(bSecili ? FLinearColor(0.578f, 0.03f, 0.021f, 1.f) : FLinearColor(1.f, 1.f, 1.f, bUst ? 0.95f : 0.82f), X, Yy, W, Hh);
 	DrawRect(FLinearColor(0.85f, 0.12f, 0.1f, 1.f), X, Yy + Hh - 4.f * S, W, 4.f * S);
 	const float Th = Yuk(Olcek, true), En = W - 20.f * S;
 	const FLinearColor C = bSecili ? FLinearColor::White : FLinearColor(0.02f, 0.03f, 0.05f);
@@ -6439,6 +6450,13 @@ void ATurHUD::DrawHUD()
 	ATurOyun* O = Cast<ATurOyun>(GetWorld()->GetAuthGameMode());
 	if (!O || !Canvas || !O->H) return;
 	O->DugmeR.Reset(); O->DugmeId.Reset();
+	// -KvKontrast: her karede çizilen yazının yeri ve rengi günlüğe yazılır; ölçümü Tools/arayuz_kontrast.py yapar (G154)
+	static const bool bKt = FParse::Param(FCommandLine::Get(), TEXT("KvKontrast"));
+	if (bKt)
+	{
+		for (const FString& Q : Tara) UE_LOG(LogTemp, Display, TEXT("HUDYAZI %s|%s"), *TaraAd, *Q);
+		Tara.Reset(); bTara = !O->FotoAd.IsEmpty(); TaraAd = O->FotoAd; O->FotoAd.Reset();
+	}
 	if (O->bTan && O->Faz == ETurFaz::Oyun) return;   // tanıtım çekimi: arayüz yok
 	const float W = Canvas->ClipX, Hh = Canvas->ClipY;
 	S = Hh / 1080.f; bDar = O->bDokunmatik && W < Hh * 1.6f; TB = bDar ? 1.5f : (O->bDokunmatik ? 2.2f : 1.7f);   // bDar: tablet; ekranı fiziksel olarak büyük, aynı oran gerekmez
@@ -6450,7 +6468,7 @@ void ATurHUD::DrawHUD()
 	const FString Imza = TEXT("Bir Mr. Anduv! yapımıdır.");
 	if (O->Faz == ETurFaz::Dil)
 	{
-		DrawRect(FLinearColor(0.f, 0.05f, 0.12f, 0.35f), 0, 0, W, Hh);
+		DrawRect(FLinearColor(0.f, 0.05f, 0.12f, 0.7f), 0, 0, W, Hh);
 		Y(O->bKervan ? TEXT("KERVAN YOLU") : TEXT("İSTANBUL TURU"), W * 0.5f, Hh * 0.2f, 3.4f, Beyaz, true, true, W * 0.9f);
 		Y(TEXT("Dil seçin  /  Choose your language"), W * 0.5f, Hh * 0.45f, 1.0f, Beyaz, true, true, W * 0.9f);
 		const float BW = 380.f * S, BH = DugY(90.f, 1.1f);
@@ -6465,7 +6483,7 @@ void ATurHUD::DrawHUD()
 		if (O->Mola == 3) { YardimPaneli(O, W, Hh); return; }   // Ayarlar → Nasıl Oynanır (Klasik sHelp → #help)
 		if (O->Mola == 2) { AyarPaneli(O, W, Hh); return; }   // menüden açılan Ayarlar (Klasik bSet → #setp)
 		const float X = 80.f * S, Gm = O->bDokunmatik ? FMath::Min(W * 0.56f, 1300.f * S) : FMath::Min(W * 0.44f, 820.f * S);
-		DrawRect(FLinearColor(0.f, 0.04f, 0.1f, bAcik ? 0.9f : 0.42f), 0, 0, X + Gm + 40.f * S, Hh);
+		DrawRect(FLinearColor(0.f, 0.04f, 0.1f, bAcik ? 0.9f : 0.74f), 0, 0, X + Gm + 40.f * S, Hh);   // G154: koyu temada başlık ve görev yazısı göğe düşer
 		Sigdir(Hh - 24.f * S - Yuk(0.7f), [&]() { return MenuCiz(O, X, Gm); });
 		Y(Imza, X, Hh - 12.f * S - Yuk(0.7f), 0.7f, Beyaz, false, false);
 		return;
@@ -6474,7 +6492,7 @@ void ATurHUD::DrawHUD()
 	if (O->Faz == ETurFaz::Son && O->KvRaporVar()) { bAcik = bAcikT; RaporPaneli(O, W, Hh); return; }
 	if (O->Faz == ETurFaz::Son)
 	{
-		DrawRect(FLinearColor(0.f, 0.04f, 0.1f, 0.55f), 0, 0, W, Hh);
+		DrawRect(FLinearColor(0.f, 0.04f, 0.1f, 0.78f), 0, 0, W, Hh);
 		FString A, B; TArray<TPair<FString, FLinearColor>> Ek;
 		if (O->Sonuc == 1)
 		{
@@ -6771,7 +6789,7 @@ void ATurHUD::DrawHUD()
 				const FVector2D N[3] = { FVector2D(Cx, Cy - 13.f * U), FVector2D(Cx + 14.f * U, Cy + 10.f * U), FVector2D(Cx - 14.f * U, Cy + 10.f * U) }, Mr((N[0] + N[1] + N[2]) / 3.f);
 				for (float O2 : { 0.f, 0.52f }) for (int32 i = 0; i < 3; ++i) { const FVector2D A = FMath::Lerp(N[i], Mr, O2), B = FMath::Lerp(N[(i + 1) % 3], Mr, O2); DrawLine(A.X, A.Y, B.X, B.Y, Rk, 2.6f * U); }
 			}
-			if (!O->bDokunmatik) Y(k ? TEXT("Z") : TEXT("H"), Cx, Us + Bu + 4.f * S, 0.7f, Beyaz, true, true);
+			if (!O->bDokunmatik) YZ(k ? TEXT("Z") : TEXT("H"), Cx, Us + Bu + 4.f * S, 0.7f, Beyaz, true, true);
 			O->DugmeR.Add(FBox2D(FVector2D(Xk, Us), FVector2D(Xk + Bu, Us + Bu))); O->DugmeId.Add(113 + k);
 		}
 	}

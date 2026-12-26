@@ -142,8 +142,8 @@ FLinearColor ATurHUD::Tema(FLinearColor C, bool bYazi, bool bTam) const
 	if (bYazi)
 	{
 		if (bGri) return En > 0.95f ? Rk(0x1d, 0x2e, 0x23, C.A) : En > 0.5f ? Rk(0x46, 0x57, 0x4b, C.A) : C;
-		if (C.G > C.R) return Rk(0x1f, 0x6f, 0x34, C.A);                       // artı
-		return C.G > 0.42f && C.B < C.G * 0.75f && C.R - C.G < 0.62f && C.B < 0.4f ? Rk(0x7a, 0x50, 0x00, C.A) : Rk(0xb3, 0x26, 0x1e, C.A);   // altın / eksi
+		if (C.G > C.R) return Rk(0x17, 0x5a, 0x29, C.A);                       // artı
+		return C.G > 0.42f && C.B < C.G * 0.75f && C.R - C.G < 0.62f && C.B < 0.4f ? Rk(0x7a, 0x50, 0x00, C.A) : Rk(0x96, 0x1a, 0x13, C.A);   // altın / eksi
 	}
 	if (En > 0.85f && bGri) return C.A < 0.6f ? Rk(0x2d, 0x4a, 0x36, FMath::Min(1.f, C.A * 1.3f)) : C;   // ince çizgi, soluk zemin
 	if (En < 0.2f && C.A > (bTam ? 0.61f : 0.45f)) { const float K = En / 0.2f; return Rk((uint8)(0xf5 - 26 * K), (uint8)(0xf0 - 28 * K), (uint8)(0xe3 - 38 * K), FMath::Max(C.A, 0.95f)); }   // panel zemini
@@ -251,7 +251,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	const float Kdg = Gn(Kd, Ob, true) + 40.f * S, Vzg = Gn(Vz, Ob, true) + 40.f * S, By = Cy1 + (Ah - Dh) * 0.5f, Bx = Px + Pw - Pad - Kdg;
 	Hap(402, Bx, By, Kdg, Kd, N > 0, N > 0 && !O->bAySoru, Yesil, 0.f, Hh); Hap(401, Bx - Gp - Vzg, By, Vzg, Vz, false, N > 0 && !O->bAySoru, Yesil, 0.f, Hh);
 	const FString Dr = N ? FString::Printf(TEXT("%d%s"), N, bT ? TEXT(" değişiklik kaydedilmedi") : TEXT(" unsaved change(s)")) : O->AySonuc > 0.f ? M(TEXT("Ayarlar kaydedildi"), TEXT("Settings saved")) : M(TEXT("Kaydedilmemiş değişiklik yok"), TEXT("No unsaved changes"));
-	Y(Dr, X0, Cy1 + (Ah - Yuk(Ob)) * 0.5f, Ob, N ? Turuncu : O->AySonuc > 0.f ? Yesil : Sol, false, false, Bx - Gp * 2.f - Vzg - X0);
+	Y(Dr, X0, Cy1 + (Ah - Yuk(Ob)) * 0.5f, Ob, N ? FLinearColor(1.f, 0.62f, 0.3f) : O->AySonuc > 0.f ? Yesil : Sol, false, false, Bx - Gp * 2.f - Vzg - X0);
 	if (!O->bAySoru) return;
 	// kaydetmeden çıkış sorusu: Kaydet öne seçili; Esc soruyu kapatır, Ayarlar'da kalınır
 	O->DugmeR.Reset(); O->DugmeId.Reset();

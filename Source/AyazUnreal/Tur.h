@@ -559,7 +559,7 @@ public:
 	bool OncekiDokun[5] = { false, false, false, false, false };
 	static FBox2D DokunR(int32 K, float W, float H);
 
-	FString FotoDizin;
+	FString FotoDizin, FotoAd;
 	bool bOto = false;
 	float OtoT = 0.f; int32 OtoKare = 0;
 	int32 OtoAdim = 0;
@@ -590,6 +590,7 @@ private:
 	void DrawText(const FString& Str, FLinearColor C, float X, float Yy, UFont* F, float Olcek);
 	void DrawRect(FLinearColor C, float X, float Yy, float W, float H);
 	void DrawLine(float X0, float Y0, float X1, float Y1, FLinearColor C, float Kal = 0.f);
+	TArray<FString> Tara; FString TaraAd; bool bTara = false;   // -KvKontrast
 	bool bAcik = false; FLinearColor Tema(FLinearColor C, bool bYazi, bool bTam = false) const;   // Aydınlık tema: panel renkleri çizerken çevrilir (KervanAyar.cpp)
 	void DireksiyonCiz(class ATurOyun* O, float Hh); void KisaPaneli(class ATurOyun* O, float W, float Hh);   // KervanKisa.cpp
 	float Boy(float Ol) const;                                   // kod boyu → yazı boyutu ayarı ve taban
