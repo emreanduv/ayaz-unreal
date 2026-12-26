@@ -129,6 +129,7 @@ void ATurOyun::KvMontajBasla()
 	KvInH = FMath::Max(KvInA.Z, KvInB.Z) + (bKvMontaj ? 500.f : 700.f);   // Klasik MT.H
 	Dorse->SpanzetGoster(false);
 	S->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	KvVincSes(1);
 	KvVincB->Yonel(KvInA, 0.f);
 	KvHalatBasla();
 	KvMontajTick(0.f, false);
