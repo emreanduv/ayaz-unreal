@@ -3555,6 +3555,27 @@ static const TCHAR* GTel[][3] = {
 	{ TEXT("teslim"), TEXT("Teslim noktası önünde. Halkanın içinde dur, vinç ekibi hazır."), TEXT("Delivery point ahead. Stop inside the ring, the crane crew is ready.") },
 };
 
+void ATurOyun::KvSupurOlc(const FVector2D& Kp, const FVector2D& F, const FVector2D& Fd, float Lb)
+{
+	const bool bUzun = Lb > 12.f || KvKanat();
+	struct FPr { const TCHAR* Ad; FVector2D D; float A, B, Y; };   // şahmerdandan ileri (+) boy aralığı ve yarı en
+	const FPr Pr[4] = { { TEXT("cekici"), F, -2.5f, 4.6f, 1.25f }, { TEXT("guverte"), Fd, -12.4f, 0.9f, 1.28f }, { TEXT("omurga"), Fd, -Lb + 2.3f, -12.4f, 0.45f }, { TEXT("boji"), Fd, -Lb - 2.3f, -Lb + 2.3f, 1.28f } };
+	for (int32 n = 0; n < H->KvKenar.Num(); ++n)
+	{
+		const ATurHarita::FKvKenar& K = H->KvKenar[n]; const FVector2D V = K.P - Kp;
+		if (V.SizeSquared() > 4900.f) continue;
+		for (int32 p = 0; p < (bUzun ? 4 : 2); ++p)
+		{
+			const float B = FVector2D::DotProduct(V, Pr[p].D), Y = FMath::Abs(FVector2D::DotProduct(V, Sag(Pr[p].D)));
+			if (B < Pr[p].A - K.R || B > Pr[p].B + K.R || Y > Pr[p].Y + K.R) continue;
+			const FString Id = FString::Printf(TEXT("%s%d"), Pr[p].Ad, n); if (KvSupurVar.Contains(Id)) break;
+			KvSupurVar.Add(Id); FVector2D Yd; const float Ns = RotaS(K.P); const FVector2D Yn = RotaNokta(Ns, &Yd);
+			UE_LOG(LogTemp, Warning, TEXT("KERVAN supurme girdi: %s, %s ust %.1f m, S %.0f, yanal %.1f m, tir yanal %.1f m"), Pr[p].Ad, *K.Ad, K.Ust, Ns, FVector2D::DotProduct(K.P - Yn, Sag(Yd)), FVector2D::DotProduct(Ben.P - RotaNokta(RotaS(Ben.P)), Sag(Yd)));
+			break;
+		}
+	}
+}
+
 bool ATurOyun::TelsizSoyle(const TCHAR* Ad, float Bekleme)
 {
 	if (!bTelsiz || !bSes) return false;   // Klasik telsiz.js acik(): SAVE.telsiz ve ses açıkken konuşur
@@ -3768,6 +3789,7 @@ void ATurOyun::KervanTir(float Dt)
 		if (KvIz.Num() > 900) KvIz.RemoveAt(0, 400);   // son 250 m yeter (Klasik 3 × boji + 40 m)
 	}
 	const FVector2D Fd(FMath::Cos(DorseTh), FMath::Sin(DorseTh));
+	if (bOto && H->KvKenar.Num() && Faz == ETurFaz::Oyun) KvSupurOlc(Kp, F, Fd, Lb);
 	const float ThDeg = FMath::RadiansToDegrees(DorseTh);
 	Dorse->SetActorLocationAndRotation(H->W(Kp), H->Duz(Kp - Fd * (Lb > 12.f || KvKanat() ? Lb * 0.5f : 5.5f), ThDeg));
 	// Klasik: arka boji yalnız kanat ve kulede döner

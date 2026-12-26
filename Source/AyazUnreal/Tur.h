@@ -36,6 +36,7 @@ class ATurHarita : public AActor
 {
 	GENERATED_BODY()
 public:
+	struct FKvKenar { FVector2D P; float R; float Ust; FString Ad; }; TArray<FKvKenar> KvKenar;   // -KvSupur: yol kenarındaki nesneler (deneme)
 	ATurHarita();
 	void Kur(ACity* InG);
 	bool Karada(const FVector2D& P) const;
@@ -314,6 +315,7 @@ public:
 	FVector2D KvEskortP = FVector2D::ZeroVector; float KvEskortYaw = 0.f;   // eskortun düzlem konumu (trafik ondan geçmesin)
 	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, AltyaziT = 0.f;
 	int32 KanatHasar = 0; bool bTelSantiye = false, bTelTeslim = false;
+	void KvSupurOlc(const FVector2D& Kp, const FVector2D& F, const FVector2D& Fd, float Lb); TSet<FString> KvSupurVar;   // -KvSupur: tır ve dorse hangi yol kenarı nesnesine giriyor
 	TMap<FString, float> TelBekle; float KvVirS = -1e9f;   // telsizin son söylediği virajın yeri
 	FString Altyazi;
 	void KervanTir(float Dt);
