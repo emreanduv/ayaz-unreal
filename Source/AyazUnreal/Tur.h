@@ -342,6 +342,8 @@ public:
 	TArray<FVector2D> KvFk; bool bKvFkBak = false, bKvFkOto = false, bKvFkKalici = false, bKvFkSaha = false;
 	float KvBl = 0.f, KvBlT = 0.f, KvUz = 0.f, KvBlUyT = 0.f; int32 KvBlTavan = 0;
 	void KvFirketeBul();
+	TArray<FVector2D> KvDar; float KvDarBoy = -1.f;   // kule: karşı aracın içine girmeden beklediği dar virajlar (rota S aralıkları)
+	void KvDarBul();
 	void KvLifter(float Dt);
 	bool bKvDortlu = false; int32 KvLambaFoto = 0; float KvBenKornaT = 0.f, KvSinyalT = 0.f; int32 KvBenKornaN = 0, KvSinyalYon = 0, KvSinyalK = -1;
 	void KvBenKorna();
@@ -399,6 +401,8 @@ public:
 	UPROPERTY() TArray<class USoundBase*> KvSpanzetS;   // Ses_spanzet1–2 (spanzet cırcırı; Klasik blip(400,700,.2))
 	int32 KvSpanzetI = 0;
 	void KvSeferBaslat(int32 N);
+	double KvNavlun(int32 N) const;   // bugünkü bölge talebiyle (Klasik sefer(n).fee)
+	double KvUcret = 0.0;             // yola çıkarken kesinleşen navlun (Klasik G.job.fee)
 	void KvSpanzet();              // Klasik doStrap
 	bool KvSpanzetDugme() const;   // Klasik setAct(T('strap')): Kariyer'de yük bağlı değil ve tır duruyor
 	FString KvGorev() const;       // görev çubuğu (Klasik setObj)

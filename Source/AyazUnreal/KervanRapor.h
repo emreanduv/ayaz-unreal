@@ -2,6 +2,7 @@
 // Unreal'a bağlı değildir: Tools/kervan_rapor_dene.js bu dosyayı derleyip aynı girdilerle Klasik'in kendi satırlarıyla karşılaştırır.
 #pragma once
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <initializer_list>
 
@@ -14,6 +15,24 @@ namespace KvRapor
 	inline bool Biri(const char* T, std::initializer_list<const char*> L) { for (const char* K : L) if (!std::strcmp(T, K)) return true; return false; }
 	inline bool Agir(const char* T) { return Biri(T, { "kanat", "nasel", "kule", "aktarma", "hub" }); }      // HEAVY
 	inline bool Ithal(const char* T) { return Biri(T, { "kanat", "nasel", "hub", "aktarma" }); }             // IMPORT
+
+	// Bölge talebi (garaj.js talep, index.html hash2): iki seferde bir değişir, 0,86–1,22; navlun buna göre çarpılıp 50 TL'ye yuvarlanır.
+	// Bolge: Klasik REG_KEYS sırası (GKsBolge ile aynı), Biten: tamamlanan sefer sayısı. Dönüş ve acil görev etkilenmez.
+	inline double Talep(int Biten, int Bolge)
+	{
+		uint32_t n = (uint32_t)(Biten / 2 * 7 + 1) * 374761393u ^ (uint32_t)(Bolge * 13 + 91) * 668265263u;
+		n = (n ^ (n >> 13)) * 1274126177u;
+		return Yuvarla((.86 + (double)(n ^ (n >> 16)) / 4294967295.0 * .36) * 100) / 100;
+	}
+	inline double Navlun(double Ham, const char* T, int Biten, int Bolge, bool b80 = false)
+	{
+		if (Biri(T, { "donus", "acil" })) return Ham;
+		// 80 m kanatta (kl80) tablo %12 farkı içerir; Klasik onu talepten sonra ekler, her adımda 50 TL'ye yuvarlar
+		return b80 ? Elli(Elli(Elli(Ham / 1.12) * Talep(Biten, Bolge)) * 1.12) : Elli(Ham * Talep(Biten, Bolge));
+	}
+	inline bool Protokol(int Bolge) { return Bolge <= 2 || Bolge == 5 || Bolge == 6; }   // DUZ_REG: marmara, ege, sivas, hatay, karadeniz
+	// Sefer kartındaki "Belge ve aktarma masrafı": Ege kanadında vinç ve blade lifter da var (firma donanımı yokken)
+	inline double KartMasraf(double F, const char* T, int Bolge);
 
 	// JT[t].v: teslim süresini belirleyen ortalama hız (m/s)
 	inline double OrtHiz(const char* T)
@@ -45,6 +64,13 @@ namespace KvRapor
 		if (!std::strcmp(T, "kanat")) L[N++] = { KiraTel, -Elli(F * .10) };
 		if (Biri(T, { "nasel", "aktarma" })) L[N++] = { KiraSpmt, -Elli(F * .07) };
 		return N;
+	}
+
+	inline double KartMasraf(double F, const char* T, int Bolge)
+	{
+		FKalem L[KalemSay]; const int N = Masraf(F, T, Protokol(Bolge), L); double M = 0;
+		for (int i = 0; i < N; ++i) if (L[i].Tl < 0) M -= L[i].Tl;
+		return !std::strcmp(T, "kanat") && Bolge == 1 ? M + Elli(F * .06) + Elli(F * .08) : M;
 	}
 
 	struct FSonuc { double Hasar = 0, Sigorta = 0, Gecikme = 0, Prim = 0, Net = 0; int Yildiz = 1; };
