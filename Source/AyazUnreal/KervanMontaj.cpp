@@ -2,6 +2,7 @@
 // Yarım kulenin üstüne en çok dört segment dikilir (Klasik SAVE.mont[bölge].k); dördü de dikiliyse yük istif yerine yatırılır (ind).
 #include "Tur.h"
 #include "KervanVinc.h"
+#include "KervanHalat.h"
 #include "Camera/CameraActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -129,6 +130,7 @@ void ATurOyun::KvMontajBasla()
 	Dorse->SpanzetGoster(false);
 	S->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 	KvVincB->Yonel(KvInA, 0.f);
+	KvHalatBasla();
 	KvMontajTick(0.f, false);
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) if (KvDroneKam) PC->SetViewTarget(KvDroneKam);
 	KameraKes();
@@ -152,6 +154,11 @@ void ATurOyun::KvMontajTick(float Dt, bool bGaz)
 	const FVector Hk = AKvVinc::KuleKanca(P, Ek, GKuleYari, GKuleR);
 	KvVincB->Yonel(Hk, Dt);
 	KvVincB->AskiKule(P, Ek, GKuleYari, GKuleR, bAsili);
+	{
+		// alt flanşın görevliye bakan kenarı (dikilince altta kalan uç)
+		const FVector Yn = KvHalatci ? KvHalatci->YanYon() : FVector(0, 1, 0);
+		KvHalatTick(P - Ek * GKuleYari * 0.98f + (Yn - Ek * FVector::DotProduct(Yn, Ek)).GetSafeNormal() * GKuleR, Dt);
+	}
 	KvVincB->Kanca(Hk + FVector(0, 0, bAsili ? 0.f : FMath::Min(1.f, 1.4f - KvIndirSonT) * 200.f));
 	KvVincKamera(P, KvVincB->GetActorLocation(), 1.45f * FMath::Clamp(FVector::Dist(P, KvInB) / 100.f * 0.55f + 22.6f * 0.65f, 34.f, 96.f));   // Klasik uzaklığı; bizim kameranın düşey açısı dar olduğu için × 1,45
 	if (bOto)
@@ -186,4 +193,40 @@ void ATurOyun::KvMontajTick(float Dt, bool bGaz)
 		FLinearColor::FromSRGBColor(FColor(0x8f, 0xf0, 0xa4)), 3.f);
 	KvVincBitisSes();
 	UE_LOG(LogTemp, Warning, TEXT("KERVAN montaj tamam: %.1f sn, operator %d, kule %d/4, durma karesi %d, yuk hasari %.1f, sapma %.2f m, diklik %.3f"), KvIndirT, bKvIndirOto ? 1 : 0, KvMontK, KvIndirDurN, KvHasar, FVector::Dist(P, KvInB) / 100.f, Ek.Z);
+}
+
+void ATurOyun::KvHalatBasla()
+{
+	KvHalMin = 1e9f; KvHalVEn = 0.f;
+	if (!KvHalatci && GetWorld()) { KvHalatci = GetWorld()->SpawnActor<AKvHalatci>(); if (KvHalatci) KvHalatci->Kur(G); }
+	if (KvHalatci && KvHalatci->Hazir()) KvHalatci->Basla(KvInA, KvInB, FVector(Ben.P.X, Ben.P.Y, 0.f) * 100.f);
+}
+
+void ATurOyun::KvHalatTick(const FVector& Uc, float Dt)
+{
+	if (!KvHalatci || !KvHalatci->Hazir()) return;
+	const FVector2D Once = KvHalatci->Yer();
+	KvHalatci->Adim(Uc, H->Z(FVector2D(Uc) / 100.f) * 100.f, [this](const FVector2D& Q) { return H->Z(Q / 100.f) * 100.f; }, Dt, KvIndirSonT < 0.f);
+	KvHalMin = FMath::Min(KvHalMin, FVector2D::Distance(KvHalatci->Yer(), FVector2D(Uc)) / 100.f);
+	if (Dt > 0.f) KvHalVEn = FMath::Max(KvHalVEn, FVector2D::Distance(KvHalatci->Yer(), Once) / 100.f / Dt);
+	if (bOto)
+	{
+		// deneme: görevlinin tıra (çekici ve dorse) ve sahadaki engellere uzaklığı; -KvHalatFoto yakın kare
+		static float SonK = -1.f; const float K = KvIndirP; if (K < SonK) SonK = -1.f;
+		for (float X : { 0.02f, 0.3f, 0.5f, 0.7f, 0.99f }) if (SonK < X && K >= X)
+			UE_LOG(LogTemp, Warning, TEXT("KERVAN tam halat: %%%.0f, gorevli (%.1f, %.1f) zemin %.2f, uc yerden %.1f m, yatay %.1f m, cekiciye %.1f m, en hizli %.1f m/sn"), K * 100.f, KvHalatci->Yer().X / 100.f, KvHalatci->Yer().Y / 100.f,
+				H->Z(KvHalatci->Yer() / 100.f), Uc.Z / 100.f - H->Z(FVector2D(Uc) / 100.f), FVector2D::Distance(KvHalatci->Yer(), FVector2D(Uc)) / 100.f, FVector2D::Distance(KvHalatci->Yer() / 100.f, Ben.P), KvHalVEn);
+		SonK = K;
+		static const bool bF = FParse::Param(FCommandLine::Get(), TEXT("KvHalatFoto"));
+		if (bF && KvDroneKam)
+		{
+			// görevlinin yanından, yükü de alan yakın kamera
+			const FVector2D Q = KvHalatci->Yer(); const FVector2D Bk = (FVector2D(Uc) - Q).GetSafeNormal(), Yn(-Bk.Y, Bk.X); const FVector2D C = Q + Bk * 120.f + Yn * 330.f;
+			const FVector Cp(C.X, C.Y, H->Z(C / 100.f) * 100.f + 190.f);
+			KvDroneKam->SetActorLocationAndRotation(Cp, (FVector(Q.X + Bk.X * 60.f, Q.Y + Bk.Y * 60.f, Cp.Z - 70.f) - Cp).Rotation());
+			static float SonF = -1.f; if (K < SonF) SonF = -1.f; int32 i = 0;
+			for (float X : { 0.03f, 0.2f, 0.5f, 0.9f }) { ++i; if (SonF < X && K >= X) Foto(*FString::Printf(TEXT("halat_%d"), i)); }
+			SonF = K;
+		}
+	}
 }

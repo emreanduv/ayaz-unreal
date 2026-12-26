@@ -72,6 +72,7 @@ struct FOsmYol { int32 A, B; float HW; int32 Tek, Ara; };
 #include "KervanSefer.h"
 #include "KervanRapor.h"
 #include "KervanVinc.h"
+#include "KervanHalat.h"
 #include "Engine/Font.h"
 #include "EngineFontServices.h"
 #include "Fonts/FontMeasure.h"
@@ -2687,6 +2688,7 @@ void ATurOyun::KvIndirSifirla()
 		DorseKasa->KasaKok->SetRelativeTransform(FTransform::Identity);
 	}
 	KvMontajSifirla();
+	if (KvHalatci) KvHalatci->Kaldir();
 	for (UStaticMeshComponent* C : KvTakoz) if (C) C->SetVisibility(false);
 	if (KvVinc) KvVinc->Hal();
 }
@@ -2720,6 +2722,7 @@ void ATurOyun::KvIndirBasla()
 		KvTakoz[k]->SetWorldScale3D(FVector(0.2f, 2.f, 0.2f)); KvTakoz[k]->SetVisibility(true);
 	}
 	KvVinc->Yonel(KvInA, 0.f);
+	KvHalatBasla();
 	KvIndirTick(0.f, false);
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) if (KvDroneKam) PC->SetViewTarget(KvDroneKam);
 	KameraKes();
@@ -2745,7 +2748,8 @@ void ATurOyun::KvVincIlerle(float Dt, bool bGaz, float Hiz)
 void ATurOyun::KvVincKamera(const FVector& P, const FVector& Vinc, float Uz)
 {
 	// Klasik montaj kamerası: yük ile istif yerini birlikte kadraja alır, taşıma hattına dik yandan, yavaşça salınır
-	if (KvDroneKam)
+	static const bool bHalF = bOto && FParse::Param(FCommandLine::Get(), TEXT("KvHalatFoto"));   // deneme: kamera görevlinin yanında (KvHalatTick)
+	if (KvDroneKam && !bHalF)
 	{
 		const FVector Mr((P.X + KvInB.X) * 0.5f, (P.Y + KvInB.Y) * 0.5f, FMath::Max(P.Z, KvInB.Z) * 0.55f + FMath::Min(P.Z, KvInB.Z) * 0.45f);
 		const FVector2D Ht = FVector2D(KvInB - KvInA).GetSafeNormal(); FVector2D N(-Ht.Y, Ht.X);
@@ -2782,6 +2786,7 @@ void ATurOyun::KvIndirTick(float Dt, bool bGaz)
 	const FVector Hk = P + FVector(0, 0, GKvKasaUst + AKvVinc::KancaUst);
 	KvVinc->Yonel(Hk, Dt);
 	KvVinc->Aski(P, Yw, Kx, 3, 65.f, bAsili);
+	KvHalatTick(P + R.RotateVector(FVector(-436.f, 0, -20.f)), Dt);   // kasa dizisinin arka ucu
 	KvVinc->Kanca(Hk + FVector(0, 0, bAsili ? 0.f : FMath::Min(1.f, 1.4f - KvIndirSonT) * 200.f));
 	KvVincKamera(P, KvVinc->GetActorLocation(), FMath::Clamp(FVector::Dist(P, KvInB) / 100.f * 0.8f + 9.2f * 0.65f, 24.f, 96.f));
 	if (KvIndirSonT >= 0.f) { KvIndirSonT -= Dt; if (KvIndirSonT < 0.f) { bKvIndir = false; KvSonuc(); } return; }

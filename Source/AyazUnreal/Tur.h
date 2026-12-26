@@ -437,6 +437,9 @@ public:
 	void KvVincIlerle(float Dt, bool bGaz, float Hiz);   // Klasik mtAdim: rüzgâr, ilerleme, zorlama hasarı
 	void KvVincKamera(const FVector& P, const FVector& Vinc, float Uz);
 	void KvVincBitisSes();
+	UPROPERTY() class AKvHalatci* KvHalatci = nullptr;   // kılavuz halatını tutan yer görevlisi (KervanHalat.cpp)
+	void KvHalatBasla(); void KvHalatTick(const FVector& Uc, float Dt);
+	float KvHalMin = 1e9f, KvHalVEn = 0.f;   // deneme: görevlinin yüke en yakın yatay uzaklığı (m), en çok hızı
 	// Kule segmentinin dikilmesi (KervanMontaj.cpp)
 	UPROPERTY() class AKvVinc* KvVincB = nullptr;
 	UPROPERTY() TArray<UStaticMeshComponent*> KvKuleSeg;
