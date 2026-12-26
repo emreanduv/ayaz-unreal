@@ -483,8 +483,8 @@ void ATurHarita::KurKervan(ACity* InG)
 		};
 		// rota başı (ilk 99 m 30), Klasik değişim noktaları, rota sonu (son 99 m 30); ATurOyun::KvSinir ile aynı kural
 		auto SinirAt = [&](float Sm) { int32 L = 80; for (const FVector2D& Q : KvLimS) if (Q.X <= Sm) L = (int32)Q.Y; return L; };
-		Levha(6.6f, 30); Levha(99.f, SinirAt(99.f));
-		int32 Onceki = SinirAt(99.f), LevhaN = 2;
+		Levha(6.6f, 30); int32 Onceki = SinirAt(99.f), LevhaN = 1;
+		if (Onceki != 30) { Levha(99.f, Onceki); ++LevhaN; }   // sınır değişmiyorsa levha yok: hemen ardındaki 50'nin üstüne biniyordu
 		for (const FVector2D& Q : KvLimS)
 		{
 			if (Q.X <= 99.f || Q.X >= Sx - 99.f) continue;
