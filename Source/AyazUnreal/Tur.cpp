@@ -2365,6 +2365,7 @@ void ATurOyun::BeginPlay()
 	bKvArayuz = bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvArayuz"));
 	bKvTam = bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvTam"));
 	if (bOto && (FotoDizin == TEXT("saved") || FotoDizin.IsEmpty())) FotoDizin = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AutoShots")));
+	if (bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvDevam"))) KervanYukle();   // deneme: önceki denemenin kaydıyla sürer
 	{
 		FString TanD;
 		if (FParse::Value(FCommandLine::Get(), TEXT("tanitim="), TanD))
@@ -2423,6 +2424,8 @@ void ATurOyun::KervanYukle()
 		{
 			FString A, B; const bool bYil = P[i].Split(TEXT(":"), &A, &B);
 			const int32 n = FCString::Atoi(bYil ? *A : *P[i]);
+			if (P[i].StartsWith(TEXT("e:"))) KvEtutM = (uint32)FCString::Atoi64(*B);   // düzenlenen yol engelleri (Klasik SAVE.etut)
+			if (P[i].StartsWith(TEXT("b:"))) KvEtutB = (uint32)FCString::Atoi64(*B);   // sürüşte öğrenilen gizli engeller
 			if (P[i].StartsWith(TEXT("0:"))) KvMontK = FMath::Clamp(FCString::Atoi(*B), 0, 4);   // 0. sefer yok: dikilen kule segmenti
 			if (n > 0) KvBitti.Add(n, (uint8)(bYil ? FMath::Clamp(FCString::Atoi(*B), 1, 3) : 1));
 		}
@@ -2879,11 +2882,13 @@ void ATurOyun::KvRaporla()
 	int32 N = KvRapor::Masraf(F, Tip.Get(), true, L);   // yol düzenlemesi protokolü: Marmara listede (DUZ_REG)
 	const double Mz = KvRapor::Elli(KvLitre * KvRapor::DizelTl);
 	if (Mz > 0) L[N++] = { KvRapor::Yakit, -Mz };
+	if (KvEtutTl > 0) L[N++] = { KvRapor::Etut, -KvEtutTl };
+	if (KvAcilTl > 0) L[N++] = { KvRapor::EtutAcil, -KvAcilTl };
 	if (bKvIndirPrim) L[N++] = bKvMontaj ? KvRapor::FKalem{ KvRapor::Montaj, 2500 } : KvRapor::FKalem{ KvRapor::Indirme, 1000 };   // Klasik G.ext (yakıttan sonra)
 	double Cs = 0; for (int32 i = 0; i < N; ++i) Cs += L[i].Tl;
 	const KvRapor::FSonuc R = KvRapor::Hesapla(F, KvKotu, KvHasar, KvTeslimSure, KvSureSinir, KvCeza, KvTiket, Cs);
-	static const TCHAR* KTr[] = { TEXT("Liman çıkış belgesi (ordino) ve irsaliye"), TEXT("Antrepo ve elleçleme"), TEXT("KGM özel yük taşıma izin belgesi"), TEXT("Karayolu kullanım bedeli"), TEXT("Yol düzenlemesi protokolü (teminat ve kontrollük)"), TEXT("Teleskopik dorse kirası"), TEXT("Modüler taşıyıcı (SPMT) kirası"), TEXT("Motorin"), TEXT("Vinçle indirme primi"), TEXT("Montaj primi") };
-	static const TCHAR* KEn[] = { TEXT("Port release order and waybill"), TEXT("Bonded storage and handling"), TEXT("Abnormal load road permit"), TEXT("Road use fee"), TEXT("Road modification protocol (deposit and supervision)"), TEXT("Telescopic trailer rent"), TEXT("Modular trailer (SPMT) rent"), TEXT("Diesel"), TEXT("Crane offload bonus"), TEXT("Assembly bonus") };
+	static const TCHAR* KTr[] = { TEXT("Liman çıkış belgesi (ordino) ve irsaliye"), TEXT("Antrepo ve elleçleme"), TEXT("KGM özel yük taşıma izin belgesi"), TEXT("Karayolu kullanım bedeli"), TEXT("Yol düzenlemesi protokolü (teminat ve kontrollük)"), TEXT("Teleskopik dorse kirası"), TEXT("Modüler taşıyıcı (SPMT) kirası"), TEXT("Motorin"), TEXT("Vinçle indirme primi"), TEXT("Montaj primi"), TEXT("Yol düzenleme (güzergâh etüdü)"), TEXT("Acil yol düzenleme") };
+	static const TCHAR* KEn[] = { TEXT("Port release order and waybill"), TEXT("Bonded storage and handling"), TEXT("Abnormal load road permit"), TEXT("Road use fee"), TEXT("Road modification protocol (deposit and supervision)"), TEXT("Telescopic trailer rent"), TEXT("Modular trailer (SPMT) rent"), TEXT("Diesel"), TEXT("Crane offload bonus"), TEXT("Assembly bonus"), TEXT("Road works (route survey)"), TEXT("Emergency road works") };
 	KvRaporS.Reset();
 	auto Ekle = [this](const FString& A, const FString& B, uint8 Renk) { KvRaporS.Add({ A, B, Renk }); };   // Renk 1 kötü, 2 iyi (Klasik neg, pos)
 	auto Eksi = [](double X) { return TEXT("-") + KvTl(X); };
@@ -3133,6 +3138,7 @@ void ATurOyun::Bas(int32 Id)
 {
 	if (AyarBas(Id)) return;
 	if (bKervan && (Id == 11 || Id == 12 || (Id >= 50 && Id <= 53) || Id == 21)) return;   // Kervan Yolu: tek görev modu, öğle
+	if (bKvEtutP && Id >= 200 && Id < 232) { KvEtutBas(Id - 200); return; }   // etüt satırı
 	switch (Id)
 	{
 	case 1: bTr = true; Faz = ETurFaz::Menu; Kaydet(); break;
@@ -3147,6 +3153,9 @@ void ATurOyun::Bas(int32 Id)
 		if (bKervan && KvSekme == 1) { if (KvOynanir(KvSiradaki())) KvSeferBaslat(KvSiradaki()); break; }
 		KvSeferN = 0; Basla(); break;
 	case 100: if (KvSpanzetDugme()) KvSpanzet(); break;   // Klasik #act: SPANZET BAĞLA
+	case 118: if (bKvBelge && KvEtutVar()) bKvEtutP = true; break;   // evrak → güzergâh etüdü
+	case 119: bKvEtutP = false; break;
+	case 120: KvAcilCagir(); break;   // Klasik #act: ACİL EKİP ÇAĞIR
 	case 116: KvKesifBasla(); break;   // Klasik #kesB
 	case 117: KvKesifBitir(); break;   // Klasik Atla
 	case 115: KvBelgeOde(); break;   // Klasik docsOk: ÖDE VE BELGELERİ AL
@@ -3957,6 +3966,8 @@ float ATurOyun::KvSabitHedef(float Sp, float Yon) const
 	const float HdOncu = Hd;
 	// liman kapısı: durakta yumuşak durur, bariyer açılınca yola devam eder
 	if ((KvPst == 1 || KvPst == 2) && !bKvKapiAcik) { const float Kk = KvKapiKalan(Sp); Hd = FMath::Min(Hd, Kk > 3.f ? FMath::Max(1.2f, FMath::Sqrt(2.f * FMath::Max(0.f, Kk - 2.f))) : 0.f); }
+	// düzenlenmemiş turuncu engel: önünde yumuşak durur, ACİL EKİP düğmesi çıkar
+	if (KvPst == 3) { const float Ek = KvEtutKalan(Sp); if (Ek > 0.f) Hd = FMath::Min(Hd, Ek > 3.f ? FMath::Max(1.2f, FMath::Sqrt(2.f * (Ek - 2.f))) : 0.f); }
 	// varış: yumuşak yavaşlar, halkanın ortasında durur; TESLİM ET düğmesi çıkar
 	const float Kal = FVector2D::Distance(Ben.P, KvHedef);
 	if (Kal < 160.f) Hd = FMath::Min(Hd, Kal > 14.f ? FMath::Max(1.5f, FMath::Sqrt(2.f * FMath::Max(0.f, Kal - 9.f))) : FMath::Clamp((Kal - 2.5f) * 0.45f, 0.f, 1.5f));
@@ -4783,6 +4794,8 @@ void ATurOyun::Kaydet()
 		FString K = FString::Printf(TEXT("%.2f %.2f %.2f kv2 %d %lld %.2f"), KvEnIyi[0], KvEnIyi[1], KvEnIyi[2], KvSekme, KvPara, KvKm);
 		for (const TPair<int32, uint8>& Kb : KvBitti) K += FString::Printf(TEXT(" %d:%d"), Kb.Key, (int32)Kb.Value);
 		if (KvMontK > 0) K += FString::Printf(TEXT(" 0:%d"), KvMontK);
+		if (KvEtutM) K += FString::Printf(TEXT(" e:%u"), KvEtutM);
+		if (KvEtutB) K += FString::Printf(TEXT(" b:%u"), KvEtutB);
 		FFileHelper::SaveStringToFile(K, *KvKayitYolu());
 	}
 	FString S = FString::Printf(TEXT("v2 %d %d"), bTr ? 1 : 0, bKervan ? IstArac : Arac);
@@ -5092,6 +5105,7 @@ void ATurOyun::Tick(float Dt)
 			else
 			{
 				if (KvTeslimDugme()) KvTeslim();
+				if (KvAcilDugme() >= 0) { static float At = 0.f; if (At <= 0.5f && At + Dt > 0.5f) Foto(*FString::Printf(TEXT("etut_acil%d"), KvAcilDugme())); At += Dt; if (At > 1.f) { At = 0.f; KvAcilCagir(); } }
 				const float Sm = RotaS(Ben.P);
 				if (KvVirajFoto > 0.f && Sm > KvVirajFoto) { int32 Vk = 1; FParse::Value(FCommandLine::Get(), TEXT("KvVirajKam="), Vk); KameraK = Vk; if (Sm > KvVirajFoto + 25.f) { Foto(*FString::Printf(TEXT("viraj_%.0f"), Sm)); static float Vb = Sm; KvVirajFoto = Sm > Vb + 120.f ? -1.f : Sm + 20.f - 25.f; } }   // -KvVirajFoto=S: kanat dorsesi virajda
 				if (Sm > KvTamYaz) { UE_LOG(LogTemp, Warning, TEXT("KERVAN tam yol: S %.0f, sure %.0f, hiz %.0f km/sa (sinir %d), hasar %%%.2f, motorin %.1f L, ceza %d, kaza %d/%d, yanal %.2f, yol disi %.1f, uyari '%s'"), Sm, Sure, Ben.Hiz * 3.6f, KvLimit, KvHasar, KvLitre, KvCeza, KvKazaN[0], KvKazaN[1], KvLatS, H->YolUzakligi(Ben.P), *KvToast); UE_LOG(LogTemp, Warning, TEXT("KERVAN tam trafik yeri: %d ornek, dis yan en cok %.2f m (S %.0f), yol verirken %.2f m (S %.0f), ic yan en az %.2f m (S %.0f), kenar cizgisi disinda %d, orta cizgide %d"), KvTrOrn, KvTrDis[0], KvTrDisS[0], KvTrDis[1], KvTrDisS[1], KvTrIc, KvTrIcS, KvTrDisarda, KvTrOrta); UE_LOG(LogTemp, Warning, TEXT("KERVAN tam trafik: dogan %d, en cok yolda %d (sinir %d), ayni yon dogan %d (0 olmali)"), KvDoganN, KvAktifEnCok, (PLATFORM_IOS || PLATFORM_ANDROID) ? 4 : 5, KvAyniN); KvTamYaz += 1000.f; }
@@ -5486,6 +5500,8 @@ void ATurOyun::Tick(float Dt)
 			if (bKesifA && bKvKesif && KvKesT > 2.f) Bas(117);
 			if (bKvKesOk && KvKes.Num()) { static bool bKf = false; const float Uk = KvKes[0].S - RotaS(Ben.P); if (!bKf && Uk < 150.f && Uk > 0.f) { bKf = true; Foto(TEXT("kesif_harita")); } }
 			if (bKvBelge && bKesifD && !bKvKesOk) { static float Kt = 0.f; Kt += Dt; if (Kt > 0.4f && Kt - Dt <= 0.4f) Foto(TEXT("kesif_evrak")); if (Kt > 0.8f) { Kt = 0.f; Bas(116); } }
+			else if (static const bool bEtF = FParse::Param(FCommandLine::Get(), TEXT("KvEtutFoto")); bEtF && bKvBelge && !bKvEtFoto && KvEtutVar() && !KvEtutFoto(Dt)) {}
+			else if (bKvBelge && KvEtutVar() && !bKvEtFoto) { static float Et = 0.f; Et += Dt; if (Et > 0.3f) bKvEtutP = true; if (Et > 0.9f && Et - Dt <= 0.9f) Foto(TEXT("etut_panel")); if (Et > 1.5f) { bKvEtutP = false; bKvEtFoto = true; } }
 			else if (bKvBelge) { static float Bt = 0.f; Bt += Dt; if (Bt > 0.4f && Bt - Dt <= 0.4f) Foto(TEXT("tam_belge")); if (Bt > 1.2f) { Bas(115); UE_LOG(LogTemp, Warning, TEXT("KERVAN belge odendi: sure %.1f, asama %d (2 olmali)"), Sure, KvPst); } }
 			if (bKvTam) { static bool bF1 = false, bF2 = false; const float Ss = RotaS(Ben.P); if (!bF1 && KvPst == 2 && Ss > H->KapiS - 30.f) { bF1 = true; Foto(TEXT("tam_kapi_kapali")); } if (!bF2 && bKvKapiAcik && KvKolA > 0.98f) { bF2 = true; Foto(TEXT("tam_kapi_acik")); } }
 			static const bool bKapiZor = FParse::Param(FCommandLine::Get(), TEXT("KvKapiZor"));   // yalnız deneme: kapıda durmadan bastırır
@@ -5498,6 +5514,7 @@ void ATurOyun::Tick(float Dt)
 	if (bKvKesif && Faz == ETurFaz::Oyun && Mola == 0) { if (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Enter) || Vur(EKeys::Gamepad_FaceButton_Bottom)) KvKesifBitir(); }
 	else if (bKvBelge && Faz == ETurFaz::Oyun && Mola == 0) { if (Vur(EKeys::G) || Vur(EKeys::Gamepad_FaceButton_Top)) KvKesifBasla(); else if (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Enter) || Vur(EKeys::Gamepad_FaceButton_Bottom)) KvBelgeOde(); }
 	else if (KvSpanzetDugme() && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvSpanzet();
+	else if (KvAcilDugme() >= 0 && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvAcilCagir();
 	else if (KvTeslimDugme() && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvTeslim();
 	if (bKervan && Faz == ETurFaz::Oyun && Mola == 0 && KvSeferN > 0 && !bKvBagli)
 	{
@@ -5528,7 +5545,7 @@ void ATurOyun::Tick(float Dt)
 		if (bOto && KvDeneOp && bKvIndir && KvIndirT > 0.6f) { KvDeneOp = false; Bas(103); }
 		KvIndirTick(Dt, Gaz > 0.05f || (bKvTam && KvRuz <= 12.f));
 		if (bKvDrone || bKvIndir) { Gaz = 0.f; Dir = 0.f; bEl = true; }   // Klasik showCtl(false): drone sırasında tır park hâlinde
-		else { KvDestek(Dt, Gaz, Dir, bEl); KvKapiTick(Dt, Gaz, bEl); }
+		else { KvDestek(Dt, Gaz, Dir, bEl); KvKapiTick(Dt, Gaz, bEl); KvEtutTick(Dt, Gaz); }
 		Sur(Ben, Dt, Gaz, Dir, bEl, GOz[AracBas + Arac]);
 		if (bKervan) KvYukTick(Dt, Gaz, KvDarbe);
 		KvDroneTick(Dt); KvKesifTick(Dt);
@@ -5891,6 +5908,7 @@ void ATurHUD::Harita(ATurOyun* O, float X, float Yy, float R)
 		DrawRect(FLinearColor(1.f, 0.25f, 0.1f), K.X - 7 * S, K.Y - 7 * S, 14 * S, 14 * S);
 	}
 	if (O->bKervan && O->bKvKesOk) for (const ATurOyun::FKvKesif& N : O->KvKes) { const FVector2D K = Ekran(N.P); if (FMath::Abs(K.X - X) < R - 14.f * S && FMath::Abs(K.Y - Yy) < R - 14.f * S) KesifIsaret(K, N.Tur); }
+	if (O->bKervan) EtutIsaret(O, [&](const FVector2D& P, FVector2D& K) { K = Ekran(P); return FMath::Abs(K.X - X) < R - 12.f * S && FMath::Abs(K.Y - Yy) < R - 12.f * S; });
 	// oyuncu oku
 	DrawLine(X, Yy - 10 * S, X - 7 * S, Yy + 8 * S, FLinearColor(1.f, 0.15f, 0.1f), 3.f * S);
 	DrawLine(X, Yy - 10 * S, X + 7 * S, Yy + 8 * S, FLinearColor(1.f, 0.15f, 0.1f), 3.f * S);
@@ -6388,6 +6406,7 @@ void ATurHUD::DrawHUD()
 		if (!Gorev.IsEmpty() && O->Mola == 0) Oy = Kart(Gorev, Oy, Koyu, FLinearColor::FromSRGBColor(FColor(242, 182, 50)), Beyaz, 0.6f);
 		if (O->AltyaziT > 0.f && !O->Altyazi.IsEmpty() && O->Mola == 0) Oy = Kart(O->T(TEXT("TELSİZ · "), TEXT("RADIO · ")) + O->Altyazi, Oy, Koyu, FLinearColor(1.f, 0.7f, 0.1f), Beyaz, 0.6f);
 		if (O->KvSpanzetDugme()) Eylem(O, 100, O->T(TEXT("SPANZET BAĞLA"), TEXT("STRAP DOWN")), W, Hh);
+		if (const int32 Ai = O->KvAcilDugme(); Ai >= 0) Eylem(O, 120, O->KvAcilYazi(Ai), W, Hh);
 		if (O->KvTeslimDugme()) Eylem(O, 101, O->T(TEXT("TESLİM ET"), TEXT("DELIVER")), W, Hh);
 		if (O->bKvIndir)
 		{
@@ -6533,6 +6552,8 @@ void ATurHUD::DrawHUD()
 	if (O->Mola == 1) { MolaPaneli(O, W, Hh); return; }
 	if (O->Mola == 2) { AyarPaneli(O, W, Hh); return; }
 	if (O->Mola == 3) { YardimPaneli(O, W, Hh); return; }
+	if (O->bKvEtF) return;   // deneme kareleri
+	if (O->bKvBelge && O->bKvEtutP) { EtutPaneli(O, W, Hh); return; }
 	if (O->bKvBelge) { BelgePaneli(O, W, Hh); return; }
 	if (O->bKervan && !O->bKvDrone && !O->bKvIndir)
 	{

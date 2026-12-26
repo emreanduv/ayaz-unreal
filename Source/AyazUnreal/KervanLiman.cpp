@@ -87,6 +87,7 @@ void ATurOyun::KvKapiSifirla()
 {
 	// Klasik portSetup: kariyerde 'kapiBekle', serbestte 'serbest'
 	KvPst = KvSeferN > 0 && Arac == 2 ? 1 : 0; bKvKapiAcik = bKvBelge = bKvKesif = bKvKesOk = false; KvKes.Reset(); KvKolA = 0.f; KvKapiUyT = 0.f; KvKapiDurN = 0;
+	KvEtutSifirla();
 	if (H && H->KapiYazi) H->KapiYazi->SetText(FText::FromString(T(TEXT("LİMAN ÇIKIŞ"), TEXT("PORT EXIT"))));
 	KvKapiKol(0.f);
 }
@@ -109,7 +110,7 @@ void ATurOyun::KvBelgeOde()
 {
 	// Klasik docsPay. Bedeller navlundan düşer (rapordaki kalemler); burada para hareketi yok
 	if (!bKvBelge) return;
-	bKvBelge = false; KvPst = 2; KvKapiUyT = 0.f;
+	bKvBelge = false; KvPst = 2; KvKapiUyT = 0.f; KvEtutOde();
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = false;
 	KvToastGoster(T(TEXT("Belgeler tamam. Liman çıkış kapısına git"), TEXT("Permits ready. Go to the port exit gate")), FLinearColor::FromSRGBColor(FColor(143, 240, 164)), 2.6f);
 	KvSesYukle();
@@ -209,6 +210,12 @@ void ATurHUD::BelgePaneli(ATurOyun* O, float W, float Hh)
 		for (const auto& Q : Bedel) { Top += Q.Value; Satir(Q.Key, TEXT("-") + ATurOyun::KvTl(Q.Value), Sol, Neg); }
 		Satir(O->T(TEXT("Toplam"), TEXT("Total")), ATurOyun::KvTl(Top), Beyaz, Beyaz);
 		Yk += 16.f * S; const float Dh = DugY(74.f, 0.9f);
+		if (O->KvEtutVar())
+		{
+			int32 Ac = 0; for (const ATurOyun::FKvYolEngel& E : O->KvEt) Ac += O->KvEtutAcik(E) && !O->KvEtutGizli(E);
+			const FString Et = Ac ? O->T(TEXT("GÜZERGÂH ETÜDÜ: {n} ENGEL, PAYIN {p}"), TEXT("ROUTE SURVEY: {n} OBSTACLES, YOUR SHARE {p}")).Replace(TEXT("{n}"), *FString::FromInt(Ac)).Replace(TEXT("{p}"), *ATurOyun::KvTl(O->KvEtutSecim())) : O->T(TEXT("GÜZERGÂH ETÜDÜ: YOL HAZIR"), TEXT("ROUTE SURVEY: ROAD READY"));
+			D(O, 118, Px + Pad, Yk, Ig, Dh, Et, false, 0.9f); Yk += Dh + 12.f * S;
+		}
 		D(O, 115, Px + Pad, Yk, Ig, Dh, O->T(TEXT("ÖDE VE BELGELERİ AL"), TEXT("PAY AND GET PERMITS")), true, 0.9f);
 		Yk += Dh + 12.f * S;
 		if (!O->bKvKesOk) { D(O, 116, Px + Pad, Yk, Ig, Dh, O->T(TEXT("GÜZERGÂHI DRONE İLE KEŞFET"), TEXT("SURVEY THE ROUTE BY DRONE")), false, 0.9f); Yk += Dh + 12.f * S; }   // Klasik #kesB
