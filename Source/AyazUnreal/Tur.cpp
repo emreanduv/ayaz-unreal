@@ -1467,6 +1467,20 @@ void ATurArac::KurGercek(int32 InModel, UStaticMesh* M)
 	Yuk = B.BoxExtent.Z * 0.02f;
 }
 
+void ATurArac::LambaKur(ACity* G)
+{
+	// Klasik lights(): önde iki far, arkada iki stop camı; hazır modelin camı yanmadığından gün batımında ve gecede görünür (FarAyar)
+	if (Lamba.Num() || !G) return;
+	const bool bPikap = Model == 9;   // refakat kamyoneti: cam yerleri modelden
+	for (int32 a = -1; a <= 1; a += 2) for (int32 b = -1; b <= 1; b += 2)
+	{
+		const FVector P(a * (Boy * 0.5f - (bPikap ? (a > 0 ? 0.3f : 0.17f) : 0.2f)), b * (Genis * 0.5f - (bPikap ? (a > 0 ? 0.42f : 0.3f) : 0.36f)), Yuk * (a > 0 ? (bPikap ? 0.535f : 0.47f) : 0.55f));
+		UStaticMeshComponent* C = Par(G->Sph, P, a > 0 ? FVector(0.1f, 0.24f, 0.16f) : FVector(0.08f, 0.16f, 0.24f), FRotator::ZeroRotator,
+			a > 0 ? G->Mat(FLinearColor(1.f, 0.94f, 0.8f), 1, 0.4f, 12.f) : G->Mat(FLinearColor(1.f, 0.012f, 0.008f), 1, 0.4f, 1.6f));
+		C->SetCastShadow(false); C->SetVisibility(false); Lamba.Add(C);
+	}
+}
+
 void ATurArac::DortluKur(UStaticMesh* Kup, UMaterialInterface* Mt)
 {
 	// dört köşede turuncu sinyal camı (ön +X): yalnız yanarken görünür, gölge düşürmez
@@ -2127,6 +2141,7 @@ void ATurArac::FarKur()
 // Far yalnız gün batımında ve gecede yanar. Gün batımında 45.000 lümen yolu bembeyaz yapıyordu (Issue #11): güneş alçakta da olsa zemin aydınlık.
 void ATurArac::FarAyar(int32 Saat)
 {
+	for (UStaticMeshComponent* L : Lamba) if (L) L->SetVisibility(Saat != 0);
 	if (!FarL) return;
 	FarL->SetIntensity(Saat == 1 ? 1500.f : 45000.f);
 	FarL->SetVisibility(Saat != 0);
@@ -2258,9 +2273,9 @@ void ATurOyun::BeginPlay()
 		{
 			ATurArac* A = Wd->SpawnActor<ATurArac>(FVector::ZeroVector, FRotator::ZeroRotator, SP); Tumu.Add(A);
 			if (PikapM) A->KurGercek(9, PikapM); else if (GercekAraba.IsValidIndex(6)) A->KurGercek(9, GercekAraba[6]); else A->Kur(G, 9, FLinearColor(0.88f, 0.88f, 0.85f), TEXT("10 ES 1923"));
-			A->RefakatKur(G); A->RefakatDil(bTr); return A;
+			A->RefakatKur(G); A->RefakatDil(bTr); A->LambaKur(G); return A;
 		};
-		EskortA = Refakat();
+		EskortA = Refakat(); EskortA->FarKur();   // öndeki yolu da aydınlatır
 		EskortB = Refakat();   // arkadaki ikinci refakat (Klasik ESC2): yalnız uzun yükte, kanat ve kulede
 		EskortB->SetActorHiddenInGame(true);
 		EskortA->SetActorHiddenInGame(true); Dorse->SetActorHiddenInGame(true);
@@ -2292,7 +2307,7 @@ void ATurOyun::BeginPlay()
 			// son sınav: trafikte gerçek araç modelleri
 			S.A = Wd->SpawnActor<ATurArac>(FVector::ZeroVector, FRotator::ZeroRotator, SP);
 			S.A->KurGercek(M == 7 ? 7 : 2, GercekAraba[R.RandRange(0, GercekAraba.Num() - 1)]);
-			S.A->DortluKur(G->Cube, DortluMt);
+			S.A->DortluKur(G->Cube, DortluMt); S.A->LambaKur(G);
 			Tumu.Add(S.A);
 		}
 		else S.A = Yap(M, C, Pl);
@@ -2458,7 +2473,7 @@ void ATurOyun::KvSeferBaslat(int32 N)
 	static const int32 SaatEs[4] = { 0, 0, 1, 2 };
 	if (KvSerbestSaat < 0) KvSerbestSaat = Saat;
 	Saat = SaatEs[FMath::Clamp((int32)Sf.Saat, 0, 3)]; H->SaatAyarla(Saat);
-	for (ATurArac* A : Garaj) if (A) A->FarAyar(Saat);
+	for (ATurArac* A : Tumu) if (A) A->FarAyar(Saat);
 	if (Arac != 2) AracDegis(2);   // dorseli tır
 	for (ATurArac* Dr : { DorseKasa, DorseKule }) if (Dr) Dr->KasaEtiket(G, KvOem, bTr);
 	Mod = 0;
@@ -3024,7 +3039,7 @@ void ATurOyun::Menuye()
 		KvSeferN = 0; KvIs = TEXT("kanat"); bKvBagli = true;
 		for (ATurArac* Dr : { DorseKasa, DorseKule }) if (Dr) { Dr->SetActorHiddenInGame(true); Dr->SetActorLocation(FVector(0, 0, -5000.f)); }
 		if (DorseKanat) Dorse = DorseKanat;
-		if (KvSerbestSaat >= 0) { Saat = KvSerbestSaat; KvSerbestSaat = -1; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A) A->FarAyar(Saat); }
+		if (KvSerbestSaat >= 0) { Saat = KvSerbestSaat; KvSerbestSaat = -1; H->SaatAyarla(Saat); for (ATurArac* A : Tumu) if (A) A->FarAyar(Saat); }
 	}
 	// vitrin: Galata Köprüsü'nün Eminönü ucu, Yeni Cami arkada
 	if (bKervan)
@@ -3162,7 +3177,7 @@ void ATurOyun::Bas(int32 Id)
 	case 60: BolumAc(true); break;
 	case 61: BolumAc(false); break;
 	case 62: Kaydet(); UGameplayStatics::OpenLevel(this, FName(TEXT("/Engine/Maps/Entry")), true, TEXT("game=/Script/AyazUnreal.AyazGameMode")); return;
-	case 21: Saat = (Saat + 1) % 3; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A) A->FarAyar(Saat); break;
+	case 21: Saat = (Saat + 1) % 3; H->SaatAyarla(Saat); for (ATurArac* A : Tumu) if (A) A->FarAyar(Saat); break;
 	case 31: Menuye(); break;
 	// mola (Klasik #pause): Devam · Yeniden Başla · Aracı yola çıkar · Ayarlar · Ana Menü
 	case 85: MolaAc(); break;
@@ -4847,7 +4862,7 @@ void ATurOyun::TanTick(float Dt)
 		Menuye();
 		if (K.Yuk == 1) { KvSeferBaslat(1); KvSpanzet(); }
 		else { Mod = 0; AracDegis(2); Basla(); }
-		Saat = K.Saat; H->SaatAyarla(Saat); for (ATurArac* A : Garaj) if (A) A->FarAyar(Saat);
+		Saat = K.Saat; H->SaatAyarla(Saat); for (ATurArac* A : Tumu) if (A) A->FarAyar(Saat);
 		TanGit(FMath::RoundToInt(K.Konum * (H->Dug.Num() - 1)));
 		TanYaw = K.Yaw; TanYawHiz = K.YawHiz; TanPitch = K.Pitch; TanArm = K.Arm; TanZ = K.Z; TanFov = K.Fov;
 		TanAd = K.Ad; TanKare = 0; bTanKayit = false;
