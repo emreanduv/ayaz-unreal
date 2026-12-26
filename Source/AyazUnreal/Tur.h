@@ -401,6 +401,8 @@ public:
 	UPROPERTY() TArray<class USoundBase*> KvSpanzetS;   // Ses_spanzet1–2 (spanzet cırcırı; Klasik blip(400,700,.2))
 	int32 KvSpanzetI = 0;
 	void KvSeferBaslat(int32 N);
+	double KvNavlun(int32 N) const;   // bugünkü bölge talebiyle (Klasik sefer(n).fee)
+	double KvUcret = 0.0;             // yola çıkarken kesinleşen navlun (Klasik G.job.fee)
 	void KvSpanzet();              // Klasik doStrap
 	bool KvSpanzetDugme() const;   // Klasik setAct(T('strap')): Kariyer'de yük bağlı değil ve tır duruyor
 	FString KvGorev() const;       // görev çubuğu (Klasik setObj)
@@ -451,6 +453,9 @@ public:
 	void KvVincIlerle(float Dt, bool bGaz, float Hiz);   // Klasik mtAdim: rüzgâr, ilerleme, zorlama hasarı
 	void KvVincKamera(const FVector& P, const FVector& Vinc, float Uz);
 	void KvVincBitisSes();
+	UPROPERTY() class AKvHalatci* KvHalatci = nullptr;   // kılavuz halatını tutan yer görevlisi (KervanHalat.cpp)
+	void KvHalatBasla(); void KvHalatTick(const FVector& Uc, float Dt);
+	float KvHalMin = 1e9f, KvHalVEn = 0.f;   // deneme: görevlinin yüke en yakın yatay uzaklığı (m), en çok hızı
 	// Kule segmentinin dikilmesi (KervanMontaj.cpp)
 	UPROPERTY() class AKvVinc* KvVincB = nullptr;
 	UPROPERTY() TArray<UStaticMeshComponent*> KvKuleSeg;
@@ -458,7 +463,7 @@ public:
 	int32 KvMontK = 0;   // Marmara'da dikilen segment (Klasik SAVE.mont[bölge].k)
 	bool bKvMontaj = false; FTransform KvSegYer; FQuat KvSegQ0 = FQuat::Identity, KvSegQ1 = FQuat::Identity;
 	FVector KvKuleYer(int32 K) const;
-	void KvSahaKur();
+	void KvSahaKur(); void KvIsaretciKur(class AKvVinc* V, const FVector2D& Bak);
 	// Liman çıkışı (KervanLiman.cpp). KvPst: 0 serbest, 1 kapiBekle (belge yok), 2 kapi (belge var), 3 yolda (Klasik G.pst)
 	uint8 KvPst = 0; bool bKvKapiAcik = false, bKvBelge = false; float KvKolA = 0.f, KvKapiUyT = 0.f; int32 KvKapiDurN = 0;
 	void KvKapiSifirla(); void KvKapiKol(float Dt); void KvKapiTick(float Dt, float& Gaz, bool& bEl); float KvKapiKalan(float Sp) const;

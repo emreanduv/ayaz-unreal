@@ -72,6 +72,7 @@ struct FOsmYol { int32 A, B; float HW; int32 Tek, Ara; };
 #include "KervanSefer.h"
 #include "KervanRapor.h"
 #include "KervanVinc.h"
+#include "KervanHalat.h"
 #include "Engine/Font.h"
 #include "EngineFontServices.h"
 #include "Fonts/FontMeasure.h"
@@ -2442,13 +2443,19 @@ bool ATurOyun::KvOynanir(int32 N) const
 	return N == 1;   // Emre açtı, 25 Ara 2026
 }
 
+double ATurOyun::KvNavlun(int32 N) const
+{
+	const FKsSefer& Sf = GKsSefer[FMath::Clamp(N, 1, GKsSeferSay) - 1];
+	return KvRapor::Navlun(Sf.Ucret, FTCHARToUTF8(GKsTip[Sf.Tip]).Get(), KvBitti.Num(), Sf.Bolge, (Sf.Bayrak & 1) != 0);
+}
+
 void ATurOyun::KvSeferBaslat(int32 N)
 {
 	// Klasik resetGame('career', n): sefer tablosundan yük türü, saat ve üretici; kasa seferinde kasalar dorsede hazır
 	// (Emre, 12 Ara 2026, Klasik: "forkliftle başlamasın, direkt tır sürelim"), görev "Yük vinçle dorseye kondu: spanzetle bağla".
 	const int32 i = FMath::Clamp(N, 1, GKsSeferSay) - 1;
 	const FKsSefer& Sf = GKsSefer[i];
-	KvSeferN = Sf.N; KvIs = GKsTip[Sf.Tip];
+	KvSeferN = Sf.N; KvIs = GKsTip[Sf.Tip]; KvUcret = KvNavlun(Sf.N);
 	KvOem.Reset();
 	for (const FKsSatir& Sr : GKsSatir)
 		if (Sr.N == i && Sr.Dil == 0 && FString(GKsStr[Sr.Etiket]) == TEXT("Üretici")) { KvOem = GKsStr[Sr.Deger]; break; }
@@ -2462,7 +2469,7 @@ void ATurOyun::KvSeferBaslat(int32 N)
 	for (ATurArac* Dr : { DorseKasa, DorseKule }) if (Dr) Dr->KasaEtiket(G, KvOem, bTr);
 	Mod = 0;
 	Basla();
-	UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer %d: yuk %s, uretici %s, saat %d, dorse %s"), KvSeferN, *KvIs, *KvOem, Saat, Dorse == DorseKasa ? TEXT("kasa") : Dorse == DorseKule ? TEXT("kule") : TEXT("kanat"));
+	UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer %d: yuk %s, uretici %s, saat %d, navlun %.0f (tablo %d), dorse %s"), KvSeferN, *KvIs, *KvOem, Saat, KvUcret, Sf.Ucret, Dorse == DorseKasa ? TEXT("kasa") : Dorse == DorseKule ? TEXT("kule") : TEXT("kanat"));
 }
 
 bool ATurOyun::KvSpanzetDugme() const
@@ -2688,6 +2695,7 @@ void ATurOyun::KvIndirSifirla()
 		DorseKasa->KasaKok->SetRelativeTransform(FTransform::Identity);
 	}
 	KvMontajSifirla();
+	if (KvHalatci) KvHalatci->Kaldir();
 	for (UStaticMeshComponent* C : KvTakoz) if (C) C->SetVisibility(false);
 	if (KvVinc) KvVinc->Hal();
 }
@@ -2721,6 +2729,7 @@ void ATurOyun::KvIndirBasla()
 		KvTakoz[k]->SetWorldScale3D(FVector(0.2f, 2.f, 0.2f)); KvTakoz[k]->SetVisibility(true);
 	}
 	KvVinc->Yonel(KvInA, 0.f);
+	KvHalatBasla();
 	KvIndirTick(0.f, false);
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) if (KvDroneKam) PC->SetViewTarget(KvDroneKam);
 	KameraKes();
@@ -2746,7 +2755,8 @@ void ATurOyun::KvVincIlerle(float Dt, bool bGaz, float Hiz)
 void ATurOyun::KvVincKamera(const FVector& P, const FVector& Vinc, float Uz)
 {
 	// Klasik montaj kamerası: yük ile istif yerini birlikte kadraja alır, taşıma hattına dik yandan, yavaşça salınır
-	if (KvDroneKam)
+	static const bool bHalF = bOto && (FParse::Param(FCommandLine::Get(), TEXT("KvHalatFoto")) || FParse::Param(FCommandLine::Get(), TEXT("KvIsciFoto")));   // deneme: kamera görevlinin yanında (KvHalatTick)
+	if (KvDroneKam && !bHalF)
 	{
 		const FVector Mr((P.X + KvInB.X) * 0.5f, (P.Y + KvInB.Y) * 0.5f, FMath::Max(P.Z, KvInB.Z) * 0.55f + FMath::Min(P.Z, KvInB.Z) * 0.45f);
 		const FVector2D Ht = FVector2D(KvInB - KvInA).GetSafeNormal(); FVector2D N(-Ht.Y, Ht.X);
@@ -2783,6 +2793,7 @@ void ATurOyun::KvIndirTick(float Dt, bool bGaz)
 	const FVector Hk = P + FVector(0, 0, GKvKasaUst + AKvVinc::KancaUst);
 	KvVinc->Yonel(Hk, Dt);
 	KvVinc->Aski(P, Yw, Kx, 3, 65.f, bAsili);
+	KvHalatTick(P + R.RotateVector(FVector(-436.f, 0, -20.f)), Dt);   // kasa dizisinin arka ucu
 	KvVinc->Kanca(Hk + FVector(0, 0, bAsili ? 0.f : FMath::Min(1.f, 1.4f - KvIndirSonT) * 200.f));
 	KvVincKamera(P, KvVinc->GetActorLocation(), FMath::Clamp(FVector::Dist(P, KvInB) / 100.f * 0.8f + 9.2f * 0.65f, 24.f, 96.f));
 	if (KvIndirSonT >= 0.f) { KvIndirSonT -= Dt; if (KvIndirSonT < 0.f) { bKvIndir = false; KvSonuc(); } return; }
@@ -2870,7 +2881,7 @@ void ATurOyun::KvRaporla()
 {
 	// Klasik showReport: ücret, masraf, hasar kesintisi, sigorta, gecikme, ceza, prim, net ve yıldız (hesap KervanRapor.h, Klasik'le sınanır)
 	const FTCHARToUTF8 Tip(*KvIs);
-	const double F = GKsSefer[FMath::Clamp(KvSeferN, 1, GKsSeferSay) - 1].Ucret;
+	const double F = KvUcret;
 	KvRapor::FKalem L[KvRapor::KalemSay];
 	int32 N = KvRapor::Masraf(F, Tip.Get(), true, L);   // yol düzenlemesi protokolü: Marmara listede (DUZ_REG)
 	const double Mz = KvRapor::Elli(KvLitre * KvRapor::DizelTl);
@@ -5954,11 +5965,23 @@ float ATurHUD::KariyerKarti(ATurOyun* O, float X, float Yy, float Gen)
 	const int32 N = O->KvSiradaki(), Dl = O->bTr ? 0 : 1;
 	const FLinearColor Beyaz(1, 1, 1), Sari(1.f, 0.82f, 0.2f), Neg(1.f, 0.45f, 0.4f), Pos(0.5f, 0.95f, 0.55f), Sol(0.75f, 0.8f, 0.86f);
 	const float Lh = Yuk(0.55f), Sh = Lh * 1.12f, Bh = Yuk(0.95f, true), Pad = 24.f * S;
+	// Navlun ve belge masrafı bugünkü bölge talebiyle hesaplanır (tablodaki metin talepsiz)
+	const FKsSefer& Sf = GKsSefer[FMath::Clamp(N, 1, GKsSeferSay) - 1];
+	const FTCHARToUTF8 Tip(GKsTip[Sf.Tip]);
+	const double Nv = O->KvNavlun(N), Mas = KvRapor::KartMasraf(Nv, Tip.Get(), Sf.Bolge);
+	auto Deger = [&](const FKsSatir& R)
+	{
+		const FString Et = GKsStr[R.Etiket];
+		if (Et == TEXT("Navlun") || Et == TEXT("Freight")) return ATurOyun::KvTl(Nv);
+		if (Et == TEXT("Belge ve aktarma masrafı") || Et == TEXT("Permits and transfer costs")) return TEXT("-") + ATurOyun::KvTl(Mas);
+		if (Et == TEXT("Blade lifter ek bedeli") || Et == TEXT("Blade lifter surcharge")) return TEXT("+") + ATurOyun::KvTl(KvRapor::Elli(Nv * .24));
+		return KsMetin(R.Deger);
+	};
 	float Eg = 0.f;
 	for (const FKsSatir& R : GKsSatir) if (R.N == N - 1 && R.Dil == Dl) Eg = FMath::Max(Eg, Gn(KsMetin(R.Etiket), 0.55f));
 	Eg = FMath::Min(Eg, Gen * 0.42f);
 	const float Dgen = Gen - Eg - Pad * 2.f - 28.f * S;   // uzun değer alt satıra sarılır
-	int32 Sat = 0; for (const FKsSatir& R : GKsSatir) if (R.N == N - 1 && R.Dil == Dl) Sat += FMath::Max(1, Sar(KsMetin(R.Deger), Dgen, 0.55f).Num());
+	int32 Sat = 0; for (const FKsSatir& R : GKsSatir) if (R.N == N - 1 && R.Dil == Dl) Sat += FMath::Max(1, Sar(Deger(R), Dgen, 0.55f).Num());
 	const float Hk = 14.f * S + Bh + 10.f * S + Sat * Sh + 6.f * S + Lh + 14.f * S;
 	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.62f), X, Yy, Gen, Hk);
 	DrawRect(FLinearColor(0.85f, 0.12f, 0.1f), X, Yy, 6.f * S, Hk);
@@ -5968,7 +5991,7 @@ float ATurHUD::KariyerKarti(ATurOyun* O, float X, float Yy, float Gen)
 	{
 		if (R.N != N - 1 || R.Dil != Dl) continue;
 		Y(KsMetin(R.Etiket), X + Pad, Ry, 0.55f, Sol, false, false, Eg);
-		const TArray<FString> Ds = Sar(KsMetin(R.Deger), Dgen, 0.55f);
+		const TArray<FString> Ds = Sar(Deger(R), Dgen, 0.55f);
 		for (const FString& Q : Ds) { Y(Q, X + Pad + Eg + 28.f * S, Ry, 0.55f, R.Renk == 1 ? Neg : (R.Renk == 2 ? Pos : Beyaz), false, false, Dgen); Ry += Sh; }
 		if (!Ds.Num()) Ry += Sh;
 	}
