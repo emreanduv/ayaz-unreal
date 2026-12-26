@@ -3897,11 +3897,29 @@ int32 ATurOyun::KvSinir(float Sp) const
 	return L;
 }
 
-double ATurOyun::KvYasalSure() const
+double ATurOyun::KvYasalSure()
 {
+	// oyunun uyguladığı her sınır girer: yük sınırı ve kanat kalkıkken geçerli tavan (KvLifter ile aynı kurallar)
 	if (!H->DugS.Num()) return 0.;
+	const bool bKn = Arac == 2 && KvKanat(), bKalici = bKn && !KvDeneme();
+	if (bKn && !KvFk.Num() && !bKvFkBak) { bKvFkBak = true; KvFirketeBul(); }
 	constexpr double Ad = 2.2; const double Uzun = H->DugS.Last(); double T = 0.;   // Klasik örnek aralığı
-	for (double S = 0.; S < Uzun; S += Ad) { const double P = FMath::Min(Ad, Uzun - S); T += P * 3.6 / KvSinir((float)(S + P * 0.5)); }
+	const float HedS = RotaS(KvHedef), Boy = FMath::Max(1.f, FMath::Abs(HedS - (HedS > Uzun * 0.5 ? 0.f : (float)Uzun)));
+	bool bKalkik = false;
+	for (double S = 0.; S < Uzun; S += Ad)
+	{
+		const double P = FMath::Min(Ad, Uzun - S); const float Sp = (float)(S + P * 0.5), Kalan = FMath::Abs(HedS - Sp);
+		int32 L = KvSinir(Sp);
+		if (bKn)
+		{
+			bool bIci = false, bKuyruk = false;
+			for (const FVector2D& Q : KvFk) { bIci |= Sp >= Q.X && Sp <= Q.Y; bKuyruk |= Sp >= Q.X - 40.f && Sp <= Q.Y + 40.f; }
+			const bool bYari = bKalici && KvFk.Num() && 1.f - Kalan / Boy >= 0.5f;
+			bKalkik = Kalan >= 150.f && (bYari || bIci || (bKalkik && bKuyruk));
+			if (bKalkik) L = FMath::Min(L, bYari && !bIci ? 30 : 18);
+		}
+		T += P * 3.6 / L;
+	}
 	return T;
 }
 
