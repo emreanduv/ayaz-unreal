@@ -131,7 +131,7 @@ Bunlara siren, geçiş üstünlüğü ve karşı trafiğin sağa çekilmesi de d
 - [ ] Firma adı ve kasa; ekipman (teleskopik dorse, blade lifter, SPMT, ek tır); kredi ve faiz; şoförler; beceri ağacı; 10 türbinlik RES projesi ve final sahnesi.
 
 ## 8. Dünya ayrıntısı
-- [~] OSM binaları, camiler, türbinler, direkler. [ ] Bayraklar (kanundaki ölçüler).
+- [~] OSM binaları, camiler, direkler; türbin yalnız teslim sahasında (600 m içinde 5 gerçek türbin; Emre, 26 Ara, Klasik 1.3.36). [ ] Bayraklar (kanundaki ölçüler).
 - [ ] Duvar yazıları, cami pankartları, yol kenarı hayatı (dükkân, tabela, bayram).
 - [ ] Yol kenarı işletmeleri.
 - [~] Yol çizgileri.

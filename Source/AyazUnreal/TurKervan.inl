@@ -631,6 +631,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		for (int32 t = 0; t < NT; ++t)
 		{
 			const FVector2D P(GKvTurbin[t * 3], GKvTurbin[t * 3 + 1]);
+			if (FVector2D::Distance(P, KvHedef) > 600.f) continue;   // Emre, 26 Ara: türbin yalnız teslim sahasında (Klasik 1.3.36, 5 türbin); yol boyunda ve limanda yok
 			const float Zt = Arazi(P);
 			if (Zt < 0.5f) continue;
 			G->ZOfs = Zt - 0.5f;
