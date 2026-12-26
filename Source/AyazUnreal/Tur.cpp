@@ -6847,10 +6847,13 @@ void ATurHUD::DrawHUD()
 	if (!O->bDokunmatik)
 	{
 		// mola düğmesi her zaman görünür (G128); masaüstünde fareyle de basılır (Esc / P / oyun kolu Start aynı molayı açar)
-		const FBox2D B = ATurOyun::DokunR(5, W, Hh);
-		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.35f), B.Min.X, B.Min.Y, B.Max.X - B.Min.X, B.Max.Y - B.Min.Y);
+		// haritanın köşesine binmesin: altında, korna ve dörtlünün solunda; vinçte harita yok, eski yerinde (sağ üst) kalır
+		const float Mb = 76.f * S, Mx0 = W - 30.f * S - Mb * 3.f - 40.f * S, My0 = 344.f * S;
+		const FBox2D B = bVinc ? ATurOyun::DokunR(5, W, Hh) : FBox2D(FVector2D(Mx0, My0), FVector2D(Mx0 + Mb, My0 + Mb));
+		DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.75f), B.Min.X, B.Min.Y, B.Max.X - B.Min.X, B.Max.Y - B.Min.Y);
 		const float Cx = (B.Min.X + B.Max.X) * 0.5f, Cy = (B.Min.Y + B.Max.Y) * 0.5f, Ch = (B.Max.Y - B.Min.Y) * 0.4f;
 		DrawRect(Beyaz, Cx - Ch * 0.42f, Cy - Ch * 0.5f, Ch * 0.26f, Ch); DrawRect(Beyaz, Cx + Ch * 0.16f, Cy - Ch * 0.5f, Ch * 0.26f, Ch);
+		if (!bVinc) YZ(TEXT("Esc"), Cx, B.Max.Y + 4.f * S, 0.7f, Beyaz, true, true);
 		O->DugmeR.Add(B); O->DugmeId.Add(85);
 	}
 	if (O->bDokunmatik)
