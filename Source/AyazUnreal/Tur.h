@@ -444,6 +444,14 @@ public:
 	void KvVincIlerle(float Dt, bool bGaz, float Hiz);   // Klasik mtAdim: rüzgâr, ilerleme, zorlama hasarı
 	void KvVincKamera(const FVector& P, const FVector& Vinc, float Uz);
 	void KvVincBitisSes();
+	// vinç ve bariyer sesleri (KervanVincSes.cpp)
+	UPROPERTY() TArray<class USoundBase*> KvBariyerS;
+	UPROPERTY() TArray<class USoundBase*> KvVincKalkS;
+	UPROPERTY() TArray<class USoundBase*> KvVincOturS;
+	UPROPERTY() TArray<class USoundBase*> KvVincMotorS;
+	UPROPERTY() UAudioComponent* KvVincSesA = nullptr;
+	int32 KvVincSesI = 0, KvVincSesN[3] = { 0, 0, 0 }; float KvVincSesP = 0.f, KvVincSesV = 0.f, KvVincSesD = 0.f, KvVincSesK = 1.f;
+	void KvVincSesYukle(); void KvVincSes(int32 Olay); void KvVincSesTick(float Dt);
 	// Kule segmentinin dikilmesi (KervanMontaj.cpp)
 	UPROPERTY() class AKvVinc* KvVincB = nullptr;
 	UPROPERTY() TArray<UStaticMeshComponent*> KvKuleSeg;
