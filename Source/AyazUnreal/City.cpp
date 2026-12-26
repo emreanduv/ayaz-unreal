@@ -293,6 +293,16 @@ void ACity::Ferry(FVector CM, float Yaw)
 	Light(CM + FVector(0, 0, 7.f), FLinearColor(1.f, 0.75f, 0.45f), 1500.f, 30.f);
 }
 
+FString ACity::Urun(int32 Sira)
+{
+	static const TCHAR* Ad[] = { TEXT("Mr. Anduv!"), TEXT("Mr. Anduv! FM"), TEXT("Kaptan Mecit"), TEXT("Champion Battle Manager"), TEXT("Kervan Yolu"), TEXT("Malazgirt Akıncıları"), TEXT("Kurt Yolu"),
+		TEXT("Tamga Yolu"), TEXT("Karagöz ile Hacivat"), TEXT("Yokuş Yolu"), TEXT("Yel Kanadı"), TEXT("Dönen Sofra"), TEXT("Nutuk Salonu"), TEXT("Yaşam Rehberi") };
+	constexpr int32 N = UE_ARRAY_COUNT(Ad);
+	// haritada ürün sayısından az pano var: sıra her açılışta başka üründen başlar; otomatik denemede hep baştan (-KvPano=n ile seçilir)
+	static const int32 Bas = []() { int32 B = 0; FString Y; if (!FParse::Value(FCommandLine::Get(), TEXT("KvPano="), B) && !FParse::Value(FCommandLine::Get(), TEXT("autoshot="), Y)) B = (int32)(FPlatformTime::Cycles() % N); return FMath::Max(0, B); }();
+	return Ad[(Bas + Sira) % N];
+}
+
 void ACity::Board(FVector BaseM, float Yaw, const FString& Text)
 {
 	const FRotator R(0, Yaw, 0);
@@ -312,6 +322,14 @@ void ACity::Board(FVector BaseM, float Yaw, const FString& Text)
 	T->SetVerticalAlignment(EVRTA_TextCenter);
 	T->SetWorldSize(110.f);
 	T->SetTextRenderColor(FColor::Black);
+	// pano 9 × 3,6 m: sığmayan ad ortaya en yakın boşluktan iki satıra bölünür, yine sığmazsa küçülür
+	if (T->GetTextLocalSize().Y > 840.f)
+	{
+		int32 Kes = INDEX_NONE; for (int32 k = 0; k < Text.Len(); ++k) if (Text[k] == TEXT(' ') && (Kes == INDEX_NONE || FMath::Abs(k * 2 - Text.Len()) < FMath::Abs(Kes * 2 - Text.Len()))) Kes = k;
+		if (Kes != INDEX_NONE) T->SetText(FText::FromString(Text.Left(Kes) + TEXT("\n") + Text.Mid(Kes + 1)));
+		const FVector B = T->GetTextLocalSize(); T->SetWorldSize(110.f * FMath::Min3(1.f, 840.f / FMath::Max(1.f, (float)B.Y), 330.f / FMath::Max(1.f, (float)B.Z)));
+	}
+	{ const FVector B = T->GetTextLocalSize(); UE_LOG(LogTemp, Warning, TEXT("PANO yazi %s: %.1f x %.1f m (9 x 3,6)"), *Text, B.Y / 100.f, B.Z / 100.f); }
 }
 
 void ACity::LoadBase()
@@ -482,11 +500,10 @@ void ACity::BuildAll()
 		Mosque(LeftOf(BridgeEndD + 640.f, 36.f) + FVector(0, 0, 0.3f), 12.f, 2, 34.f, 0);   // Nusretiye
 		Mosque(AtM(Len - 8.f) + Right(Len - 8.f) * 42.f + FVector(0, 0, 0.3f), 13.f, 2, 30.f, 0); // Dolmabahçe (Kabataş sahili)
 		Box(AtM(Len - 8.f) + Right(Len - 8.f) * 42.f - FVector(0, 0, 2.f), FVector(60, 60, 5), 0, Ground, 0, 0.9f);
-		const TCHAR* Boards[] = { TEXT("Mr. Anduv!"), TEXT("AYAZ"), TEXT("Kaptan Mecit"), TEXT("Kervan Yolu"), TEXT("Mr. Anduv! FM") };
 		for (int32 i = 0; i < 5; ++i)
 		{
 			const float D = BridgeEndD + 120.f + i * 330.f;
-			Board(LeftOf(D, 5.f) + FVector(0, 0, 0.3f), Right(D).Rotation().Yaw, Boards[i]);
+			Board(LeftOf(D, 5.f) + FVector(0, 0, 0.3f), Right(D).Rotation().Yaw, Urun(i));
 		}
 		// finish gantry at Kabataş
 		const float FD = Len - 35.f;

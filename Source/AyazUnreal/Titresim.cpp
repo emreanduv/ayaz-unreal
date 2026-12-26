@@ -2,7 +2,14 @@
 #include "Titresim.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/ConfigCacheIni.h"
 #include <atomic>
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"   // HKEY_CURRENT_USER
+#include "Windows/WindowsPlatformMisc.h"
+#elif PLATFORM_MAC
+#include <CoreFoundation/CoreFoundation.h>
+#endif
 
 #if PLATFORM_IOS
 #include "Apple/PreAppleSystemHeaders.h"
@@ -16,6 +23,8 @@ namespace
 	double GHareketAzT = -10.0;
 	std::atomic<int32> GYaziBoy{ 0 };
 	double GYaziBoyT = -10.0;
+	std::atomic<bool> GSistemAcik{ false };
+	double GSistemT = -10.0;
 }
 
 void Titresim::Titret(int32 Ms, APlayerController* PC)
@@ -73,4 +82,33 @@ int32 Titresim::YaziTercihi()
 	}
 #endif
 	return GYaziBoy.load();
+}
+
+bool Titresim::SistemAcik()
+{
+	const double N = FPlatformTime::Seconds();
+	if (N - GSistemT > 2.0)
+	{
+		GSistemT = N;
+#if PLATFORM_IOS
+		dispatch_async(dispatch_get_main_queue(), ^{ GSistemAcik = [UIScreen mainScreen].traitCollection.userInterfaceStyle == UIUserInterfaceStyleLight; });
+#elif PLATFORM_MAC
+		// koyu görünümde "Dark" yazar, açıkta anahtar yoktur
+		CFPreferencesAppSynchronize(kCFPreferencesAnyApplication);
+		CFPropertyListRef V = CFPreferencesCopyAppValue(CFSTR("AppleInterfaceStyle"), kCFPreferencesAnyApplication);
+		GSistemAcik = V == nullptr; if (V) CFRelease(V);
+#elif PLATFORM_WINDOWS
+		FString V; GSistemAcik = FWindowsPlatformMisc::QueryRegKey(HKEY_CURRENT_USER, TEXT("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"), TEXT("AppsUseLightTheme"), V) && V == TEXT("1");
+#endif
+	}
+	return GSistemAcik.load();
+}
+
+FString Titresim::Surum()
+{
+#if PLATFORM_IOS
+	return FString([[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]);
+#else
+	FString V; GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), V, GGameIni); return V;
+#endif
 }

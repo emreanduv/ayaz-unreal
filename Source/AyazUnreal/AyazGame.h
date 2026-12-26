@@ -7,6 +7,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "Sound/SoundWaveProcedural.h"
+#include "Direksiyon.h"
 #include "AyazGame.generated.h"
 
 class USplineComponent;
@@ -79,6 +80,7 @@ public:
 	void Mosque(FVector BaseM, float Dome, int32 Minarets, float MinH, float Yaw);
 	void Ferry(FVector CM, float Yaw);
 	void Board(FVector BaseM, float Yaw, const FString& Text);
+	static FString Urun(int32 Sira);   // panolardaki ürün adları: yalnız mağazada yayında olanlar (Emre, 26 Aralık 2026)
 	void Light(FVector PosM, FLinearColor C, float Candela, float RadiusM);
 	void BuildArena();
 	// Şehir Turu'nun çizim hattı: Poly Haven gerçek modeli (/Game/Gen/Doga/SM_<ad>) verilen kutuya oturtur; yoksa false
@@ -272,6 +274,9 @@ public:
 	static FBox2D TouchRect(int32 K, float W, float H);   // 0 left,1 right,2 brake,3 gas,4 handbrake,5 pause
 	bool bTouchUI = false;
 	bool PrevTouch[5] = { false, false, false, false, false };
+	FDireksiyon Teker; int32 DirTip = 2;   // Ayarlar'daki Direksiyon seçimi (ayar.sav); 2 Otomatik: dokunmatikte direksiyon
+	bool TekerVar() const { return bTouchUI && DirTip != 0 && Phase == EAyazPhase::Play && Mode != 2; }   // yaya bölümünde sol çubuk kalır
+	bool bTestGaz = false, bTestFren = false; void DirDene(float Dt);   // deneme: -KvDirDene
 
 	UPROPERTY() ACity* City;
 	UPROPERTY() ACarBody* Player;
@@ -299,7 +304,8 @@ public:
 	int32 Hover = -1;
 
 	// automated screenshot run (CI)
-	FString ShotDir;
+	FString ShotDir, ShotAd;   // ShotAd: bu karede çekilen fotoğraf (-KvKontrast ölçümü)
+	bool bAyArayuz = false; void ArayuzGez(float Dt);   // deneme: -AyazArayuz
 	bool bAuto = false;
 	float AutoT = 0.f;
 	int32 AutoStep = 0;
@@ -312,8 +318,16 @@ class AAyazHUD : public AHUD
 public:
 	virtual void DrawHUD() override;
 private:
-	void Txt(const FString& S, float X, float Y, float Scale, FLinearColor C, bool bCenter = false, bool bBig = true);
+	float Txt(const FString& S, float X, float Y, float Scale, FLinearColor C, bool bCenter = false, bool bBig = true);   // sonraki satırın yeri
+	float Par(const FString& Str, float X, float Y, float En, float Scale, FLinearColor C, bool bCenter);   // sarılmış yazı
+	void Etiket(const FString& Str, const FBox2D& R, float Scale, FLinearColor C);
+	float Olc(float Scale, bool bBig) const; float Yuk(float Scale, bool bBig) const; float Gn(const FString& Str, float Scale, bool bBig) const;
+	TArray<FString> Sar(const FString& Str, float En, float Scale, bool bBig) const;
+	float EnAz = 20.f;
 	void Btn(AAyazGameMode* GM, int32 Id, float X, float Y, float W, float H, const FString& Label, bool bSel, float Scale);
 	float S = 1.f;
 	float TB = 1.f;
+	// -KvKontrast: Tools/arayuz_kontrast.py için yazı yerleri (G154)
+	TArray<FString> Tara; FString TaraAd; bool bTara = false, bPlaka = false;
+	void DrawRect(FLinearColor C, float X, float Y, float W, float H);
 };

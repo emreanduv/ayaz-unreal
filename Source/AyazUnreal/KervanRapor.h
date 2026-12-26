@@ -42,23 +42,28 @@ namespace KvRapor
 		return 12.5;
 	}
 	// resetGame deadline. BolgeEk: ege kanat +110, karlı bölge +90, trakya +40 (Modern'de şimdilik yalnız marmara: 0)
-	inline double SureSiniri(double YolM, const char* T, double BolgeEk = 0) { return Yuvarla(YolM / OrtHiz(T) + 50 + (Ithal(T) ? 60 : Agir(T) ? 25 : 10) + BolgeEk); }
+	// YasalSn: yük sınırında hiç durmadan rota süresi. Süre bunun 1,2 katından kısa olamaz (Klasik yasalSure, 26 Ara)
+	inline double SureSiniri(double YolM, const char* T, double BolgeEk = 0, bool bIthal = true, double YasalSn = 0)
+	{
+		const double K = Yuvarla(YolM / OrtHiz(T) + 50 + (Ithal(T) && bIthal ? 60 : Agir(T) ? 25 : 10) + BolgeEk), Y = Yuvarla(YasalSn * 1.2);
+		return K > Y ? K : Y;
+	}
 
 	// Motorin (yakitLogic): gerçek güzergâh km'si oyun yoluna oranlanır; gazda × 1,15, gazsız × 0,75
 	constexpr double DizelTl = 89.0;
 	inline double LitreKm(const char* T) { return !std::strcmp(T, "donus") ? .32 : Agir(T) ? .6 : .42; }
 	inline double Yakim(double Metre, double YolM, double GercekKm, const char* T, bool bGaz) { return Metre / YolM * GercekKm * LitreKm(T) * (bGaz ? 1.15 : .75); }
 
-	enum EKalem { Ordino, Antrepo, Izin, Kgm, Prot, KiraTel, KiraSpmt, Yakit, Indirme, Montaj, Etut, EtutAcil, KalemSay };
+	enum EKalem { Ordino, Antrepo, Izin, Kgm, Prot, KiraTel, KiraSpmt, Yakit, Indirme, Montaj, Etut, EtutAcil, Deneme, KalemSay };
 	struct FKalem { int Ad; double Tl; };
 
 	// jobCosts (index.html + firma.js; firma donanımı ve beceri yokken). Ege'nin blade lifter satırları o donanımla gelecek. Dönen: kalem sayısı
-	inline int Masraf(double F, const char* T, bool bProtokol, FKalem* L)
+	inline int Masraf(double F, const char* T, bool bProtokol, FKalem* L, bool bIthal = true)   // bIthal false: deneme sürüşü (Klasik santiye.js kanadı IMPORT'tan çıkarır)
 	{
 		int N = 0;
 		if (!std::strcmp(T, "donus")) return 0;
 		L[N++] = { Ordino, -EnCok(250, Elli(F * .01)) };
-		if (Ithal(T) || !std::strcmp(T, "konteyner")) L[N++] = { Antrepo, -Elli(F * .02) };
+		if ((Ithal(T) && bIthal) || !std::strcmp(T, "konteyner")) L[N++] = { Antrepo, -Elli(F * .02) };
 		if (Agir(T)) { L[N++] = { Izin, -Elli(F * .03) }; L[N++] = { Kgm, -Elli(F * .04) }; }
 		if (!std::strcmp(T, "kanat") && bProtokol) L[N++] = { Prot, -Elli(F * .05) };
 		if (!std::strcmp(T, "kanat")) L[N++] = { KiraTel, -Elli(F * .10) };
