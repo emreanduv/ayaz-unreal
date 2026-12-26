@@ -3149,8 +3149,8 @@ void ATurOyun::Bas(int32 Id)
 	if (bKvEtutP && Id >= 200 && Id < 232) { KvEtutBas(Id - 200); return; }   // etüt satırı
 	switch (Id)
 	{
-	case 1: bTr = true; Faz = ETurFaz::Menu; Kaydet(); break;
-	case 2: bTr = false; Faz = ETurFaz::Menu; Kaydet(); break;
+	case 1: bTr = true; Faz = ETurFaz::Menu; Kaydet(); KvDilYaz(); break;
+	case 2: bTr = false; Faz = ETurFaz::Menu; Kaydet(); KvDilYaz(); break;
 	case 10: Mod = 0; break;
 	case 11: Mod = 1; break;
 	case 12: Mod = 2; break;
@@ -3221,9 +3221,7 @@ void ATurOyun::Bas(int32 Id)
 	case 96: bHis = false; AyarKaydet(); break;
 	case 104: case 105: case 106: case 107: case 108: YaziB = Id - 104; AyarKaydet(); break;   // Yazı boyutu
 	case 97: case 98:
-		bTr = Id == 97; Kaydet();
-		for (ATurArac* A : { EskortA, EskortB }) if (A) A->RefakatDil(bTr);
-		if (H) for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
+		bTr = Id == 97; Kaydet(); KvDilYaz();
 		break;
 	default: break;
 	}
@@ -3811,7 +3809,8 @@ void ATurOyun::KervanTir(float Dt)
 	if (EskortB && bEskortB)
 	{
 		// Klasik ESC2: tırın arkasında, kanatta 20 + uzama + 14, kulede 22 + 14 m; rota başına ve sonuna ≈101 m kala yolun 9 m sağında bekler
-		const float Ham = Sp - ((KvKanat() ? 20.f + KvUz : 22.f) + 14.f), Hb = FMath::Clamp(Ham, 101.f, H->DugS.Last() - 101.f);
+		if (EskortBS < 0.f) { KvBekS[0] = KvBekleYeri(101.f, false); KvBekS[1] = KvBekleYeri(H->DugS.Last() - 101.f, true); }   // direk ya da levha varsa birkaç metre kayar
+		const float Ham = Sp - ((KvKanat() ? 20.f + KvUz : 22.f) + 14.f), Hb = FMath::Clamp(Ham, KvBekS[0], KvBekS[1]);
 		const float Ofs = Hb == Ham ? 2.3f : 9.f;
 		if (EskortBS < 0.f || FMath::Abs(Hb - EskortBS) > 40.f) { EskortBS = Hb; EskortBOf = Ofs; }
 		const float Ad = (Hb - EskortBS) * FMath::Min(1.f, Dt * 4.f); EskortBS += Ad;
