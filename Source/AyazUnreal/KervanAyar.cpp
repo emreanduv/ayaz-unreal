@@ -63,6 +63,66 @@ void ATurOyun::AyarYaz(int32 K, int32 V)
 	}
 }
 
+void ATurOyun::AyarGez(int32 Dx, int32 Dy)
+{
+	if (!AyOge.Num()) return;
+	int32 R = -1, K = 0; for (int32 r = 0; r < AyOge.Num(); ++r) if (const int32 i = AyOge[r].Id.Find(AyOdak); i >= 0) { R = r; K = i; break; }
+	if (R < 0)   // ilk basış: ekranda görünen ilk satır, kaydetme sorusunda ilk düğme
+	{
+		for (int32 r = 0; r < AyOge.Num() && R < 0; ++r) if (AyOge[r].Y1 > 0.f && AyOge[r].Y0 >= AyKay - 1.f) R = r;
+		R = FMath::Max(0, R); K = AyOge[R].Sec;
+	}
+	else if (Dy) { const int32 Yr = FMath::Clamp(R + Dy, 0, AyOge.Num() - 1); if (Yr != R) { R = Yr; K = AyOge[R].Sec; } }
+	else K = FMath::Clamp(K + Dx, 0, AyOge[R].Id.Num() - 1);
+	AyOdak = AyOge[R].Id[K];
+	if (AyOge[R].Y1 > 0.f) AyKay = FMath::Clamp(FMath::Clamp(AyKay, AyOge[R].Y1 - AyGor, AyOge[R].Y0), 0.f, AyKayMax);
+}
+
+// -KvTusDene: aktarma molası ve Ayarlar yalnız tuşlarla ve kolla gezilir; her adım 0,2 sn
+void ATurOyun::TusDene()
+{
+	static int32 N = 0; static float Sn = 0.f; static FString Rp; static int32 Km = 0;
+	APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC || OtoT < 2.f) return;
+	auto Tus = [PC](const FKey& K) { PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.f)); PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Released, 0.f)); };
+	auto Yaz = [](const TCHAR* Ad, bool b) { Rp += FString::Printf(TEXT(" %s %d"), Ad, b ? 1 : 0); };
+	const bool bKol = N >= 30;   // ikinci tur kolla
+	const FKey Asg = bKol ? EKeys::Gamepad_DPad_Down : EKeys::Down, Yuk = bKol ? EKeys::Gamepad_DPad_Up : EKeys::Up, Sol1 = bKol ? EKeys::Gamepad_DPad_Left : EKeys::Left, Sag1 = bKol ? EKeys::Gamepad_DPad_Right : EKeys::Right, Sec = bKol ? EKeys::Gamepad_FaceButton_Bottom : EKeys::SpaceBar,
+		Ger = bKol ? EKeys::Gamepad_FaceButton_Right : EKeys::Escape, Dur = bKol ? EKeys::Gamepad_Special_Right : EKeys::Escape, Ayr = bKol ? EKeys::Gamepad_FaceButton_Top : EKeys::O;
+	if (OtoT < Sn) return; Sn = OtoT + 0.2f;
+	switch (N % 30)
+	{
+	case 0: if (!bKol) Bas(1); Menuye(); break;
+	case 1: Tus(Ayr); break;
+	case 2: Yaz(TEXT("menuden_ayarlar"), Mola == 2 && Faz == ETurFaz::Menu); Tus(Asg); break;
+	case 3: Yaz(TEXT("ilk_satir"), AyOdak >= 200 && AyOdak < 210); Tus(Asg); break;
+	case 4: Yaz(TEXT("asagi"), AyOdak >= 210); Km = AyOdak % 10 ? AyOdak - 1 : AyOdak + 1; Tus(AyOdak % 10 ? Sol1 : Sag1); break;   // seçili seçenek en soldaysa sağa
+	case 5: Yaz(TEXT("yana"), AyOdak == Km); Km = AyOdak; Tus(Sec); break;
+	case 6: Yaz(TEXT("secildi"), AyarDegisen() == 1); Foto(bKol ? TEXT("tus_ayar_kol") : TEXT("tus_ayar")); break;
+	case 7: Tus(Ger); break;
+	case 8: Yaz(TEXT("soru"), bAySoru); Tus(Asg); break;
+	case 9: Yaz(TEXT("soruda_odak"), AyOdak == 404 || AyOdak == 403); Foto(bKol ? TEXT("tus_soru_kol") : TEXT("tus_soru")); break;
+	case 10: Tus(Ger); break;
+	case 11: Yaz(TEXT("soru_kapanir"), !bAySoru && Mola == 2); for (int32 i = 0; i < 40; ++i) AyarGez(0, 1); break;
+	case 12: Yaz(TEXT("son_satir_kaydet"), AyOdak == 402 || AyOdak == 401); Yaz(TEXT("kaydi"), AyKayMax < 1.f || AyKay > 0.f); Foto(bKol ? TEXT("tus_son_kol") : TEXT("tus_son")); break;
+	case 13: AyarGez(1, 0); Tus(Sec); break;
+	case 14: Yaz(TEXT("kaydedildi"), AyarDegisen() == 0); Tus(Yuk); break;
+	case 15: Yaz(TEXT("yukari"), AyOdak >= 0 && AyOdak != 402); Tus(Ger); break;
+	case 16: Yaz(TEXT("kapandi"), Mola == 0); if (!bKervan) { N += 13; return; } KvBoy = 1; KvSeferBaslat(1); bKvBagli = true; break;
+	case 17: KvKisaT = 0.f; KvKisaA = 600.f; Mola = 4; break;
+	case 18: Tus(Dur); break;
+	case 19: Yaz(TEXT("aktarmada_mola"), Mola == 1 && MolaDon == 4); Foto(bKol ? TEXT("tus_mola_kol") : TEXT("tus_mola")); break;
+	case 20: Tus(Ayr); break;
+	case 21: Yaz(TEXT("moladan_ayarlar"), Mola == 2); Tus(Ger); break;
+	case 22: Yaz(TEXT("molaya_doner"), Mola == 1); Tus(Dur); break;
+	case 23: Yaz(TEXT("aktarmaya_doner"), Mola == 4); Foto(bKol ? TEXT("tus_aktarma_kol") : TEXT("tus_aktarma")); break;
+	case 24: Bas(85); Yaz(TEXT("mola_dugmesi"), Mola == 1); Bas(82); Yaz(TEXT("yola_cikar_aktarmada_kalir"), Mola == 4); Bas(85); Bas(86); MolaMenuT -= 1.0; Bas(86); Yaz(TEXT("ana_menu"), Faz == ETurFaz::Menu && Mola == 0); break;
+	case 25: KvSeferBaslat(1); Bas(85); Yaz(TEXT("surus_molasi"), Mola == 1 && MolaDon == 0); Bas(80); Yaz(TEXT("suruse_doner"), Mola == 0); break;
+	case 29: UE_LOG(LogTemp, Warning, TEXT("TUSDENE %s:%s"), bKol ? TEXT("kol") : TEXT("klavye"), *Rp); Rp.Reset(); if (bKol) FPlatformMisc::RequestExit(false, TEXT("tusdene")); break;
+	default: break;
+	}
+	++N;
+}
+
 int32 ATurOyun::AyarDegisen() const
 {
 	int32 N = 0; for (const TPair<int32, int32>& Q : AyTaslak) N += AyarOku(Q.Key) != Q.Value;
@@ -192,9 +252,15 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	const float Ob = 0.7f, Oa = 0.6f, Dh = FMath::Max(Yuk(Ob, true) * (bDokun ? 1.7f : 1.5f), 52.f * S), Gp = 10.f * S;
 	const float Bh = FMath::Max(Yuk(1.1f, true), Dh) + 28.f * S, Ah = Dh + 28.f * S, Cy0 = Bh, Cy1 = Hh - Ah;
 	DrawRect(Zemin, Px, 0, Pw, Hh);
+	TArray<ATurOyun::FAyOge> Og; Og.AddDefaulted_GetRef().Id = { 91 };
 	auto Hap = [&](int32 Id, float X, float Yy, float G, const FString& E, bool bSec, bool bAktif, const FLinearColor& Rk, float U0, float U1)
 	{
 		const float Kn = 3.f * S;
+		if (bAktif && Id == O->AyOdak && Yy + Dh > U0 && Yy < U1)   // klavye/kol odağı: düğmenin çevresinde kalın çerçeve
+		{
+			TGuardValue<bool> Tg(bAcik, false); const float Ck = 5.f * S; const FLinearColor Cr = Tg.GetOriginalValue() ? FLinearColor::FromSRGBColor(FColor(0x1d, 0x2e, 0x23)) : FLinearColor(1.f, 1.f, 1.f, 1.f);
+			DrawRect(Cr, X - Ck, Yy - Ck, G + Ck * 2.f, Dh + Ck * 2.f);
+		}
 		DrawRect(bSec ? Rk : FLinearColor(1.f, 1.f, 1.f, bAktif ? 0.28f : 0.12f), X, Yy, G, Dh);
 		DrawRect(bSec ? (Rk.R > Rk.G ? FLinearColor(0.16f, 0.03f, 0.03f, 1.f) : FLinearColor(0.03f, 0.13f, 0.06f, 1.f)) : FLinearColor(0.07f, 0.1f, 0.11f, 1.f), X + Kn, Yy + Kn, G - Kn * 2.f, Dh - Kn * 2.f);
 		if (bAcik && bSec) { TGuardValue<bool> Tg(bAcik, false); DrawRect(FLinearColor::FromSRGBColor(Rk.R > Rk.G ? FColor(244, 205, 198) : FColor(186, 222, 188)), X + Kn, Yy + Kn, G - Kn * 2.f, Dh - Kn * 2.f); }   // açık temada seçili düğme dolu yeşil görünsün
@@ -220,6 +286,10 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 			// haplar sığmazsa alt satıra kırılır
 			TArray<FVector2D> Yer; float Hx = bYan ? X0 + Iw - Top : X0, Hy = bYan ? 0.f : Yz + 8.f * S; for (float g : G) { if (!bYan && Yer.Num() && Hx + g > X0 + Iw) { Hx = X0; Hy += Dh + Gp; } Yer.Add(FVector2D(Hx, Hy)); Hx += g + Gp; }
 			const float Rh = (bYan ? FMath::Max(Yz, Dh) : Hy + Dh) + 22.f * S;
+			{
+				ATurOyun::FAyOge& Oe = Og.AddDefaulted_GetRef(); Oe.Y0 = Yk - Bas0; Oe.Y1 = Yk - Bas0 + Rh; Oe.Sec = bEylem ? 0 : FMath::Clamp(Sc, 0, R.Sec.Num() - 1);
+				for (int32 k = 0; k < R.Sec.Num(); ++k) Oe.Id.Add(bEylem ? -R.K : 200 + R.K * 10 + k);
+			}
 			if (Yk + Rh > Cy0 && Yk < Cy1)
 			{
 				if (bDeg) { DrawRect(FLinearColor(0.12f, 0.08f, 0.03f, 1.f), Px + 12.f * S, Yk, Pw - 38.f * S, Rh); DrawRect(Turuncu, Px + 12.f * S, Yk, 6.f * S, Rh); }
@@ -253,6 +323,9 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	Hap(402, Bx, By, Kdg, Kd, N > 0, N > 0 && !O->bAySoru, Yesil, 0.f, Hh); Hap(401, Bx - Gp - Vzg, By, Vzg, Vz, false, N > 0 && !O->bAySoru, Yesil, 0.f, Hh);
 	const FString Dr = N ? FString::Printf(TEXT("%d%s"), N, bT ? TEXT(" değişiklik kaydedilmedi") : TEXT(" unsaved change(s)")) : O->AySonuc > 0.f ? M(TEXT("Ayarlar kaydedildi"), TEXT("Settings saved")) : M(TEXT("Kaydedilmemiş değişiklik yok"), TEXT("No unsaved changes"));
 	Y(Dr, X0, Cy1 + (Ah - Yuk(Ob)) * 0.5f, Ob, N ? FLinearColor(1.f, 0.62f, 0.3f) : O->AySonuc > 0.f ? Yesil : Sol, false, false, Bx - Gp * 2.f - Vzg - X0);
+	if (N > 0) { ATurOyun::FAyOge& Oe = Og.AddDefaulted_GetRef(); Oe.Id = { 401, 402 }; Oe.Sec = 1; }
+	if (O->bAySoru) { Og.Reset(); ATurOyun::FAyOge& Oe = Og.AddDefaulted_GetRef(); Oe.Id = { 403, 404 }; Oe.Sec = 1; }
+	O->AyOge = Og; O->AyGor = Ch - 12.f * S;
 	if (!O->bAySoru) return;
 	// kaydetmeden çıkış sorusu: Kaydet öne seçili; Esc soruyu kapatır, Ayarlar'da kalınır
 	O->DugmeR.Reset(); O->DugmeId.Reset();
