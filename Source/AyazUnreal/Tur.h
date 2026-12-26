@@ -60,7 +60,7 @@ public:
 	float MkX0 = 0.f, MkY0 = 0.f, MkH = 10.f; int32 MkNI = 0, MkNJ = 0;   // kara maskesi ızgarası
 	FVector2D KvHedef = FVector2D::ZeroVector, KvTurbin = FVector2D::ZeroVector;
 	FVector2D VincP = FVector2D::ZeroVector; bool bVincVar = false;   // sahadaki paletli vinç
-	FVector2D VincBP = FVector2D::ZeroVector, KuleP = FVector2D::ZeroVector;   // kule seferinin 90 m bomlu vinci ve yarım kule (Klasik u −44, w 12 ve u −46, w −10)
+	FVector2D VincBP = FVector2D::ZeroVector, KuleP = FVector2D::ZeroVector;   // kule seferinin 90 m bomlu vinci ve yarım kule (Klasik u −44, w 12 ve u −46, w −10; gidiş yönünde kule 10 m sağda, vinç 12 m solda)
 	int32 VincE[2] = { -1, -1 };
 	void VincEngel(bool bKule);   // katı engel yalnız görünen vinçte
 	UPROPERTY() USceneComponent* KvYakinT = nullptr;   // sahaya 260 m'den yakın gerçek türbin (kule seferinde gizli)

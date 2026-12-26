@@ -107,7 +107,7 @@ void ATurOyun::KvMontajBasla()
 	else
 	{
 		// Klasik ind: istif yeri. Yarım kule ile tırın burnu arasında, yola dik yatar
-		const FVector2D Rt(-H->SekiF.Y, H->SekiF.X), Hp = H->KvHedef + H->SekiF * 31.f - Rt * 4.f;
+		const FVector2D Rt(-H->SekiF.Y, H->SekiF.X), Hp = H->KvHedef + H->SekiF * 31.f + Rt * 4.f;
 		const FVector Ek1 = FVector(Rt.X, Rt.Y, 0.f) * (FVector2D::DotProduct(Rt, FVector2D(Ek0)) >= 0.f ? 1.f : -1.f);
 		KvSegQ1 = FQuat::FindBetweenNormals(Ek0, Ek1) * KvSegQ0;
 		KvInB = FVector(Hp.X, Hp.Y, H->SekiZ + 0.55f) * 100.f + FVector(0, 0, GKuleR);

@@ -5400,7 +5400,9 @@ void ATurOyun::Tick(float Dt)
 			if (bKvTam && Arac == 1 && RotaS(Ben.P) > H->DugS.Last() - 20.f)
 			{
 				bKvSerit = false; KvSabit = 0.f;
-				Pilot(Ben, KvHedef, Gaz, Dir, 6.f);
+				// sahadaki yarım kule hedefe giden düz çizginin üstünde: oyuncu gibi solundan geçilir
+				const bool bKuleyeDek = FVector2D::DotProduct(Ben.P - H->KuleP, H->SekiF) < 0.f;
+				Pilot(Ben, bKuleyeDek ? H->KuleP - Sag(H->SekiF) * 11.f : KvHedef, Gaz, Dir, 6.f);
 			}
 			else if (bKvTam && bDst)
 			{

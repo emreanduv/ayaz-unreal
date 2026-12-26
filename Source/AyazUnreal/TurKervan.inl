@@ -690,7 +690,8 @@ void ATurHarita::KurKervan(ACity* InG)
 		// paletli vincin yeri (Klasik SAHA_VINC): sekinin sol yanı; tır yolu ve istif yeri 36 m bomun erişiminde. Paletler katı.
 		VincP = P + D * 10.f - Rt * 14.5f; bVincVar = true; VincE[0] = Engel.Num(); EngelDaire(VincP, 5.f);
 		// yarım kule (Klasik buildSite): beton temel ve 24 m gövde; kule seferinde yanında 90 m bomlu vinç durur
-		KuleP = P + D * 46.f - Rt * 10.f; VincBP = P + D * 44.f + Rt * 12.f; VincE[1] = Engel.Num(); EngelDaire(VincBP, 6.f); VincEngel(false);
+		KuleP = P + D * 46.f + Rt * 10.f; VincBP = P + D * 44.f - Rt * 12.f;   // Klasik'ten ölçüldü: kule yolun sağında, vinç solunda
+		VincE[1] = Engel.Num(); EngelDaire(VincBP, 6.f); VincEngel(false);
 		G->Shape(G->Cyl, FVector(KuleP.X, KuleP.Y, 0.75f), FVector(8.6f, 8.6f, 1.2f), FRotator::ZeroRotator, FLinearColor(0.7f, 0.69f, 0.66f), 4, 0.9f);
 		G->Shape(G->Cyl, FVector(KuleP.X, KuleP.Y, 13.15f), FVector(4.8f, 4.8f, 24.f), FRotator::ZeroRotator, FLinearColor(0.88f, 0.89f, 0.9f), 0, 0.4f);
 		G->Shape(G->Cyl, FVector(KuleP.X, KuleP.Y, 25.02f), FVector(4.96f, 4.96f, 0.3f), FRotator::ZeroRotator, FLinearColor(0.45f, 0.46f, 0.48f), 0, 0.4f);
