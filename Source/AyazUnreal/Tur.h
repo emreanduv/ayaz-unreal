@@ -440,9 +440,10 @@ public:
 	FVector KvInA = FVector::ZeroVector, KvInB = FVector::ZeroVector;
 	int32 KvIndirDurN = 0; bool KvDeneOp = false; float KvDeneP = 0.f;   // CI
 	// kısa sefer, dokunmatik direksiyon, tema (KervanKisa.cpp, KervanAyar.cpp)
-	int32 KvBoy = 0, KvDirTip = 0, KvTema = 2;   // 0 Kısa / 1 Tam; 0 Oklar / 1 Direksiyon; 0 Sistem / 1 Aydınlık / 2 Koyu (Klasik varsayılanları)
+	int32 KvBoy = -1, KvDirTip = -1, KvTema = 0;   // -1 Otomatik / 0 Kısa / 1 Tam; -1 Otomatik / 0 Oklar / 1 Direksiyon; 0 Sistem / 1 Aydınlık / 2 Koyu. Yeni oyuncuda Otomatik (G163)
 	bool bKvKisaOk = false, bKvKisaH = false; float KvKisaA = 0.f, KvKisaT = 0.f, KvDirAci = 0.f, KvDirSon = 0.f, KvDirBas = 0.f, KvDirBirT = 0.f; int32 KvDirPar = -1;
 	bool KvKisaPencere(float& A, float& B) const; void KvKisaTick(); void KvKisaGec(); bool KvTemaAcik() const;
+	bool KvDireksiyon() const; bool KvKisaSefer() const;   // Otomatik çözülmüş hâli (KervanAyar.cpp)
 	static FBox2D DireksiyonR(float Hv); bool KvTekerVar() const; void KvTekerDokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv); float KvTekerTick(float Dt, const bool* Basili);
 	float KvTrT = 3.f;   // Klasik G.trT: sıradaki trafik doğumuna kalan süre (sefer başında 3 sn)
 	int32 KvDoganN = 0, KvAktifEnCok = 0, KvAyniN = 0;   // CI: doğan araç, aynı anda en çok yoldaki, aynı yönde doğan (0 olmalı)
