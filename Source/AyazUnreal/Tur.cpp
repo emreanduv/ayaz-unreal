@@ -2389,7 +2389,7 @@ void ATurOyun::BeginPlay()
 	KvLambaFoto = 0; if (bOto) FParse::Value(FCommandLine::Get(), TEXT("KvLambaFoto="), KvLambaFoto);   // 1 önden, 2 arkadan; lambalar sürekli yanık
 	bKvArayuz = bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvArayuz"));
 	bKvTam = bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvTam"));
-	if (bOto) { KvBoy = FParse::Param(FCommandLine::Get(), TEXT("KvKisa")) ? 0 : 1; KvTema = 2; KvDirTip = 0; FParse::Value(FCommandLine::Get(), TEXT("KvTema="), KvTema); FParse::Value(FCommandLine::Get(), TEXT("KvDirTip="), KvDirTip); }   // denetim bütün yolu sürer (Klasik navigator.webdriver)
+	if (bOto) { KvBoy = FParse::Param(FCommandLine::Get(), TEXT("KvKisa")) ? 0 : 1; KvTema = 2; KvDirTip = 2; FParse::Value(FCommandLine::Get(), TEXT("KvTema="), KvTema); FParse::Value(FCommandLine::Get(), TEXT("KvDirTip="), KvDirTip); }   // denetim bütün yolu sürer (Klasik navigator.webdriver)
 	if (bOto && (FotoDizin == TEXT("saved") || FotoDizin.IsEmpty())) FotoDizin = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AutoShots")));
 	if (bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvDevam"))) KervanYukle();   // deneme: önceki denemenin kaydıyla sürer
 	{
@@ -3313,7 +3313,7 @@ void ATurOyun::AyarYukle()
 	if (P.Num() > 5) YaziB = FMath::Clamp(FCString::Atoi(*P[5]), 0, 4);   // eski kayıtta yok: Otomatik
 	if (P.Num() > 8) { bKvSerit = P[6] == TEXT("1"); bKvLimitle = P[7] == TEXT("1"); bKvDestekIpucu = P[8] == TEXT("1"); }   // Klasik SAVE.adas; eski kayıtta kapalı
 	if (P.Num() > 11) { bEfekt = P[9] != TEXT("0"); FmSes = FMath::Clamp(FCString::Atof(*P[10]), 0.f, 1.f); GrafikB = FMath::Clamp(FCString::Atoi(*P[11]), 0, 3); }   // eski kayıtta açık, tam ses, Otomatik
-	if (P.Num() > 14) { KvTema = FMath::Clamp(FCString::Atoi(*P[12]), 0, 2); KvDirTip = P[13] == TEXT("1"); KvBoy = P[14] == TEXT("1"); }   // eski kayıtta Koyu, Oklar, Kısa
+	if (P.Num() > 14) { KvTema = FMath::Clamp(FCString::Atoi(*P[12]), 0, 2); KvDirTip = FMath::Clamp(FCString::Atoi(*P[13]), 0, 2); KvBoy = FMath::Clamp(FCString::Atoi(*P[14]), 0, 2); }   // eski kayıtta yok: Sistem, Otomatik, Otomatik
 }
 
 void ATurOyun::EndPlay(const EEndPlayReason::Type Neden)
@@ -5251,7 +5251,10 @@ void ATurOyun::Tick(float Dt)
 					UE_LOG(LogTemp, Warning, TEXT("ARAYUZ ayar kaydi: kaydet %d, dosyadan %d, kaydet ve cik %d, kaydetmeden cik %d (hepsi 1 olmali)"), A1, A2, A3, A4); Aa = 0; ++OtoAdim;
 					{
 						// tema, direksiyon, sefer uzunluğu: kaydet, unut, dosyadan oku; eski kayıtta dokunulmaz
-						const int32 E0 = KvTema, E1 = KvDirTip, E2 = KvBoy; KvTema = 1; KvDirTip = 1; KvBoy = 0; AyarKaydet(); KvTema = 2; KvDirTip = 0; KvBoy = 1; AyarYukle();
+						const int32 E0 = KvTema, E1 = KvDirTip, E2 = KvBoy;
+						int32 Dg = 0; for (int32 v = 0; v < 3; ++v) for (int32 K : { 10, 11 }) { AyarYaz(K, v); AyarKaydet(); KvDirTip = KvBoy = 1 - (v & 1); AyarYukle(); Dg += AyarOku(K) == v; }
+						KvDirTip = 2; const bool D1 = bDokunmatik; bDokunmatik = false; Dg += !KvTekerVar(); bDokunmatik = D1;
+						UE_LOG(LogTemp, Warning, TEXT("ARAYUZ otomatik: %d (7 olmali)"), Dg); KvTema = 1; KvDirTip = 1; KvBoy = 0; AyarKaydet(); KvTema = 2; KvDirTip = 0; KvBoy = 1; AyarYukle();
 						UE_LOG(LogTemp, Warning, TEXT("ARAYUZ yeni satirlar: tema %d, direksiyon %d, sefer %d (1 1 0 olmali)"), KvTema, KvDirTip, KvBoy); KvTema = E0; KvDirTip = E1; KvBoy = E2; AyarKaydet();
 					}
 				}
