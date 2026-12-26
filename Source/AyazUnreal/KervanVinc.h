@@ -18,6 +18,8 @@ public:
 	void Yonel(const FVector& P, float Dt);                       // kancayı noktanın üstüne getirir (Dt 0: hemen); cm
 	void Kanca(const FVector& P);                                 // halatı bom ucundan P'ye çizer, kanca bloğunu P'ye koyar
 	void Aski(const FVector& Orta, float YawD, const float* KasaX, int32 N, float UstCm, bool bVar);   // kiriş + sapanlar
+	void AskiKule(const FVector& Orta, const FVector& Eksen, float YariCm, float RCm, bool bVar);   // kule segmenti (KervanMontaj.cpp); Eksen: ince uca
+	static FVector KuleKanca(const FVector& Orta, const FVector& Eksen, float YariCm, float RCm);
 	void Hal();                                                   // boşta: kanca bom ucunun 24 m altında, sapan yok
 	FVector BomUcu() const;
 	static constexpr float KirisUst = 220.f, KancaUst = 220.f + 760.f * 0.55f;   // yük tepesinden kirişe ve kancaya (Klasik askiKur: 2,2 m; + L·0,55)
@@ -35,4 +37,5 @@ private:
 	void PendCiz();
 	float Bom = 36.f, Dl = 14.f;   // bom ve direk boyu, m (Klasik DL = max(14, bom · 0,28))
 	float Luf = 0.22f;
+	FVector SonYan = FVector(1, 0, 0);
 };
