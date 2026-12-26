@@ -347,6 +347,9 @@ public:
 	// Ayarlar ekranı (KervanAyar.cpp): taslak, kaydet, vazgeç, çıkış sorusu
 	bool bEfekt = true; float FmSes = 1.f; int32 GrafikB = 0;   // Ses efektleri; FM düzeyi; Grafik 0 Otomatik, 1 Düşük, 2 Orta, 3 Yüksek
 	bool Efk() const { return bSes && bEfekt; }                 // Klasik window.EFK
+	// Ayarlar'da klavye ve kolla gezme: satırlar (içerik koordinatında üst, alt; başlık ve alt çubukta alt = 0), odaktaki düğme
+	struct FAyOge { TArray<int32> Id; float Y0 = 0.f, Y1 = 0.f; int32 Sec = 0; }; TArray<FAyOge> AyOge; int32 AyOdak = -1; float AyGor = 0.f;
+	void AyarGez(int32 Dx, int32 Dy); void TusDene();
 	TMap<int32, int32> AyTaslak; bool bAySoru = false; float AyKay = 0.f, AyKayMax = 0.f, AySonuc = 0.f, AyTop = 0.f; int32 AyBekId = -1; double AySilT = -1.0;
 	int32 GrOto = 3, GrKare = 0; double GrSon = 0.0, GrYavas = 0.0;
 	int32 AyarOku(int32 K) const; void AyarYaz(int32 K, int32 V); int32 AyarDegisen() const; void AyarUygula(); bool AyarBas(int32 Id); void VeriSil();
@@ -523,6 +526,7 @@ public:
 	bool KvKule() const { return KvIs == TEXT("kule"); }
 	bool KvAgirBak(const FVector2D& P, const FVector2D& Dk, float Ahead) const;   // Klasik c.agir yol eğrisi denetimi
 	// Mola (Emre'nin kuralı G128; Klasik pauseGame/#pause, #setp, #help): 0 yok, 1 mola ekranı, 2 ayarlar, 3 Nasıl Oynanır. Oyunda Mola > 0 iken her şey durur.
+	int32 MolaDon = 0;   // Devam nereye döner: 0 sürüş, 4 yol aktarması
 	int32 Mola = 0;
 	int32 YardimDon = 0;          // Nasıl Oynanır kapanınca dönülecek ekran (Klasik backTo: 'setp' → ayarlar, 'pause' → mola)
 	float YardimKay = 0.f, YardimKayMax = 0.f;   // Nasıl Oynanır kaydırma (px); üst sınırı HUD yerleşimden yazar
