@@ -678,6 +678,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		}
 	}
 
+	KvKapiKur();   // liman çıkış kapısı
 	// ---- saha girişi: çakıl alan, konteyner ofis, kapı, tabela
 	{
 		const FVector2D P = KvHedef;

@@ -2490,6 +2490,7 @@ FString ATurOyun::KvGorev() const
 	if (KvSeferN <= 0 || bKvIndir) return FString();   // vinçte kendi kartı var
 	if (bKvDrone) return FString::Printf(TEXT("%s (%d/%d)"), *T(TEXT("Drone ile yükü tara: işaretlere dokun"), TEXT("Scan the cargo with the drone: tap the markers")), KvTaranan, KvIsaret.Num());   // Klasik o_drone
 	if (!bKvBagli) return T(TEXT("Yük vinçle dorseye kondu: spanzetle bağla"), TEXT("The crane loaded your trailer: strap down the cargo"));
+	if (KvPst == 2) return T(TEXT("Liman çıkış kapısına git, belgeleri göster"), TEXT("Go to the port exit gate and show your papers"));   // Klasik o_kapi
 	if (KvTeslimHalka() && FVector2D::Distance(Ben.P, KvHedef) < 12.f) return T(TEXT("Teslim alanında dur"), TEXT("Stop in the delivery area"));   // Klasik o_park
 	return T(TEXT("Yükü rüzgâr sahasına teslim et"), TEXT("Deliver the cargo to the wind farm"));
 }
@@ -3086,7 +3087,7 @@ void ATurOyun::Basla()
 			Dorse = (KvIs == TEXT("kasa") && DorseKasa) ? DorseKasa : (KvKule() && DorseKule) ? DorseKule : DorseKanat;
 			for (ATurArac* Dr : { DorseKanat, DorseKasa, DorseKule }) if (Dr && Dr != Dorse) { Dr->SetActorHiddenInGame(true); Dr->SetActorLocation(FVector(0, 0, -5000.f)); }
 			for (ATurArac* Dr : { DorseKasa, DorseKule }) if (Dr) Dr->SpanzetGoster(bKvBagli);
-			KvSahaKur();
+			KvSahaKur(); KvKapiSifirla();
 			if (Arac == 2 && KvAgirYuk()) { TelGenel = 0.f; TelsizSoyle(TEXT("konvoy"), 99999.f); TelGenel = 12.f; }
 			const FVector2D D0 = (H->Dug[1].P - H->Dug[0].P).GetSafeNormal();
 			Ben.P = H->Dug[0].P + D0 * 4.f + Sag(D0) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D0.Y, D0.X));
@@ -3140,6 +3141,7 @@ void ATurOyun::Bas(int32 Id)
 		if (bKervan && KvSekme == 1) { if (KvOynanir(KvSiradaki())) KvSeferBaslat(KvSiradaki()); break; }
 		KvSeferN = 0; Basla(); break;
 	case 100: if (KvSpanzetDugme()) KvSpanzet(); break;   // Klasik #act: SPANZET BAĞLA
+	case 115: KvBelgeOde(); break;   // Klasik docsOk: ÖDE VE BELGELERİ AL
 	case 103: if (bKvIndir && !bKvIndirOto && KvIndirSonT < 0.f) bKvIndirOto = true; break;   // Klasik mtAtla: OPERATÖRE BIRAK (primsiz, kendiliğinden)
 	case 113: KvBenKorna(); break;    // Klasik #bHorn
 	case 114: KvDortluBas(); break;   // Klasik #bHaz
@@ -3162,7 +3164,7 @@ void ATurOyun::Bas(int32 Id)
 	case 31: Menuye(); break;
 	// mola (Klasik #pause): Devam · Yeniden Başla · Aracı yola çıkar · Ayarlar · Ana Menü
 	case 85: MolaAc(); break;
-	case 80: if (Mola == 0) break; Mola = 0; MolaMenuT = -1.0; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = false; break;
+	case 80: if (Mola == 0) break; Mola = 0; MolaMenuT = -1.0; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = bKvBelge; break;
 	case 81: if (Faz == ETurFaz::Oyun) Basla(); break;
 	case 82: if (bKervan && Faz == ETurFaz::Oyun && Mola == 1) { Bas(80); Kurtar(); } break;
 	case 84: if (Faz == ETurFaz::Oyun && Mola == 1) Mola = 2; break;
@@ -3741,7 +3743,7 @@ void ATurOyun::KervanTir(float Dt)
 		if (Faz != ETurFaz::Oyun || !bKvBagli) return;
 		const float Kalan0 = H->DugS.Last() - Sp;
 		auto Merkez = [&](const TCHAR* Ad, float Bek, bool bZorla) { if (!bZorla && KvMerkezBek > 0.f) return false; if (!TelsizSoyle(Ad, Bek)) return false; KvMerkezBek = 45.f; return true; };
-		if (Sp > 30.f) Merkez(TEXT("m_cikis"), 99999.f, true);
+		if (KvPst == 3) Merkez(TEXT("m_cikis"), 99999.f, true);
 		if (FMath::Abs(Ileri) * 3.6f > KvLimit + 8) KvMHizT += Dt; else KvMHizT = 0.f;
 		if (KvMHizT >= 6.f && Merkez(TEXT("m_hiz"), 240.f, false)) KvMHizT = 0.f;
 		if (!bTelSantiye && Kalan0 < 1500.f && Merkez(TEXT("m_santiye"), 999.f, true)) bTelSantiye = true;
@@ -3795,7 +3797,7 @@ void ATurOyun::KervanTir(float Dt)
 	const float Kalan = H->DugS.Last() - Sp;
 	if (!bTelSantiye && Kalan < 1500.f && TelsizSoyle(TEXT("m_santiye"), 999.f)) bTelSantiye = true;
 	if (!bTelTeslim && Kalan < 350.f) { TelGenel = FMath::Min(TelGenel, 0.f); if (TelsizSoyle(TEXT("teslim"), 999.f)) bTelTeslim = true; }
-	TelsizSoyle(TEXT("m_cikis"), 99999.f);
+	if (KvPst == 3) TelsizSoyle(TEXT("m_cikis"), 99999.f);   // Klasik: G.pst 'yolda' olunca
 	TelsizSoyle(TEXT("acik"), 120.f);
 }
 
@@ -3940,6 +3942,8 @@ float ATurOyun::KvSabitHedef(float Sp, float Yon) const
 	// eskort sahaya varınca (son 40 m) engel sayılmaz: tır halkaya kadar gider
 	if (EskortA && !EskortA->IsHidden() && EskortS >= 0.f && EskortS < H->DugS.Last() - 40.f) Onde(KvEskortP, EskortA->Boy, FMath::Clamp((FMath::Min(Sp + 75.f, H->DugS.Last() - 5.f) - EskortS) * 0.8f, 0.f, 14.f));
 	const float HdOncu = Hd;
+	// liman kapısı: durakta yumuşak durur, bariyer açılınca yola devam eder
+	if ((KvPst == 1 || KvPst == 2) && !bKvKapiAcik) { const float Kk = KvKapiKalan(Sp); Hd = FMath::Min(Hd, Kk > 3.f ? FMath::Max(1.2f, FMath::Sqrt(2.f * FMath::Max(0.f, Kk - 2.f))) : 0.f); }
 	// varış: yumuşak yavaşlar, halkanın ortasında durur; TESLİM ET düğmesi çıkar
 	const float Kal = FVector2D::Distance(Ben.P, KvHedef);
 	if (Kal < 160.f) Hd = FMath::Min(Hd, Kal > 14.f ? FMath::Max(1.5f, FMath::Sqrt(2.f * FMath::Max(0.f, Kal - 9.f))) : FMath::Clamp((Kal - 2.5f) * 0.45f, 0.f, 1.5f));
@@ -3952,7 +3956,7 @@ void ATurOyun::KvDestek(float Dt, float& Gaz, float& Dir, bool& bEl)
 	if (!bKervan || H->DugS.Num() < 3 || Dt <= 0.f) return;   // molada (Dt 0) tutuş unutulmaz
 	const bool bTuttu = bKvSeritTuttu; bKvSeritBekle = bKvSeritTuttu = false;
 	// ilk sürüşte bir kez tanıtılır (Klasik SAVE.tips.adas)
-	if (!bKvDestekIpucu && Sure > 6.f && KvToastT <= 0.f && !bKvTam && bKvBagli)
+	if (!bKvDestekIpucu && !bKvBelge && Sure > 6.f && KvToastT <= 0.f && !bKvTam && bKvBagli)
 	{
 		bKvDestekIpucu = true; if (!bOto) AyarKaydet();
 		FString Ip = T(TEXT("Yeni: şerit takip, hız sabitleyici ve hız limitleyici. Sol alttaki düğmeler"), TEXT("New: lane keeping, cruise control and speed limiter. Buttons at the bottom left"));
@@ -5421,12 +5425,17 @@ void ATurOyun::Tick(float Dt)
 				else if (KvGeriT > 6.f) { KvGeriA = 0; KvGeriS = -1.f; }
 			}
 			if (bKvTam && !bDst && FVector2D::Distance(Ben.P, KvHedef) < 9.f) { Gaz = 0.f; bEl = true; }
+			if (bKvBelge) { static float Bt = 0.f; Bt += Dt; if (Bt > 0.4f && Bt - Dt <= 0.4f) Foto(TEXT("tam_belge")); if (Bt > 1.2f) { Bas(115); UE_LOG(LogTemp, Warning, TEXT("KERVAN belge odendi: sure %.1f, asama %d (2 olmali)"), Sure, KvPst); } }
+			if (bKvTam) { static bool bF1 = false, bF2 = false; const float Ss = RotaS(Ben.P); if (!bF1 && KvPst == 2 && Ss > H->KapiS - 30.f) { bF1 = true; Foto(TEXT("tam_kapi_kapali")); } if (!bF2 && bKvKapiAcik && KvKolA > 0.98f) { bF2 = true; Foto(TEXT("tam_kapi_acik")); } }
+			static const bool bKapiZor = FParse::Param(FCommandLine::Get(), TEXT("KvKapiZor"));   // yalnız deneme: kapıda durmadan bastırır
+			if (bKvTam && !bDst && !bKapiZor && KvPst == 2 && !bKvKapiAcik && KvKapiKalan(RotaS(Ben.P)) < FMath::Square(Ben.Hiz) / 3.f + 1.f) { Gaz = 0.f; bEl = true; }
 			Aranma = 0.f;
 		}
 	}
 
 	// Klasik #act (Space / E): SPANZET BAĞLA. Kariyer'de yük bağlanmadan gaz kilitli (Klasik lockGas), fren ve direksiyon serbest.
-	if (KvSpanzetDugme() && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvSpanzet();
+	if (bKvBelge && Faz == ETurFaz::Oyun && Mola == 0) { if (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Enter) || Vur(EKeys::Gamepad_FaceButton_Bottom)) KvBelgeOde(); }
+	else if (KvSpanzetDugme() && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvSpanzet();
 	else if (KvTeslimDugme() && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvTeslim();
 	if (bKervan && Faz == ETurFaz::Oyun && Mola == 0 && KvSeferN > 0 && !bKvBagli)
 	{
@@ -5457,7 +5466,7 @@ void ATurOyun::Tick(float Dt)
 		if (bOto && KvDeneOp && bKvIndir && KvIndirT > 0.6f) { KvDeneOp = false; Bas(103); }
 		KvIndirTick(Dt, Gaz > 0.05f || (bKvTam && KvRuz <= 12.f));
 		if (bKvDrone || bKvIndir) { Gaz = 0.f; Dir = 0.f; bEl = true; }   // Klasik showCtl(false): drone sırasında tır park hâlinde
-		else KvDestek(Dt, Gaz, Dir, bEl);
+		else { KvDestek(Dt, Gaz, Dir, bEl); KvKapiTick(Dt, Gaz, bEl); }
 		Sur(Ben, Dt, Gaz, Dir, bEl, GOz[AracBas + Arac]);
 		if (bKervan) KvYukTick(Dt, Gaz, KvDarbe);
 		KvDroneTick(Dt);
@@ -6511,6 +6520,7 @@ void ATurHUD::DrawHUD()
 	if (O->Mola == 1) { MolaPaneli(O, W, Hh); return; }
 	if (O->Mola == 2) { AyarPaneli(O, W, Hh); return; }
 	if (O->Mola == 3) { YardimPaneli(O, W, Hh); return; }
+	if (O->bKvBelge) { BelgePaneli(O, W, Hh); return; }
 	if (O->bKervan && !O->bKvDrone && !O->bKvIndir)
 	{
 		// sürüş destekleri (Klasik #adas): sol altta, yön oklarının üstünde üç düğme; nokta yeşil açık, sarı bekliyor, gri kapalı

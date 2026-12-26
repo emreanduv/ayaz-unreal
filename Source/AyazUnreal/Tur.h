@@ -50,6 +50,8 @@ public:
 	// Kervan Yolu bölümü: gerçek arazi (SRTM) ve tek gerçek rota (Bandırma Limanı → rüzgâr sahası)
 	bool bKervan = false;
 	void KurKervan(ACity* InG);
+	void KvKapiKur(); float KapiS = -1.f;          // liman çıkış kapısı (rota S m)
+	UPROPERTY() USceneComponent* KapiKol = nullptr; UPROPERTY() class UTextRenderComponent* KapiYazi = nullptr;
 	float Z(const FVector2D& P) const;            // yer yüksekliği (m): yol bandında yol profili, dışında arazi
 	float Arazi(const FVector2D& P) const;
 	FRotator Duz(const FVector2D& P, float Yaw) const;   // yamaçta araç duruşu (eğim + yatış)
@@ -443,6 +445,10 @@ public:
 	bool bKvMontaj = false; FTransform KvSegYer; FQuat KvSegQ0 = FQuat::Identity, KvSegQ1 = FQuat::Identity;
 	FVector KvKuleYer(int32 K) const;
 	void KvSahaKur();
+	// Liman çıkışı (KervanLiman.cpp). KvPst: 0 serbest, 1 kapiBekle (belge yok), 2 kapi (belge var), 3 yolda (Klasik G.pst)
+	uint8 KvPst = 0; bool bKvKapiAcik = false, bKvBelge = false; float KvKolA = 0.f, KvKapiUyT = 0.f; int32 KvKapiDurN = 0;
+	void KvKapiSifirla(); void KvKapiKol(float Dt); void KvKapiTick(float Dt, float& Gaz, bool& bEl); float KvKapiKalan(float Sp) const;
+	void KvBelgeAc(); void KvBelgeOde(); void KvBelgeSatir(TArray<FString>& Sart, TArray<TPair<FString, double>>& Bedel) const;
 	void KvKuleGoster();
 	void KvMontajBasla();
 	void KvMontajTick(float Dt, bool bGaz);
@@ -551,6 +557,7 @@ private:
 	void D(ATurOyun* O, int32 Id, float X, float Yy, float W, float H, const FString& Etiket, bool bSecili, float Olcek);
 	float KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
 	void MolaPaneli(ATurOyun* O, float W, float Hh);
+	void BelgePaneli(ATurOyun* O, float W, float Hh);   // Klasik #docs: Sefer Evrakı
 	void RaporPaneli(ATurOyun* O, float W, float Hh);   // Klasik #over: Sefer Raporu
 	void Yildiz(float X, float Yy, float R, bool bDolu);
 	void AyarPaneli(ATurOyun* O, float W, float Hh);
