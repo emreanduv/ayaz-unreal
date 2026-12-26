@@ -162,7 +162,7 @@ void ATurOyun::KvBelgeSatir(TArray<FString>& Sart, TArray<TPair<FString, double>
 		if (Et == T(TEXT("Güvenlik refakati"), TEXT("Security escort"))) Sart.Add(T(TEXT("Önde {k} refakat eder, köy girişlerinde trafiği durdurur."), TEXT("{k} leads the convoy and holds traffic at village entries.")).Replace(TEXT("{k}"), GKsStr[Sr.Deger]));
 	}
 	KvRapor::FKalem L[KvRapor::KalemSay];
-	const int32 N = KvRapor::Masraf(GKsSefer[i].Ucret, Tip.Get(), true, L);
+	const int32 N = KvRapor::Masraf(KvUcret, Tip.Get(), true, L);
 	for (int32 k = 0; k < N; ++k) if (L[k].Ad <= KvRapor::Prot) Bedel.Add({ KvKalemAd(L[k].Ad, bTr), -L[k].Tl });
 }
 
