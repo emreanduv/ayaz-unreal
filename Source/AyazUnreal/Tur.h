@@ -51,6 +51,14 @@ public:
 	bool bKervan = false;
 	void KurKervan(ACity* InG);
 	void KvKapiKur(); float KapiS = -1.f;          // liman çıkış kapısı (rota S m)
+	// liman sahası ve bağlantı yolu (KervanRihtim.cpp): Klasik'in yerel düzlemi, x sağ, z geri
+	bool bLiman = false; FVector2D LimO = FVector2D::ZeroVector, LimX = FVector2D(1, 0), LimZ = FVector2D(0, 1); TArray<FVector2D> LimYol;
+	float KvBasS = 4.f, GumrukS = -1.f;            // tırın sefer başı ve gümrük kanopisi (rota S m)
+	FVector2D LimanW(float X, float Zz) const; FVector2D LimanL(const FVector2D& P) const;
+	bool LimanIci(const FVector2D& P, float Pay = 0.f) const; bool LimanAlani(const FVector2D& P, float Pay) const;
+	void LimanHazirla(const float* Yol0, int32 N, TArray<FVector>& Nok); void KvLimanKur(); void GemiYukle(const FString& Is);
+	int32 KvBasRi() const { int32 i = 1; while (i + 1 < DugS.Num() && DugS[i] < KvBasS + 6.f) ++i; return i; }   // otomatik sürücünün ilk hedef düğümü
+	UPROPERTY() USceneComponent* GumrukCati = nullptr; UPROPERTY() class UTextRenderComponent* GumrukYazi = nullptr; UPROPERTY() USceneComponent* GemiYuk[3] = {};
 	UPROPERTY() USceneComponent* KapiKol = nullptr; UPROPERTY() class UTextRenderComponent* KapiYazi = nullptr;
 	float Z(const FVector2D& P) const;            // yer yüksekliği (m): yol bandında yol profili, dışında arazi
 	float Arazi(const FVector2D& P) const;
@@ -439,6 +447,7 @@ public:
 	void KvDroneBitir();
 	// Sahada vinçle indirme (Klasik santiye.js montajBasla ind = true, mtAdim): GAZ'a basılı tut, rüzgâr 12 m/s üstündeyse bırak
 	UPROPERTY() class AKvVinc* KvVinc = nullptr;
+	UPROPERTY() class AKvVinc* KvVincL = nullptr; void KvLimanVinc(); void KvLimanTick();   // liman vinci (KervanRihtim.cpp)
 	UPROPERTY() TArray<UStaticMeshComponent*> KvTakoz;
 	bool bKvIndir = false, bKvIndirOto = false, bKvIndirPrim = false, bKvIndirDur = false;
 	float KvIndirP = 0.f, KvIndirT = 0.f, KvIndirSonT = -1.f, KvRuz = 7.f, KvRuzT = 0.f, KvInYaw0 = 0.f, KvInYaw1 = 0.f, KvInH = 0.f;

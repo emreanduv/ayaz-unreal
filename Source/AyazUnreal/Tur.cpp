@@ -2353,6 +2353,7 @@ void ATurOyun::BeginPlay()
 	{
 		KvVinc = Wd->SpawnActor<AKvVinc>();
 		if (KvVinc) KvVinc->Kur(G, FTransform(FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(H->SekiF.Y, H->SekiF.X)), 0), FVector(H->VincP.X, H->VincP.Y, H->SekiZ) * 100.f));
+		KvLimanVinc();
 	}
 
 	if (APlayerController* PC = Wd->GetFirstPlayerController())
@@ -3123,11 +3124,11 @@ void ATurOyun::Basla()
 			for (ATurArac* Dr : { DorseKasa, DorseKule }) if (Dr) Dr->SpanzetGoster(bKvBagli);
 			KvSahaKur(); KvKapiSifirla();
 			if (Arac == 2 && KvAgirYuk()) { TelGenel = 0.f; TelsizSoyle(TEXT("konvoy"), 99999.f); TelGenel = 12.f; }
-			const FVector2D D0 = (H->Dug[1].P - H->Dug[0].P).GetSafeNormal();
-			Ben.P = H->Dug[0].P + D0 * 4.f + Sag(D0) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D0.Y, D0.X));
+			FVector2D D0; const FVector2D P0 = RotaNokta(H->KvBasS, &D0);
+			Ben.P = P0 + Sag(D0) * 2.3f; Ben.Yaw = FMath::RadiansToDegrees(FMath::Atan2(D0.Y, D0.X));
 			DorseTh = FMath::Atan2(D0.Y, D0.X);
 		}
-		if (bOto) { Ben.Rota.Reset(); if (bKervan) { for (const FTurDugum& Dg : H->Dug) Ben.Rota.Add(Dg.P); } else for (int32 n : H->Rota(H->Nok(1), H->Nok(26))) Ben.Rota.Add(H->Dug[n].P); Ben.Ri = 1; }
+		if (bOto) { Ben.Rota.Reset(); if (bKervan) { for (const FTurDugum& Dg : H->Dug) Ben.Rota.Add(Dg.P); } else for (int32 n : H->Rota(H->Nok(1), H->Nok(26))) Ben.Rota.Add(H->Dug[n].P); Ben.Ri = bKervan ? H->KvBasRi() : 1; }
 	}
 	else
 	{
@@ -5167,9 +5168,9 @@ void ATurOyun::Tick(float Dt)
 			// -KvTam: Kariyer sefer 1 baştan sona pilotla (sınırlara uyarak); süre, motorin, hasar ve rapor gerçek sürüşten. "-benchmark -fps=30 -nullrhi" ile hızlı koşar
 			// -KvArac=0..2: Kariyer yerine Serbest (0 ekip, 1 servis, 2 kanat tırı)
 			static int32 Ka = -1; static const bool bSerb = FParse::Value(FCommandLine::Get(), TEXT("KvArac="), Ka);
-			if (bSerb && Faz == ETurFaz::Menu) { KvSekme = 0; Mod = 0; AracDegis(Ka); Basla(); Ben.Rota.Reset(); for (const FTurDugum& Dg : H->Dug) Ben.Rota.Add(Dg.P); Ben.Ri = 1; KvTamYaz = 0.f; }
+			if (bSerb && Faz == ETurFaz::Menu) { KvSekme = 0; Mod = 0; AracDegis(Ka); Basla(); Ben.Rota.Reset(); for (const FTurDugum& Dg : H->Dug) Ben.Rota.Add(Dg.P); Ben.Ri = H->KvBasRi(); KvTamYaz = 0.f; }
 			else if (bSerb && Faz == ETurFaz::Son) { UE_LOG(LogTemp, Warning, TEXT("KERVAN tam serbest: arac %d, sonuc %d (5 olmali), sure %.0f sn, kaza %d/%d, kanat ucu %d, konfor %.1f"), Arac, Sonuc, Sure, KvKazaN[0], KvKazaN[1], KanatHasar, KvKonf); FPlatformMisc::RequestExit(false, TEXT("kvtam")); }
-			else if (!bSerb && KvSeferN <= 0 && Faz != ETurFaz::Son) { int32 Sn = 1; FParse::Value(FCommandLine::Get(), TEXT("KvSefer="), Sn); KvSeferBaslat(Sn); Ben.Rota.Reset(); for (const FTurDugum& Dg : H->Dug) Ben.Rota.Add(Dg.P); Ben.Ri = 1; KvTamYaz = 0.f; }
+			else if (!bSerb && KvSeferN <= 0 && Faz != ETurFaz::Son) { int32 Sn = 1; FParse::Value(FCommandLine::Get(), TEXT("KvSefer="), Sn); KvSeferBaslat(Sn); Ben.Rota.Reset(); for (const FTurDugum& Dg : H->Dug) Ben.Rota.Add(Dg.P); Ben.Ri = H->KvBasRi(); KvTamYaz = 0.f; }
 			else if (!bKvBagli && KvSpanzetDugme())
 			{
 				static int32 Sf = 0; if (Sure > 0.1f && Sf == 0) { Foto(TEXT("tam_spanzet_once")); Sf = 1; }
@@ -5641,7 +5642,7 @@ void ATurOyun::Tick(float Dt)
 		if (bOto && KvDeneOp && bKvIndir && KvIndirT > 0.6f) { KvDeneOp = false; Bas(103); }
 		KvIndirTick(Dt, Gaz > 0.05f || (bKvTam && KvRuz <= 12.f));
 		if (bKvDrone || bKvIndir) { Gaz = 0.f; Dir = 0.f; bEl = true; }   // Klasik showCtl(false): drone sırasında tır park hâlinde
-		else { KvDestek(Dt, Gaz, Dir, bEl); KvKapiTick(Dt, Gaz, bEl); KvEtutTick(Dt, Gaz); KvKisaTick(); }
+		else { KvDestek(Dt, Gaz, Dir, bEl); KvKapiTick(Dt, Gaz, bEl); KvEtutTick(Dt, Gaz); KvKisaTick(); KvLimanTick(); }
 		Sur(Ben, Dt, Gaz, Dir, bEl, GOz[AracBas + Arac]);
 		if (bKervan) KvYukTick(Dt, Gaz, KvDarbe);
 		KvDroneTick(Dt); KvKesifTick(Dt);

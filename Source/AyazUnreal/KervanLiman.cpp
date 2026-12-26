@@ -30,7 +30,7 @@ const TCHAR* KvKalemAd(int32 K, bool bTr)
 void ATurHarita::KvKapiKur()
 {
 	// Klasik: kulübe 6,6 m sağda (2,6 × 2,8 × 2,6), bariyer gövdesi 5 m sağda, 9,9 m kol, "LİMAN ÇIKIŞ" levhası, görevli
-	float S = 0.f; const float Hs = 4.f + GKapiUzak; int32 i = 0;
+	float S = 0.f; const float Hs = KvBasS + GKapiUzak; int32 i = 0;
 	while (i + 2 < Dug.Num() && S + FVector2D::Distance(Dug[i].P, Dug[i + 1].P) < Hs) { S += FVector2D::Distance(Dug[i].P, Dug[i + 1].P); ++i; }
 	const FVector2D D = (Dug[i + 1].P - Dug[i].P).GetSafeNormal(), Rt = Sag(D), P = Dug[i].P + D * (Hs - S);
 	KapiS = Hs;
@@ -89,6 +89,8 @@ void ATurOyun::KvKapiSifirla()
 	KvPst = KvSeferN > 0 && Arac == 2 ? 1 : 0; bKvKapiAcik = bKvBelge = bKvKesif = bKvKesOk = false; KvKes.Reset(); KvKolA = 0.f; KvKapiUyT = 0.f; KvKapiDurN = 0;
 	KvEtutSifirla();
 	if (H && H->KapiYazi) H->KapiYazi->SetText(FText::FromString(T(TEXT("LİMAN ÇIKIŞ"), TEXT("PORT EXIT"))));
+	if (H && H->GumrukYazi) H->GumrukYazi->SetText(FText::FromString(T(TEXT("GÜMRÜK MUAYENE"), TEXT("CUSTOMS INSPECTION"))));
+	if (H) H->GemiYukle(KvIs);
 	KvKapiKol(0.f);
 }
 
