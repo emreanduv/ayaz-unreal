@@ -617,6 +617,7 @@ private:
 	float Gn(const FString& Str, float Ol, bool bBuyuk = false) const;
 	float DugY(float EnAz, float Ol) const;                      // düğme yüksekliği: en az (1080 birimi) ya da yazının 1,45 katı
 	float OrtaGen() const;
+	float HarSol = 0.f, HarAlt = 0.f; bool bKartDn = false;   // mini haritanın sol ve alt kenarı (yoksa 0): ortadaki kartlar ona binmez
 	void Y(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true, float EnGen = 0.f);
 	float YZ(const FString& S, float X, float Yy, float Olcek, FLinearColor C, bool bOrta = false, bool bBuyuk = true, float EnGen = 0.f);   // koyu zeminli (G154); alt satırın yeri
 	TArray<FString> Sar(const FString& Str, float EnGen, float Ol, bool bBuyuk = false) const;

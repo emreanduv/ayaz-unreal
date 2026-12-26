@@ -6038,19 +6038,27 @@ float ATurHUD::Kart(const FString& Str, float Yy, FLinearColor Zemin, FLinearCol
 	const float W = Canvas->ClipX, Bw = OrtaGen(), Bx = (W - Bw) * 0.5f;
 	const TArray<FString> St = Sar(Str, Bw - 48.f * S, Ol);
 	const float Lh = Yuk(Ol), Ph = Lh * St.Num() + 16.f * S;
+	if (bKartDn && HarSol > 0.f && Bx + Bw > HarSol && Yy < HarAlt) UE_LOG(LogTemp, Warning, TEXT("YAZI SORUN: kart haritaya biniyor: %s"), *Str.Left(40));
 	DrawRect(Zemin, Bx, Yy, Bw, Ph);
 	if (Serit.A > 0.f) DrawRect(Serit, Bx, Yy, 6.f * S, Ph);
 	float Yk = Yy + 8.f * S; for (const FString& Q : St) { Y(Q, W * 0.5f, Yk, Ol, C, true, false); Yk += Lh; }
 	return Yy + Ph + 10.f * S;
 }
-float ATurHUD::OrtaGen() const { return FMath::Min(Canvas->ClipX * (bDar ? 0.42f : 0.5f), 1100.f * S); }
+float ATurHUD::OrtaGen() const
+{
+	const float W = Canvas->ClipX, En = FMath::Min(W * (bDar ? 0.42f : 0.5f), 1100.f * S);
+	// 16:9 telefonda (iPhone SE) harita ortaya yakın: kart daralır, yazı alt satıra geçer. Tablette kartlar zaten haritanın altında
+	return bDar || HarSol <= 0.f ? En : FMath::Min(En, FMath::Max(540.f * S, (HarSol - W * 0.5f - 12.f * S) * 2.f));
+}
 
 void ATurHUD::Eylem(ATurOyun* O, int32 Id, const FString& Str, float W, float Hh)
 {
 	// Klasik #act: sarı, nabız gibi parlayan eylem düğmesi (SPANZET BAĞLA, TESLİM ET)
 	if (bOlcum) return;
 	const float Nb = 0.5f + 0.5f * FMath::Sin(GetWorld()->GetTimeSeconds() * 5.f), Lh = Yuk(0.9f, true);
-	const float Aw = FMath::Max(380.f * S, Gn(Str, 0.9f, true) + 70.f * S), Ah = FMath::Max(70.f * S, Lh * 1.6f), Ax = (W - Aw) * 0.5f, Ay = Hh - 104.f * S - Ah;
+	const float Yg = Gn(Str, 0.9f, true), Bos = O->bDokunmatik ? (ATurOyun::DokunR(2, W, Hh).Min.X - W * 0.5f - 16.f * S) * 2.f : W;   // tablette FREN'e değmesin
+	const float Aw = FMath::Max(FMath::Min(FMath::Max(380.f * S, Yg + 70.f * S), Bos), Yg + 24.f * S), Ah = FMath::Max(70.f * S, Lh * 1.6f), Ax = (W - Aw) * 0.5f, Ay = Hh - 104.f * S - Ah;
+	if (O->bOto && Aw > Bos + 1.f) UE_LOG(LogTemp, Warning, TEXT("YAZI SORUN: eylem dugmesi FREN'e biniyor: %s"), *Str);
 	DrawRect(FLinearColor::FromSRGBColor(FColor(255, 226, 154, (uint8)(110 + 120 * Nb))), Ax - 4.f * S, Ay - 4.f * S, Aw + 8.f * S, Ah + 8.f * S);
 	DrawRect(FLinearColor::FromSRGBColor(FColor(246, 198, 78)), Ax, Ay, Aw, Ah * 0.5f);
 	DrawRect(FLinearColor::FromSRGBColor(FColor(208, 142, 22)), Ax, Ay + Ah * 0.5f, Aw, Ah * 0.5f);
@@ -6587,7 +6595,9 @@ void ATurHUD::DrawHUD()
 	// oyun içi
 	const float R = 150.f * S * (O->bDokunmatik ? 0.85f : 1.f);
 	const bool bVinc = O->bKvIndir;   // Klasik montaj: sürüş göstergeleri gizlenir, yalnız vinç kartı ve düğmeler kalır
-	if (!bVinc) Harita(O, W - R - 30.f * S - (O->bDokunmatik ? 290.f * S : 0.f), R + 30.f * S, R);
+	const float HarX = W - R - 30.f * S - (O->bDokunmatik ? 290.f * S : 0.f); bKartDn = O->bOto;
+	HarSol = bVinc ? 0.f : HarX - R - 3.f * S; HarAlt = bVinc ? 0.f : R * 2.f + 33.f * S;
+	if (!bVinc) Harita(O, HarX, R + 30.f * S, R);
 	const int32 Kmh = FMath::RoundToInt(FMath::Abs(O->Ben.Hiz) * 3.6f);
 	if (!bVinc)
 	{
@@ -6769,22 +6779,33 @@ void ATurHUD::DrawHUD()
 		}
 		if (O->Sonuc == 3 && O->SimgeT > 0.f) Y(O->T(TEXT("Polisi atlattın!"), TEXT("You lost the police!")), W * 0.5f, 190.f * S, 1.2f, Sari, true);
 	}
-	// radyo: şarkı değişince altta kısa yazı
-	if (O->RadyoYazi > 0.f && O->RadyoI >= 0)
+	// radyo: şarkı değişince altta kısa yazı. Sürüşte bütün düğmelerden sonra çizilir ki onlardan kaçabilsin; panel açıkken panelin altında kalır
+	auto RadyoSeridi = [&]()
 	{
+		if (O->RadyoYazi <= 0.f || O->RadyoI < 0) return;
 		const FString Rt = O->bRadyo ? FString::Printf(TEXT("Mr. Anduv! FM  ·  %s"), GRadyo[O->RadyoI][1]) : O->T(TEXT("Radyo kapalı"), TEXT("Radio off"));
-		const float Ra = FMath::Clamp(O->RadyoYazi, 0.f, 1.f);
-		// tablette alttaki şerit düğmelere değer: hızın altında, sağa yaslı iki satır
-		TArray<FString> Rs; if (bDar) { FString Ra1, Ra2; if (Rt.Split(TEXT("·"), &Ra1, &Ra2)) { Rs.Add(Ra1.TrimStartAndEnd()); Rs.Add(Ra2.TrimStartAndEnd()); } } if (!Rs.Num()) Rs.Add(Rt);
-		const float Rh = Yuk(0.7f); float Rg = 0.f; for (const FString& Q : Rs) Rg = FMath::Max(Rg, Gn(Q, 0.7f)); Rg = FMath::Min(Rg + 48.f * S, bDar ? W * 0.27f : W);
-		const float Rx = bDar ? W - 30.f * S - Rg * 0.5f : W * 0.5f; float Ry = bDar ? Hh * 0.49f : Hh - 30.f * S - Rh;
+		const float Ra = FMath::Clamp(O->RadyoYazi, 0.f, 1.f), Rh = Yuk(0.7f), Alt = Hh - 14.f * S;
+		// alttaki boş yer: soldaki düğmelerin (direksiyonun yanındaki ŞERİT/SABİT/LİMİT ya da oklar) sağı ile FREN'in solu arası
+		float Bl = 0.f, Br = W;
+		if (O->bDokunmatik && !bDar)
+		{
+			Br = ATurOyun::DokunR(2, W, Hh).Min.X - 12.f * S; if (!O->KvTekerVar()) Bl = ATurOyun::DokunR(1, W, Hh).Max.X + 12.f * S;
+			for (const FBox2D& Q : O->DugmeR) if (Q.Max.X < W * 0.5f && Q.Max.Y > Alt - Rh * 2.f - 16.f * S) Bl = FMath::Max(Bl, (float)Q.Max.X + 12.f * S);
+		}
+		// tablette hızın altında, sağa yaslı; dar telefonda boş yere sığmazsa: iki satır
+		TArray<FString> Rs; if (bDar || Gn(Rt, 0.7f) + 48.f * S > 2.f * FMath::Min(W * 0.5f - Bl, Br - W * 0.5f)) { FString Ra1, Ra2; if (Rt.Split(TEXT("·"), &Ra1, &Ra2)) { Rs.Add(Ra1.TrimStartAndEnd()); Rs.Add(Ra2.TrimStartAndEnd()); } } if (!Rs.Num()) Rs.Add(Rt);
+		float Rg = 0.f; for (const FString& Q : Rs) Rg = FMath::Max(Rg, Gn(Q, 0.7f)); Rg = FMath::Min(Rg + 48.f * S, bDar ? W * 0.27f : Br - Bl);
+		const float Ry0 = Rh * Rs.Num() + 16.f * S, Rx = bDar ? W - 30.f * S - Rg * 0.5f : FMath::Clamp(W * 0.5f, Bl + Rg * 0.5f, Br - Rg * 0.5f); float Ry = bDar ? Hh * 0.49f : Alt - Ry0;
+		auto Kutu = [&]() { return FBox2D(FVector2D(Rx - Rg * 0.5f, Ry), FVector2D(Rx + Rg * 0.5f, Ry + Ry0)); };
 		// şerit bir düğmeye (vinçte OPERATÖRE BIRAK, SPANZET BAĞLA, TESLİM ET) değiyorsa onun üstüne çıkar
-		const float Ry0 = Rh * Rs.Num() + 16.f * S;
-		for (int32 Tr = 0; Tr < 3; ++Tr) for (const FBox2D& Q : O->DugmeR) if (Q.Intersect(FBox2D(FVector2D(Rx - Rg * 0.5f, Ry), FVector2D(Rx + Rg * 0.5f, Ry + Ry0)))) Ry = Q.Min.Y - Ry0 - 12.f * S;
-		if (O->bOto) for (const FBox2D& Q : O->DugmeR) if (Q.Intersect(FBox2D(FVector2D(Rx - Rg * 0.5f, Ry), FVector2D(Rx + Rg * 0.5f, Ry + Ry0)))) UE_LOG(LogTemp, Warning, TEXT("YAZI SORUN: radyo seridi dugmeye biniyor"));
-		DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.78f * Ra), Rx - Rg * 0.5f, Ry, Rg, Rh * Rs.Num() + 16.f * S);
+		for (int32 Tr = 0; Tr < 3; ++Tr) for (const FBox2D& Q : O->DugmeR) if (Q.Intersect(Kutu())) Ry = Q.Min.Y - Ry0 - 12.f * S;
+		if (O->bOto) for (const FBox2D& Q : O->DugmeR) if (Q.Intersect(Kutu())) UE_LOG(LogTemp, Warning, TEXT("YAZI SORUN: radyo seridi dugmeye biniyor"));
+		if (O->bOto && O->bDokunmatik) for (int32 k = 0; k < 5; ++k) if (!(k < 2 && O->KvTekerVar()) && ATurOyun::DokunR(k, W, Hh).Intersect(Kutu())) UE_LOG(LogTemp, Warning, TEXT("YAZI SORUN: radyo seridi surus dugmesine biniyor (%d)"), k);
+		DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.78f * Ra), Rx - Rg * 0.5f, Ry, Rg, Ry0);
 		for (const FString& Q : Rs) { Y(Q, Rx, Ry + 8.f * S, 0.7f, FLinearColor(0.98f, 0.86f, 0.5f, Ra), true, false, Rg - 24.f * S); Ry += Rh; }
-	}
+	};
+	const bool bPanel = O->Mola > 0 || O->bKvEtF || O->bKvBelge;
+	if (bPanel) RadyoSeridi();
 	if (O->Aranma > 0.f && FMath::Fmod(GetWorld()->GetTimeSeconds(), 0.6f) < 0.4f)
 		YZ(O->T(TEXT("POLİS PEŞİNDE"), TEXT("POLICE PURSUIT")), W * 0.5f, Hh * 0.22f, 1.4f, FLinearColor(0.3f, 0.5f, 1.f), true);
 	if (O->Mola > 0 || O->bKvBelge) bAcik = bAcikT;
@@ -6886,6 +6907,7 @@ void ATurHUD::DrawHUD()
 			Y(O->bTr ? Et[k] : EtEn[k], (B.Min.X + B.Max.X) * 0.5f, (B.Min.Y + B.Max.Y - Yuk(1.2f, true)) * 0.5f, 1.2f, Beyaz, true, true, B.Max.X - B.Min.X - 16.f * S);
 		}
 	}
+	if (!bPanel) RadyoSeridi();
 }
 
 #include "TurKervan.inl"
