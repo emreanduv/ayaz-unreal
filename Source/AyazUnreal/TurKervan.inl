@@ -628,16 +628,30 @@ void ATurHarita::KurKervan(ACity* InG)
 			const float Zt = Arazi(P);
 			if (Zt < 0.5f) continue;
 			G->ZOfs = Zt - 0.5f;
-			G->Shape(G->Cyl, FVector(P.X, P.Y, 0.5f), FVector(16.f, 16.f, 1.2f), FRotator::ZeroRotator, FLinearColor(0.7f, 0.69f, 0.66f), 4, 0.9f);   // temel
-			G->Shape(G->Cyl, FVector(P.X, P.Y, 20.f), FVector(4.4f, 4.4f, 40.f), FRotator::ZeroRotator, Ak2, 0, 0.4f);
-			G->Shape(G->Cyl, FVector(P.X, P.Y, 55.f), FVector(3.7f, 3.7f, 30.f), FRotator::ZeroRotator, Ak2, 0, 0.4f);
-			G->Shape(G->Cyl, FVector(P.X, P.Y, 82.f), FVector(3.0f, 3.0f, 25.f), FRotator::ZeroRotator, Ak2, 0, 0.4f);
-			G->Shape(G->Cyl, FVector(P.X, P.Y, 1.6f), FVector(4.5f, 4.5f, 0.12f), FRotator::ZeroRotator, FLinearColor(0.2f, 0.45f, 0.3f), 0, 0.5f);   // taban şeridi
-			G->Box(FVector(P.X, P.Y, 96.5f) - Ileri * 3.f, FVector(12.f, 4.2f, 4.2f), NacYaw, Ak2, 0, 0.35f);   // nasel
+			// sahaya 260 m'den yakın türbin kendi kökünde: kule seferinde gizlenir (Klasik resKur vinç çalışma alanına türbin koymaz)
+			USceneComponent* Ust = RootComponent;
+			if (FVector2D::Distance(P, KvHedef) < 260.f)
+			{
+				if (!KvYakinT) { KvYakinT = NewObject<USceneComponent>(this); KvYakinT->SetMobility(EComponentMobility::Movable); KvYakinT->SetupAttachment(RootComponent); KvYakinT->RegisterComponent(); }
+				Ust = KvYakinT;
+			}
+			auto Parca = [&](UStaticMesh* M, FVector L, FVector Sz, FRotator R, FLinearColor Rk, int32 Ds, float Pr)
+			{
+				if (Ust == RootComponent) { G->Shape(M, L, Sz, R, Rk, Ds, Pr); return; }
+				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+				C->SetStaticMesh(M); C->SetMaterial(0, G->Mat(Rk, Ds, Pr)); C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				C->SetupAttachment(Ust); C->RegisterComponent(); C->SetWorldLocationAndRotation((L + FVector(0, 0, G->ZOfs)) * 100.f, R); C->SetWorldScale3D(Sz);
+			};
+			Parca(G->Cyl, FVector(P.X, P.Y, 0.5f), FVector(16.f, 16.f, 1.2f), FRotator::ZeroRotator, FLinearColor(0.7f, 0.69f, 0.66f), 4, 0.9f);   // temel
+			Parca(G->Cyl, FVector(P.X, P.Y, 20.f), FVector(4.4f, 4.4f, 40.f), FRotator::ZeroRotator, Ak2, 0, 0.4f);
+			Parca(G->Cyl, FVector(P.X, P.Y, 55.f), FVector(3.7f, 3.7f, 30.f), FRotator::ZeroRotator, Ak2, 0, 0.4f);
+			Parca(G->Cyl, FVector(P.X, P.Y, 82.f), FVector(3.0f, 3.0f, 25.f), FRotator::ZeroRotator, Ak2, 0, 0.4f);
+			Parca(G->Cyl, FVector(P.X, P.Y, 1.6f), FVector(4.5f, 4.5f, 0.12f), FRotator::ZeroRotator, FLinearColor(0.2f, 0.45f, 0.3f), 0, 0.5f);   // taban şeridi
+			Parca(G->Cube, FVector(P.X, P.Y, 96.5f) - Ileri * 3.f, FVector(12.f, 4.2f, 4.2f), FRotator(0, NacYaw, 0), Ak2, 0, 0.35f);   // nasel
 			const FVector Gob = FVector(P.X, P.Y, 96.5f + Zt - 0.5f) + Ileri * 3.6f;
 			USceneComponent* Rt = NewObject<USceneComponent>(this);
 			Rt->SetMobility(EComponentMobility::Movable);
-			Rt->SetupAttachment(RootComponent); Rt->RegisterComponent();
+			Rt->SetupAttachment(Ust); Rt->RegisterComponent();
 			Rt->SetWorldLocationAndRotation(Gob * 100.f, FRotator(0, NacYaw, (t * 37) % 120));
 			UStaticMeshComponent* Gb = NewObject<UStaticMeshComponent>(this);
 			Gb->SetMobility(EComponentMobility::Movable); Gb->SetStaticMesh(G->Sph); Gb->SetMaterial(0, KanatM); Gb->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -674,7 +688,13 @@ void ATurHarita::KurKervan(ACity* InG)
 		G->Box(FVector(P.X + D.X * 25.f, P.Y + D.Y * 25.f, -5.85f), FVector(60.f, 45.f, 12.f), Yaw, FLinearColor(0.7f, 0.66f, 0.6f), 9, 0.95f);
 		SekiC = P + D * 25.f; SekiF = D; SekiZ = G->ZOfs + 0.15f;
 		// paletli vincin yeri (Klasik SAHA_VINC): sekinin sol yanı; tır yolu ve istif yeri 36 m bomun erişiminde. Paletler katı.
-		VincP = P + D * 10.f - Rt * 14.5f; bVincVar = true; EngelDaire(VincP, 5.f);
+		VincP = P + D * 10.f - Rt * 14.5f; bVincVar = true; VincE[0] = Engel.Num(); EngelDaire(VincP, 5.f);
+		// yarım kule (Klasik buildSite): beton temel ve 24 m gövde; kule seferinde yanında 90 m bomlu vinç durur
+		KuleP = P + D * 46.f - Rt * 10.f; VincBP = P + D * 44.f + Rt * 12.f; VincE[1] = Engel.Num(); EngelDaire(VincBP, 6.f); VincEngel(false);
+		G->Shape(G->Cyl, FVector(KuleP.X, KuleP.Y, 0.75f), FVector(8.6f, 8.6f, 1.2f), FRotator::ZeroRotator, FLinearColor(0.7f, 0.69f, 0.66f), 4, 0.9f);
+		G->Shape(G->Cyl, FVector(KuleP.X, KuleP.Y, 13.15f), FVector(4.8f, 4.8f, 24.f), FRotator::ZeroRotator, FLinearColor(0.88f, 0.89f, 0.9f), 0, 0.4f);
+		G->Shape(G->Cyl, FVector(KuleP.X, KuleP.Y, 25.02f), FVector(4.96f, 4.96f, 0.3f), FRotator::ZeroRotator, FLinearColor(0.45f, 0.46f, 0.48f), 0, 0.4f);
+		EngelDaire(KuleP, 5.f);
 		for (int32 k = 0; k < 2; ++k)
 		{
 			const FVector2D C = P + D * (18.f + k * 7.f) + Rt * 17.f;

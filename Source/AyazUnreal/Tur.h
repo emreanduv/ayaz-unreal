@@ -60,6 +60,10 @@ public:
 	float MkX0 = 0.f, MkY0 = 0.f, MkH = 10.f; int32 MkNI = 0, MkNJ = 0;   // kara maskesi ızgarası
 	FVector2D KvHedef = FVector2D::ZeroVector, KvTurbin = FVector2D::ZeroVector;
 	FVector2D VincP = FVector2D::ZeroVector; bool bVincVar = false;   // sahadaki paletli vinç
+	FVector2D VincBP = FVector2D::ZeroVector, KuleP = FVector2D::ZeroVector;   // kule seferinin 90 m bomlu vinci ve yarım kule (Klasik u −44, w 12 ve u −46, w −10)
+	int32 VincE[2] = { -1, -1 };
+	void VincEngel(bool bKule);   // katı engel yalnız görünen vinçte
+	UPROPERTY() USceneComponent* KvYakinT = nullptr;   // sahaya 260 m'den yakın gerçek türbin (kule seferinde gizli)
 	TArray<float> KvEdsS;                                   // EDS kameralarının rota üstündeki yeri (m)
 	TArray<FVector2D> KvLimS;                               // hız sınırı değişimleri (rota S m, km/sa); Klasik baseLimit + kent kesimi
 	UPROPERTY() TArray<class UTextRenderComponent*> KvEdsYazi;   // "EDS · Hız kontrolü" tabela yazıları (dil seçilince)
@@ -174,6 +178,7 @@ public:
 	void KasaEtiket(ACity* G, const FString& Oem, bool bTr);
 	UPROPERTY() USceneComponent* KasaKok = nullptr;             // üç kasa ve spanzetleri (vinç birlikte kaldırır)
 	void SpanzetGoster(bool bVar);
+	UPROPERTY() UStaticMeshComponent* KuleSeg = nullptr;        // kule segmenti ve levhaları (vinç kaldırır; eyerler dorsede kalır)
 };
 
 struct FKvEngel { FVector2D P; float R; };   // trafiğin geçmeyeceği gövde noktası (yarıçap = yarı en)
@@ -323,7 +328,7 @@ public:
 	UPROPERTY() TArray<class USoundBase*> KvTirKornaS;
 	UPROPERTY() TArray<class USoundBase*> KvSinyalS;
 	TArray<FVector2D> KvIz; float KvDegD = 0.f, KvVirajFoto = -1.f;   // kanat dorsesi: şahmerdanın izi (boji bunu sürer); değen nokta (günlük)
-	int32 KvGeriA = 0; float KvGeriS = -1.f, KvGeriT = 0.f, KvOlcT = 0.f, KvOlcB = 0.f, KvOlcA = 0.f, KvOlcS = 0.f, KvOlcAci = 0.f, KvOlcU = 0.f;   // -KvGeri ve dorse ölçümü
+	int32 KvGeriA = 0; float KvGeriS = -1.f, KvGeriT = 0.f, KvOlcT = 0.f, KvOlcB = 0.f, KvOlcBS = 0.f, KvOlcA = 0.f, KvOlcS = 0.f, KvOlcAci = 0.f, KvOlcU = 0.f;   // -KvGeri ve dorse ölçümü
 	// firketede kanat lifter'ı (Klasik js/firkete.js)
 	TArray<FVector2D> KvFk; bool bKvFkBak = false, bKvFkOto = false, bKvFkKalici = false, bKvFkSaha = false;
 	float KvBl = 0.f, KvBlT = 0.f, KvUz = 0.f, KvBlUyT = 0.f; int32 KvBlTavan = 0;
@@ -427,6 +432,21 @@ public:
 	void KvTrafikAkis(float Dt);   // Klasik trafficStep doğum/silinme: en çok 4 (telefon) / 5 araç, yalnız karşıdan
 	void KvTrafikKapat(FTurSurucu& S);
 	int32 KvTasiN = 0; float KvTasiOnEn = 1e9f;   // CI: taşınan aynı yönlü araç, tırın önünde en yakın taşıma
+	void KvVincIlerle(float Dt, bool bGaz, float Hiz);   // Klasik mtAdim: rüzgâr, ilerleme, zorlama hasarı
+	void KvVincKamera(const FVector& P, const FVector& Vinc, float Uz);
+	void KvVincBitisSes();
+	// Kule segmentinin dikilmesi (KervanMontaj.cpp)
+	UPROPERTY() class AKvVinc* KvVincB = nullptr;
+	UPROPERTY() TArray<UStaticMeshComponent*> KvKuleSeg;
+	UPROPERTY() TArray<UStaticMeshComponent*> KvKuleTakoz;
+	int32 KvMontK = 0;   // Marmara'da dikilen segment (Klasik SAVE.mont[bölge].k)
+	bool bKvMontaj = false; FTransform KvSegYer; FQuat KvSegQ0 = FQuat::Identity, KvSegQ1 = FQuat::Identity;
+	FVector KvKuleYer(int32 K) const;
+	void KvSahaKur();
+	void KvKuleGoster();
+	void KvMontajBasla();
+	void KvMontajTick(float Dt, bool bGaz);
+	void KvMontajSifirla();
 	void KvIndirBasla();
 	void KvIndirTick(float Dt, bool bGaz);
 	void KvIndirSifirla();
