@@ -342,6 +342,8 @@ public:
 	TArray<FVector2D> KvFk; bool bKvFkBak = false, bKvFkOto = false, bKvFkKalici = false, bKvFkSaha = false;
 	float KvBl = 0.f, KvBlT = 0.f, KvUz = 0.f, KvBlUyT = 0.f; int32 KvBlTavan = 0;
 	void KvFirketeBul();
+	TArray<FVector2D> KvDar; float KvDarBoy = -1.f;   // kule: karşı aracın içine girmeden beklediği dar virajlar (rota S aralıkları)
+	void KvDarBul();
 	void KvLifter(float Dt);
 	bool bKvDortlu = false; int32 KvLambaFoto = 0; float KvBenKornaT = 0.f, KvSinyalT = 0.f; int32 KvBenKornaN = 0, KvSinyalYon = 0, KvSinyalK = -1;
 	void KvBenKorna();
