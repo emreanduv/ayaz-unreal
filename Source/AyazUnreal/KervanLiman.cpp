@@ -1,6 +1,7 @@
 // Kervan Yolu: liman çıkışı (Klasik index.html buildPortOps kapısı, portLogic, gateBlock, openDocs, docsPay).
 // Kariyer: yük bağlanınca evrak penceresi, sonra kapıda durma ve bariyer. Serbest: bariyer araç yaklaşınca kendiliğinden kalkar.
 #include "Tur.h"
+#include "KervanIsci.h"
 #include "KervanSefer.h"
 #include "KervanRapor.h"
 #include "Animation/AnimSequence.h"
@@ -71,48 +72,15 @@ void ATurHarita::KvKapiKur()
 	for (int32 k = 0; k < 9; ++k) Parca(FVector(0, -0.55f - k * 1.1f, 0), FVector(0.16f, 1.1f, 0.16f), k % 2 ? FLinearColor(0.85f, 0.85f, 0.83f) : FLinearColor(0.62f, 0.03f, 0.02f));
 	Parca(FVector(0, 0.45f, -0.05f), FVector(0.3f, 0.5f, 0.4f), Koyu);   // karşı ağırlık
 	// görevli: kulübenin önünde, gelen araca bakar; turuncu yelek, sarı baret
-	USkeletalMesh* Gv = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Hero.SK_Hero")); UAnimSequence* An = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Gen/Chars/A_Armature_Idle_FoldArms_Loop.A_Armature_Idle_FoldArms_Loop"));
-	UMaterialInterface* Atlas = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gen/M_Atlas.M_Atlas"));
-	if (Gv && An && Atlas && Gv->GetSkeleton() == An->GetSkeleton())
+	const FVector2D Gp = P - D * 2.4f + Rt * 5.9f; float Tb = 0.f;
+	FKvKiyafet Ky; Ky.Yelek = FColor(0xff, 0x7a, 0x14); Ky.Baret = FColor(0xf5, 0xc5, 0x18);
+	if (USkeletalMeshComponent* M = KvIsciKur(this, RootComponent, G, Ky, Tb))
 	{
-		auto Mt = [&](const TCHAR* Tex, FLinearColor Tint, float Rough) -> UMaterialInterface*
-		{
-			UMaterialInstanceDynamic* Mi = UMaterialInstanceDynamic::Create(Atlas, this);
-			if (UTexture* Tx = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("/Game/Gen/Tex/%s.%s"), Tex, Tex))) Mi->SetTextureParameterValue(TEXT("Tex"), Tx);
-			Mi->SetVectorParameterValue(TEXT("Tint"), Tint); Mi->SetScalarParameterValue(TEXT("Rough"), Rough);
-			return Mi;
-		};
-		const FBoxSphereBounds B = Gv->GetBounds(); const float Sc = 178.f / FMath::Max(1.f, B.BoxExtent.Z * 2.f);
-		const FVector2D Gp = P - D * 2.4f + Rt * 5.9f;
-		USkeletalMeshComponent* M = NewObject<USkeletalMeshComponent>(this);
-		M->SetSkeletalMeshAsset(Gv); M->SetCollisionEnabled(ECollisionEnabled::NoCollision); M->SetCachedMaxDrawDistance(16000.f);
-		M->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
-		M->SetupAttachment(RootComponent); M->RegisterComponent();
-		M->SetWorldLocationAndRotation(FVector(Gp.X * 100.f, Gp.Y * 100.f, Z(Gp) * 100.f - (B.Origin.Z - B.BoxExtent.Z) * Sc), FRotator(0, Yaw + 90.f, 0)); M->SetWorldScale3D(FVector(Sc));
-		UMaterialInterface* Ten = Mt(TEXT("T_Superhero_Male_Dark"), FLinearColor(1.35f, 1.08f, 0.92f), 0.55f);
-		for (int32 k = 0; k < M->GetNumMaterials(); ++k) M->SetMaterial(k, M->GetMaterialSlotNames().IsValidIndex(k) && M->GetMaterialSlotNames()[k].ToString().ToLower().Contains(TEXT("eye")) ? G->Mat(FLinearColor(0.01f, 0.01f, 0.01f), 0, 0.2f, 0.f) : Ten);
-		M->PlayAnimation(An, true);
-		if (USkeletalMesh* Ky = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Gen/Chars/SK_Ranger.SK_Ranger")))
-		{
-			USkeletalMeshComponent* K = NewObject<USkeletalMeshComponent>(this);
-			K->SetSkeletalMeshAsset(Ky); K->SetCollisionEnabled(ECollisionEnabled::NoCollision); K->SetCachedMaxDrawDistance(16000.f); K->SetupAttachment(M); K->RegisterComponent(); K->SetLeaderPoseComponent(M);
-			UMaterialInterface* Yl = Mt(TEXT("T_Ranger_BaseColor"), FLinearColor(3.2f, 1.1f, 0.2f), 0.7f);
-			for (int32 k = 0; k < K->GetNumMaterials(); ++k) K->SetMaterial(k, Yl);
-		}
-		for (const TCHAR* Kemik : { TEXT("Head"), TEXT("head") })
-			if (M->GetBoneIndex(Kemik) != INDEX_NONE)
-			{
-				const FVector Hb = M->GetSocketLocation(Kemik);
-				UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
-				C->SetStaticMesh(G->Sph); C->SetMaterial(0, G->Mat(FLinearColor(0.9f, 0.6f, 0.02f), 0, 0.35f)); C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				C->SetupAttachment(RootComponent); C->RegisterComponent();
-				C->SetWorldLocation(Hb + FVector(0, 0, 14.f)); C->SetWorldScale3D(FVector(0.29f, 0.25f, 0.2f)); C->SetWorldRotation(FRotator(0, Yaw, 0));
-				C->AttachToComponent(M, FAttachmentTransformRules::KeepWorldTransform, Kemik);
-				break;
-			}
+		M->SetCachedMaxDrawDistance(16000.f); M->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		M->SetWorldLocationAndRotation(FVector(Gp.X * 100.f, Gp.Y * 100.f, Z(Gp) * 100.f + Tb), FRotator(0, Yaw + 90.f, 0));
+		if (UAnimSequence* An = KvIsciHareket(TEXT("Idle_FoldArms_Loop"))) M->PlayAnimation(An, true);
 		EngelDaire(Gp, 0.3f);
 	}
-	else UE_LOG(LogTemp, Warning, TEXT("KERVAN kapi: gorevli yok (karakter icerigi eksik)"));
 }
 
 void ATurOyun::KvKapiSifirla()
@@ -163,7 +131,7 @@ void ATurOyun::KvBelgeSatir(TArray<FString>& Sart, TArray<TPair<FString, double>
 		if (Et == T(TEXT("Güvenlik refakati"), TEXT("Security escort"))) Sart.Add(T(TEXT("Önde {k} refakat eder, köy girişlerinde trafiği durdurur."), TEXT("{k} leads the convoy and holds traffic at village entries.")).Replace(TEXT("{k}"), GKsStr[Sr.Deger]));
 	}
 	KvRapor::FKalem L[KvRapor::KalemSay];
-	const int32 N = KvRapor::Masraf(GKsSefer[i].Ucret, Tip.Get(), true, L);
+	const int32 N = KvRapor::Masraf(KvUcret, Tip.Get(), true, L);
 	for (int32 k = 0; k < N; ++k) if (L[k].Ad <= KvRapor::Prot) Bedel.Add({ KvKalemAd(L[k].Ad, bTr), -L[k].Tl });
 }
 
