@@ -5,6 +5,7 @@
 #include "Misc/ConfigCacheIni.h"
 #include <atomic>
 #if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"   // HKEY_CURRENT_USER
 #include "Windows/WindowsPlatformMisc.h"
 #elif PLATFORM_MAC
 #include <CoreFoundation/CoreFoundation.h>

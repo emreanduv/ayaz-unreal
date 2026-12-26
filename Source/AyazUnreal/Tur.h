@@ -456,7 +456,7 @@ public:
 	FVector KvInA = FVector::ZeroVector, KvInB = FVector::ZeroVector;
 	int32 KvIndirDurN = 0; bool KvDeneOp = false; float KvDeneP = 0.f;   // CI
 	// kısa sefer, dokunmatik direksiyon, tema (KervanKisa.cpp, KervanAyar.cpp)
-	int32 KvBoy = 0, KvDirTip = 0, KvTema = 2;   // 0 Kısa / 1 Tam; 0 Oklar / 1 Direksiyon; 0 Sistem / 1 Aydınlık / 2 Koyu. Klasik varsayılanları; KvDirTip dokunmatikte 1 başlar (Emre, 26 Ara)
+	int32 KvBoy = 2, KvDirTip = 2, KvTema = 0;   // 0 Kısa / 1 Tam / 2 Otomatik (Kısa); 0 Oklar / 1 Direksiyon / 2 Otomatik (dokunmatikte direksiyon); 0 Sistem / 1 Aydınlık / 2 Koyu (G163)
 	bool bKvKisaOk = false, bKvKisaH = false; float KvKisaA = 0.f, KvKisaT = 0.f; FDireksiyon KvTeker;
 	bool KvKisaPencere(float& A, float& B) const; void KvKisaTick(); void KvKisaGec(); bool KvTemaAcik() const;
 	bool KvTekerVar() const; void DirDene(float Dt); bool bKvDokunGaz = false, bKvDokunFren = false;   // DirDene: -KvDirDene

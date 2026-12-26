@@ -273,7 +273,7 @@ public:
 	static FBox2D TouchRect(int32 K, float W, float H);   // 0 left,1 right,2 brake,3 gas,4 handbrake,5 pause
 	bool bTouchUI = false;
 	bool PrevTouch[5] = { false, false, false, false, false };
-	FDireksiyon Teker; int32 DirTip = -1;   // Ayarlar'daki Direksiyon seçimi (ayar.sav); kayıt yoksa dokunmatikte direksiyon
+	FDireksiyon Teker; int32 DirTip = 2;   // Ayarlar'daki Direksiyon seçimi (ayar.sav); 2 Otomatik: dokunmatikte direksiyon
 	bool TekerVar() const { return bTouchUI && DirTip != 0 && Phase == EAyazPhase::Play && Mode != 2; }   // yaya bölümünde sol çubuk kalır
 	bool bTestGaz = false, bTestFren = false; void DirDene(float Dt);   // deneme: -KvDirDene
 

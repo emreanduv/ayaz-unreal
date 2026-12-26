@@ -32,9 +32,9 @@ int32 FDireksiyon::AyarTip()
 {
 	// ATurOyun::AyarKaydet'in yazdığı satır: "ayar1 …", 13. alan direksiyon türü
 	FString S; TArray<FString> P;
-	if (!FFileHelper::LoadFileToString(S, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")))) return -1;
+	if (!FFileHelper::LoadFileToString(S, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")))) return 2;
 	S.ParseIntoArrayWS(P);
-	return P.Num() > 14 && P[0] == TEXT("ayar1") ? (P[13] == TEXT("1") ? 1 : 0) : -1;
+	return P.Num() > 14 && P[0] == TEXT("ayar1") ? FMath::Clamp(FCString::Atoi(*P[13]), 0, 2) : 2;
 }
 
 void FDireksiyon::Ciz(UCanvas* Canvas, float Hh) const
