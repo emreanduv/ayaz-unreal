@@ -17,7 +17,7 @@ namespace
 
 bool ATurOyun::KvKisaPencere(float& A, float& B) const
 {
-	if (!bKervan || KvSeferN <= 0 || KvDeneme() || Arac != 2 || KvBoy != 0 || !H || H->DugS.Num() < 2) return false;
+	if (!bKervan || KvSeferN <= 0 || KvDeneme() || Arac != 2 || KvBoy == 1 || !H || H->DugS.Num() < 2) return false;
 	const float Son = H->DugS.Last(); if (Son - H->KvBasS - GBas - GSon < GEnAz) return false;
 	A = H->KvBasS + GBas; B = Son - GSon; return true;
 }
@@ -52,7 +52,7 @@ void ATurOyun::KvKisaGec()
 }
 
 FBox2D ATurOyun::DireksiyonR(float Hv) { const float S = Hv / 1080.f, B = 377.f * S, M = 28.f * S; return FBox2D(FVector2D(M, Hv - M - B), FVector2D(M + B, Hv - M)); }   // Klasik 136 px (yatay telefon)
-bool ATurOyun::KvTekerVar() const { return bDokunmatik && KvDirTip == 1 && Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone && !bKvIndir; }
+bool ATurOyun::KvTekerVar() const { return bDokunmatik && KvDirTip != 0 && Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone && !bKvIndir; }
 
 void ATurOyun::KvTekerDokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv)
 {
@@ -89,7 +89,7 @@ void ATurOyun::DirDene(float Dt)
 	switch (Ad)
 	{
 	case 0: if (Gec(1.5f)) { bDokunmatik = true; Bas(1); Bas(70); if (!bKervan) Bas(10); else if (Arac != 0) AracDegis(0); Basla(); } break;
-	case 1: if (Gec(1.f)) { Yaz(TEXT("varsayilan_direksiyon"), KvDirTip == 1 && KvTekerVar()); Foto(TEXT("d1_ortada")); } break;
+	case 1: if (Gec(1.f)) { Yaz(TEXT("varsayilan_direksiyon"), KvDirTip == 2 && KvTekerVar()); Foto(TEXT("d1_ortada")); } break;
 	case 2: if (Gec(0.3f)) Dk(1, ETouchType::Began, Gz); break;
 	case 3: if (Gec(3.f)) { Yaz(TEXT("gaz"), Ben.Hiz > 3.f); Dk(0, ETouchType::Began, Nk(-90.f, 1.f)); Y0 = Ben.Yaw; H0 = Ben.Hiz; } break;
 	case 4: Dk(0, ETouchType::Moved, Nk(-90.f + FMath::Min(1.f, T / 0.3f) * 67.5f, 1.f + FMath::Min(1.f, T / 0.3f) * 1.6f));   // simidin dışına kayarak çevirir
