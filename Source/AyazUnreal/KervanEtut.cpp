@@ -49,7 +49,7 @@ bool ATurOyun::KvEtutGizli(const FKvYolEngel& O) const { return O.bGizli && !((K
 double ATurOyun::KvEtutPay(int32 Tip) const
 {
 	// Klasik pay: planlı düzenleme payı bütün engeller için en çok navlunun %12'si
-	const double F = GKsSefer[FMath::Clamp(KvSeferN, 1, GKsSeferSay) - 1].Ucret; double Top = 0;
+	const double F = KvUcret; double Top = 0;
 	for (const FKvYolEngel& O : KvEt) Top += GTip[O.Tip].Tl * GPay;
 	const double Ol = Top > 0 ? FMath::Min(1.0, F * 0.12 / Top) : 1.0;
 	return FMath::Max(100.0, FMath::FloorToDouble(GTip[Tip].Tl * GPay * Ol / 100.0 + 0.5) * 100.0);
@@ -63,7 +63,7 @@ double ATurOyun::KvEtutSecim() const
 
 double ATurOyun::KvAcilBedel(int32 Tip) const
 {
-	const double F = GKsSefer[FMath::Clamp(KvSeferN, 1, GKsSeferSay) - 1].Ucret, Kalan = FMath::Max(0.0, F * 0.12 - KvAcilTl);
+	const double F = KvUcret, Kalan = FMath::Max(0.0, F * 0.12 - KvAcilTl);
 	return FMath::FloorToDouble(FMath::Min3(GTip[Tip].Tl * GAcil, F * 0.05, Kalan) / 100.0 + 0.5) * 100.0;
 }
 
