@@ -36,6 +36,7 @@ class ATurHarita : public AActor
 {
 	GENERATED_BODY()
 public:
+	TArray<FVector2D> AgacP;   // OSM ağaçlarının yeri (-KvAgacOlc)
 	struct FKvKenar { FVector2D P; float R; float Ust; FString Ad; }; TArray<FKvKenar> KvKenar;   // -KvSupur: yol kenarındaki nesneler (deneme)
 	ATurHarita();
 	void Kur(ACity* InG);
@@ -140,6 +141,8 @@ public:
 private:
 	void Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float Yaw, FLinearColor Tas);
 	void Simge();
+	bool AgacKoy(const FVector2D& P, int32 Tur); bool AgacVar(); void AgacBitir(); bool bAgacYok = false;   // Agac.cpp: örgüsü açılışta kurulan ağaçlar
+	TArray<TArray<FTransform>> AgacYer; UPROPERTY() TArray<class UHierarchicalInstancedStaticMeshComponent*> AgacH;
 	void Agac(FVector2D P, int32 Tur);          // 0 çınar, 1 servi, 2 fıstık çamı, 3 erguvan
 	void Park(FVector2D C, float R, int32 N, int32 Tur = -1);
 	bool Bos(const FVector2D& C, float R) const;
@@ -315,6 +318,7 @@ public:
 	FVector2D KvEskortP = FVector2D::ZeroVector; float KvEskortYaw = 0.f;   // eskortun düzlem konumu (trafik ondan geçmesin)
 	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, AltyaziT = 0.f;
 	int32 KanatHasar = 0; bool bTelSantiye = false, bTelTeslim = false;
+	void AgacOlc();   // -KvAgacOlc: ağaçlı dört yerde kare süresi (Agac.cpp)
 	void KvSupurOlc(const FVector2D& Kp, const FVector2D& F, const FVector2D& Fd, float Lb); TSet<FString> KvSupurVar;   // -KvSupur: tır ve dorse hangi yol kenarı nesnesine giriyor
 	TMap<FString, float> TelBekle; float KvVirS = -1e9f;   // telsizin son söylediği virajın yeri
 	FString Altyazi;
