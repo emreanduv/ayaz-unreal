@@ -161,8 +161,11 @@ void ATurHUD::KisaPaneli(ATurOyun* O, float W, float Hh)
 		Sy = Metin(O->T(TEXT("Kısa sefer: limandan çıkış ve sahaya varış sürülür, aradaki gerçek yol bu ekranla geçilir. Ayarlar › Sefer uzunluğu › Tam ile bütün yolu sürebilirsin."),
 			TEXT("Short trip: you drive out of the port and up to the site; the real road in between is covered by this screen. Settings › Trip length › Full lets you drive all of it.")), Sx, Sy, Sw, 0.65f, Sol) + 14.f * S;
 		Yk = bEn ? FMath::Max(My + Mh, Sy) + 14.f * S : Sy; const float Dh = DugY(74.f, 0.9f);
-		if (Il >= 1.f) D(O, 121, Mx, Yk, Ig, Dh, O->T(TEXT("YOLA DEVAM"), TEXT("CONTINUE")), true, 0.9f);
-		else { DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.12f), Mx, Yk, Ig, Dh); Y(O->T(TEXT("Yolda…"), TEXT("On the road…")), Mx + Ig * 0.5f, Yk + (Dh - Yuk(0.9f, true)) * 0.5f, 0.9f, Sol, true, true); }
+		// Mola düğmesi bu ekranda da var: sürüş ekranının II düğmesi panelin altında kalıyor
+		const FString Ml = O->T(TEXT("Mola"), TEXT("Pause")); const float Mg = Gn(Ml, 0.9f, true) + 60.f * S, Ax = Mx + Mg + 16.f * S, Ag2 = Ig - Mg - 16.f * S;
+		D(O, 85, Mx, Yk, Mg, Dh, Ml, false, 0.9f);
+		if (Il >= 1.f) D(O, 121, Ax, Yk, Ag2, Dh, O->T(TEXT("YOLA DEVAM"), TEXT("CONTINUE")), true, 0.9f);
+		else { DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.12f), Ax, Yk, Ag2, Dh); Y(O->T(TEXT("Yolda…"), TEXT("On the road…")), Ax + Ag2 * 0.5f, Yk + (Dh - Yuk(0.9f, true)) * 0.5f, 0.9f, Sol, true, true); }
 		Yk += Dh + 18.f * S; if (bOlcum) Ph = Yk;
 		return Yk;
 	});
