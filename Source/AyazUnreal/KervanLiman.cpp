@@ -86,7 +86,7 @@ void ATurHarita::KvKapiKur()
 void ATurOyun::KvKapiSifirla()
 {
 	// Klasik portSetup: kariyerde 'kapiBekle', serbestte 'serbest'
-	KvPst = KvSeferN > 0 && Arac == 2 ? 1 : 0; bKvKapiAcik = bKvBelge = false; KvKolA = 0.f; KvKapiUyT = 0.f; KvKapiDurN = 0;
+	KvPst = KvSeferN > 0 && Arac == 2 ? 1 : 0; bKvKapiAcik = bKvBelge = bKvKesif = bKvKesOk = false; KvKes.Reset(); KvKolA = 0.f; KvKapiUyT = 0.f; KvKapiDurN = 0;
 	if (H && H->KapiYazi) H->KapiYazi->SetText(FText::FromString(T(TEXT("LİMAN ÇIKIŞ"), TEXT("PORT EXIT"))));
 	KvKapiKol(0.f);
 }
@@ -151,7 +151,7 @@ void ATurOyun::KvKapiTick(float Dt, float& Gaz, bool& bEl)
 	if (KvPst == 0) { if (Sp >= Gi - 14.f * GAdim) bKvKapiAcik = true; return; }
 	if (KvPst == 1)
 	{
-		if (Hz < 0.6f && !bKvBelge) KvBelgeAc();
+		if (Hz < 0.6f && !bKvBelge && !bKvKesif) KvBelgeAc();
 		Gaz = 0.f; bEl = true; return;   // belgeler alınmadan yola çıkılmaz
 	}
 	if (Sp >= Gi - 10.f * GAdim && !bKvKapiAcik)
@@ -210,7 +210,9 @@ void ATurHUD::BelgePaneli(ATurOyun* O, float W, float Hh)
 		Satir(O->T(TEXT("Toplam"), TEXT("Total")), ATurOyun::KvTl(Top), Beyaz, Beyaz);
 		Yk += 16.f * S; const float Dh = DugY(74.f, 0.9f);
 		D(O, 115, Px + Pad, Yk, Ig, Dh, O->T(TEXT("ÖDE VE BELGELERİ AL"), TEXT("PAY AND GET PERMITS")), true, 0.9f);
-		Yk += Dh + 20.f * S;
+		Yk += Dh + 12.f * S;
+		if (!O->bKvKesOk) { D(O, 116, Px + Pad, Yk, Ig, Dh, O->T(TEXT("GÜZERGÂHI DRONE İLE KEŞFET"), TEXT("SURVEY THE ROUTE BY DRONE")), false, 0.9f); Yk += Dh + 12.f * S; }   // Klasik #kesB
+		Yk += 8.f * S;
 		if (bOlcum) Ph = Yk;
 		return Yk;
 	});
