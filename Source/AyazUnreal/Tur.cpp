@@ -3142,6 +3142,8 @@ void ATurOyun::Bas(int32 Id)
 		if (bKervan && KvSekme == 1) { if (KvOynanir(KvSiradaki())) KvSeferBaslat(KvSiradaki()); break; }
 		KvSeferN = 0; Basla(); break;
 	case 100: if (KvSpanzetDugme()) KvSpanzet(); break;   // Klasik #act: SPANZET BAĞLA
+	case 116: KvKesifBasla(); break;   // Klasik #kesB
+	case 117: KvKesifBitir(); break;   // Klasik Atla
 	case 115: KvBelgeOde(); break;   // Klasik docsOk: ÖDE VE BELGELERİ AL
 	case 103: if (bKvIndir && !bKvIndirOto && KvIndirSonT < 0.f) bKvIndirOto = true; break;   // Klasik mtAtla: OPERATÖRE BIRAK (primsiz, kendiliğinden)
 	case 113: KvBenKorna(); break;    // Klasik #bHorn
@@ -3165,7 +3167,7 @@ void ATurOyun::Bas(int32 Id)
 	case 31: Menuye(); break;
 	// mola (Klasik #pause): Devam · Yeniden Başla · Aracı yola çıkar · Ayarlar · Ana Menü
 	case 85: MolaAc(); break;
-	case 80: if (Mola == 0) break; Mola = 0; MolaMenuT = -1.0; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = bKvBelge; break;
+	case 80: if (Mola == 0) break; Mola = 0; MolaMenuT = -1.0; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = bKvBelge || bKvKesif; break;
 	case 81: if (Faz == ETurFaz::Oyun) Basla(); break;
 	case 82: if (bKervan && Faz == ETurFaz::Oyun && Mola == 1) { Bas(80); Kurtar(); } break;
 	case 84: if (Faz == ETurFaz::Oyun && Mola == 1) { Mola = 2; AyTaslak.Reset(); bAySoru = false; AyKay = 0.f; } break;
@@ -5474,7 +5476,12 @@ void ATurOyun::Tick(float Dt)
 				else if (KvGeriT > 6.f) { KvGeriA = 0; KvGeriS = -1.f; }
 			}
 			if (bKvTam && !bDst && FVector2D::Distance(Ben.P, KvHedef) < 9.f) { Gaz = 0.f; bEl = true; }
-			if (bKvBelge) { static float Bt = 0.f; Bt += Dt; if (Bt > 0.4f && Bt - Dt <= 0.4f) Foto(TEXT("tam_belge")); if (Bt > 1.2f) { Bas(115); UE_LOG(LogTemp, Warning, TEXT("KERVAN belge odendi: sure %.1f, asama %d (2 olmali)"), Sure, KvPst); } }
+			static const bool bKesifD = FParse::Param(FCommandLine::Get(), TEXT("KvKesif"));   // deneme: önce drone keşfi
+			static const bool bKesifA = FParse::Param(FCommandLine::Get(), TEXT("KvKesifAtla"));   // deneme: 2. saniyede Atla
+			if (bKesifA && bKvKesif && KvKesT > 2.f) Bas(117);
+			if (bKvKesOk && KvKes.Num()) { static bool bKf = false; const float Uk = KvKes[0].S - RotaS(Ben.P); if (!bKf && Uk < 150.f && Uk > 0.f) { bKf = true; Foto(TEXT("kesif_harita")); } }
+			if (bKvBelge && bKesifD && !bKvKesOk) { static float Kt = 0.f; Kt += Dt; if (Kt > 0.4f && Kt - Dt <= 0.4f) Foto(TEXT("kesif_evrak")); if (Kt > 0.8f) { Kt = 0.f; Bas(116); } }
+			else if (bKvBelge) { static float Bt = 0.f; Bt += Dt; if (Bt > 0.4f && Bt - Dt <= 0.4f) Foto(TEXT("tam_belge")); if (Bt > 1.2f) { Bas(115); UE_LOG(LogTemp, Warning, TEXT("KERVAN belge odendi: sure %.1f, asama %d (2 olmali)"), Sure, KvPst); } }
 			if (bKvTam) { static bool bF1 = false, bF2 = false; const float Ss = RotaS(Ben.P); if (!bF1 && KvPst == 2 && Ss > H->KapiS - 30.f) { bF1 = true; Foto(TEXT("tam_kapi_kapali")); } if (!bF2 && bKvKapiAcik && KvKolA > 0.98f) { bF2 = true; Foto(TEXT("tam_kapi_acik")); } }
 			static const bool bKapiZor = FParse::Param(FCommandLine::Get(), TEXT("KvKapiZor"));   // yalnız deneme: kapıda durmadan bastırır
 			if (bKvTam && !bDst && !bKapiZor && KvPst == 2 && !bKvKapiAcik && KvKapiKalan(RotaS(Ben.P)) < FMath::Square(Ben.Hiz) / 3.f + 1.f) { Gaz = 0.f; bEl = true; }
@@ -5483,7 +5490,8 @@ void ATurOyun::Tick(float Dt)
 	}
 
 	// Klasik #act (Space / E): SPANZET BAĞLA. Kariyer'de yük bağlanmadan gaz kilitli (Klasik lockGas), fren ve direksiyon serbest.
-	if (bKvBelge && Faz == ETurFaz::Oyun && Mola == 0) { if (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Enter) || Vur(EKeys::Gamepad_FaceButton_Bottom)) KvBelgeOde(); }
+	if (bKvKesif && Faz == ETurFaz::Oyun && Mola == 0) { if (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Enter) || Vur(EKeys::Gamepad_FaceButton_Bottom)) KvKesifBitir(); }
+	else if (bKvBelge && Faz == ETurFaz::Oyun && Mola == 0) { if (Vur(EKeys::G) || Vur(EKeys::Gamepad_FaceButton_Top)) KvKesifBasla(); else if (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Enter) || Vur(EKeys::Gamepad_FaceButton_Bottom)) KvBelgeOde(); }
 	else if (KvSpanzetDugme() && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvSpanzet();
 	else if (KvTeslimDugme() && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvTeslim();
 	if (bKervan && Faz == ETurFaz::Oyun && Mola == 0 && KvSeferN > 0 && !bKvBagli)
@@ -5518,7 +5526,7 @@ void ATurOyun::Tick(float Dt)
 		else { KvDestek(Dt, Gaz, Dir, bEl); KvKapiTick(Dt, Gaz, bEl); }
 		Sur(Ben, Dt, Gaz, Dir, bEl, GOz[AracBas + Arac]);
 		if (bKervan) KvYukTick(Dt, Gaz, KvDarbe);
-		KvDroneTick(Dt);
+		KvDroneTick(Dt); KvKesifTick(Dt);
 		Trafik(Dt); Yaya(Dt); Vapur(Dt); H->IsikGuncelle(GetWorld()->GetTimeSeconds());
 		Polisler(Dt);
 		if (Mod >= 1)
@@ -5877,6 +5885,7 @@ void ATurHUD::Harita(ATurOyun* O, float X, float Yy, float R)
 		FVector2D K = Ekran(O->KontrolNoktasi(O->Kn)); Kirp(K);
 		DrawRect(FLinearColor(1.f, 0.25f, 0.1f), K.X - 7 * S, K.Y - 7 * S, 14 * S, 14 * S);
 	}
+	if (O->bKervan && O->bKvKesOk) for (const ATurOyun::FKvKesif& N : O->KvKes) { const FVector2D K = Ekran(N.P); if (FMath::Abs(K.X - X) < R - 14.f * S && FMath::Abs(K.Y - Yy) < R - 14.f * S) KesifIsaret(K, N.Tur); }
 	// oyuncu oku
 	DrawLine(X, Yy - 10 * S, X - 7 * S, Yy + 8 * S, FLinearColor(1.f, 0.15f, 0.1f), 3.f * S);
 	DrawLine(X, Yy - 10 * S, X + 7 * S, Yy + 8 * S, FLinearColor(1.f, 0.15f, 0.1f), 3.f * S);
@@ -6272,6 +6281,7 @@ void ATurHUD::DrawHUD()
 		Y(Imza, X, Hh - 12.f * S - Yuk(0.7f), 0.7f, Beyaz, false, false);
 		return;
 	}
+	if (O->bKvKesif && O->Faz == ETurFaz::Oyun && O->Mola == 0) { KesifPaneli(O, W, Hh); return; }   // Klasik showHud(false)
 	if (O->Faz == ETurFaz::Son && O->KvRaporVar()) { RaporPaneli(O, W, Hh); return; }
 	if (O->Faz == ETurFaz::Son)
 	{
