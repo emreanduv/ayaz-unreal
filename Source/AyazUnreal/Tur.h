@@ -326,6 +326,13 @@ public:
 	float KvSabitHedef(float Sp, float Yon) const;          // Klasik hedefHiz: viraj, öndeki araç, varış, hız sınırı
 	int32 YaziB = 0;    // Yazı boyutu: 0 Otomatik, 1 Küçük, 2 Normal, 3 Büyük, 4 Çok büyük
 	int32 YaziOto() const;
+	// Ayarlar ekranı (KervanAyar.cpp): taslak, kaydet, vazgeç, çıkış sorusu
+	bool bEfekt = true; float FmSes = 1.f; int32 GrafikB = 0;   // Ses efektleri; FM düzeyi; Grafik 0 Otomatik, 1 Düşük, 2 Orta, 3 Yüksek
+	bool Efk() const { return bSes && bEfekt; }                 // Klasik window.EFK
+	TMap<int32, int32> AyTaslak; bool bAySoru = false; float AyKay = 0.f, AyKayMax = 0.f, AySonuc = 0.f, AyTop = 0.f; int32 AyBekId = -1; double AySilT = -1.0;
+	int32 GrOto = 3, GrKare = 0; double GrSon = 0.0, GrYavas = 0.0;
+	int32 AyarOku(int32 K) const; void AyarYaz(int32 K, int32 V); int32 AyarDegisen() const; void AyarUygula(); bool AyarBas(int32 Id); void VeriSil();
+	void GrafikUygula(); void GrafikTick();
 	bool bHis = true;   // Klasik SAVE.his ("Sarsıntı ve titreşim"); Ayarlar ekranı gelince oradan açılıp kapanacak
 	double KvTitreSon = -1.0; int32 KvTitreN = 0;
 	UPROPERTY() TArray<class USoundBase*> KvKornaS;   // Ses_korna1–2 (GGBotNet CC0, iki vuruş)

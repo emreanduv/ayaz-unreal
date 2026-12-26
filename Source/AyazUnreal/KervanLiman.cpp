@@ -145,7 +145,7 @@ void ATurOyun::KvBelgeOde()
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = false;
 	KvToastGoster(T(TEXT("Belgeler tamam. Liman çıkış kapısına git"), TEXT("Permits ready. Go to the port exit gate")), FLinearColor::FromSRGBColor(FColor(143, 240, 164)), 2.6f);
 	KvSesYukle();
-	if (KvParaS.Num() && bSes) UGameplayStatics::PlaySound2D(this, KvParaS[FMath::RandHelper(KvParaS.Num())], 0.6f, FMath::FRandRange(0.94f, 1.06f));
+	if (KvParaS.Num() && Efk()) UGameplayStatics::PlaySound2D(this, KvParaS[FMath::RandHelper(KvParaS.Num())], 0.6f, FMath::FRandRange(0.94f, 1.06f));
 	KvTitre(30);
 }
 
