@@ -2748,7 +2748,7 @@ void ATurOyun::KvVincIlerle(float Dt, bool bGaz, float Hiz)
 void ATurOyun::KvVincKamera(const FVector& P, const FVector& Vinc, float Uz)
 {
 	// Klasik montaj kamerası: yük ile istif yerini birlikte kadraja alır, taşıma hattına dik yandan, yavaşça salınır
-	static const bool bHalF = bOto && FParse::Param(FCommandLine::Get(), TEXT("KvHalatFoto"));   // deneme: kamera görevlinin yanında (KvHalatTick)
+	static const bool bHalF = bOto && (FParse::Param(FCommandLine::Get(), TEXT("KvHalatFoto")) || FParse::Param(FCommandLine::Get(), TEXT("KvIsciFoto")));   // deneme: kamera görevlinin yanında (KvHalatTick)
 	if (KvDroneKam && !bHalF)
 	{
 		const FVector Mr((P.X + KvInB.X) * 0.5f, (P.Y + KvInB.Y) * 0.5f, FMath::Max(P.Z, KvInB.Z) * 0.55f + FMath::Min(P.Z, KvInB.Z) * 0.45f);
