@@ -103,7 +103,7 @@ void ATurOyun::VeriSil()
 {
 	// Klasik eraseData: kazanç, seferler ve ayarlar silinir. Dil ve öbür bölümün (İstanbul Turu) kayıtları kalır.
 	KvBitti.Reset(); KvPara = 0; KvKm = 0.f; KvMontK = 0; KvEtutM = 0; bKvDs = false; for (float& E : KvEnIyi) E = 0.f;
-	bSes = bTelsiz = bRadyo = bHis = bEfekt = true; YaziB = 0; FmSes = 1.f; GrafikB = 0; KvTema = 2; KvDirTip = 0; KvBoy = bOto ? 1 : 0; bKvSerit = bKvLimitle = bKvDestekIpucu = false;
+	bSes = bTelsiz = bRadyo = bHis = bEfekt = true; YaziB = 0; FmSes = 1.f; GrafikB = 0; KvTema = 2; KvDirTip = bDokunmatik ? 1 : 0; KvBoy = bOto ? 1 : 0; bKvSerit = bKvLimitle = bKvDestekIpucu = false;
 	IFileManager::Get().Delete(*KvKayitYolu()); IFileManager::Get().Delete(*FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")));
 	AyTaslak.Reset(); SesUygula(); GrafikUygula(); AyarKaydet();
 	Mola = 0; Menuye();
@@ -142,8 +142,8 @@ FLinearColor ATurHUD::Tema(FLinearColor C, bool bYazi, bool bTam) const
 	if (bYazi)
 	{
 		if (bGri) return En > 0.95f ? Rk(0x1d, 0x2e, 0x23, C.A) : En > 0.5f ? Rk(0x46, 0x57, 0x4b, C.A) : C;
-		if (C.G > C.R) return Rk(0x1f, 0x6f, 0x34, C.A);                       // artı
-		return C.G > 0.42f && C.B < C.G * 0.75f && C.R - C.G < 0.62f && C.B < 0.4f ? Rk(0x7a, 0x50, 0x00, C.A) : Rk(0xb3, 0x26, 0x1e, C.A);   // altın / eksi
+		if (C.G > C.R) return Rk(0x17, 0x5a, 0x29, C.A);                       // artı
+		return C.G > 0.42f && C.B < C.G * 0.75f && C.R - C.G < 0.62f && C.B < 0.4f ? Rk(0x7a, 0x50, 0x00, C.A) : Rk(0x96, 0x1a, 0x13, C.A);   // altın / eksi
 	}
 	if (En > 0.85f && bGri) return C.A < 0.6f ? Rk(0x2d, 0x4a, 0x36, FMath::Min(1.f, C.A * 1.3f)) : C;   // ince çizgi, soluk zemin
 	if (En < 0.2f && C.A > (bTam ? 0.61f : 0.45f)) { const float K = En / 0.2f; return Rk((uint8)(0xf5 - 26 * K), (uint8)(0xf0 - 28 * K), (uint8)(0xe3 - 38 * K), FMath::Max(C.A, 0.95f)); }   // panel zemini
@@ -171,7 +171,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	if (O->bKervan) Oyun.Add({ Telsiz, M(TEXT("Telsiz anonsları (refakat, merkez)"), TEXT("Radio calls (escort, dispatch)")), M(TEXT("Refakat aracı ve merkezden kısa telsiz anonsları."), TEXT("Short radio calls from the escort car and dispatch.")), AcKap });
 	Oyun.Add({ Grafik, M(TEXT("Grafik"), TEXT("Graphics")), M(TEXT("Otomatik cihaza göre seçer, takılırsa bir kademe iner. Düşük pil ve ısı için hafif çizer; Yüksek en keskin görüntü."), TEXT("Auto picks for your device and steps down if it stutters. Low draws light for battery and heat; High is the sharpest picture.")),
 		{ FString::Printf(TEXT("%s (%s)"), Gb[0][Di], Gb[FMath::Clamp(O->GrOto, 1, 3)][Di]), Gb[1][Di], Gb[2][Di], Gb[3][Di] } });
-	if (O->bKervan) Oyun.Add({ DirTip, M(TEXT("Direksiyon"), TEXT("Steering")), M(TEXT("Ok tuşları ya da ekranda çevrilen direksiyon simidi."), TEXT("Arrow buttons or an on-screen steering wheel.")), { M(TEXT("Oklar"), TEXT("Arrows")), M(TEXT("Direksiyon"), TEXT("Wheel")) } });
+	Oyun.Add({ DirTip, M(TEXT("Direksiyon"), TEXT("Steering")), M(TEXT("Ok tuşları ya da ekranda çevrilen direksiyon simidi."), TEXT("Arrow buttons or an on-screen steering wheel.")), { M(TEXT("Oklar"), TEXT("Arrows")), M(TEXT("Direksiyon"), TEXT("Wheel")) } });
 	Oyun.Add({ His, M(TEXT("Sarsıntı ve titreşim"), TEXT("Shake and vibration")), M(TEXT("Çarpma ve bozuk yolda kamera sarsıntısı ve titreşim."), TEXT("Camera shake and vibration on impacts and rough roads.")), AcKap });
 	if (O->bKervan) Oyun.Add({ Uzun, M(TEXT("Sefer uzunluğu"), TEXT("Trip length")), M(TEXT("Kısa sefer yolun bir bölümünü atlar; Tam sefer bütün yolu sürer."), TEXT("Short trip skips part of the road; Full trip drives all of it.")), { M(TEXT("Kısa"), TEXT("Short")), M(TEXT("Tam"), TEXT("Full")) } });
 	if (O->bKervan)
@@ -251,7 +251,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	const float Kdg = Gn(Kd, Ob, true) + 40.f * S, Vzg = Gn(Vz, Ob, true) + 40.f * S, By = Cy1 + (Ah - Dh) * 0.5f, Bx = Px + Pw - Pad - Kdg;
 	Hap(402, Bx, By, Kdg, Kd, N > 0, N > 0 && !O->bAySoru, Yesil, 0.f, Hh); Hap(401, Bx - Gp - Vzg, By, Vzg, Vz, false, N > 0 && !O->bAySoru, Yesil, 0.f, Hh);
 	const FString Dr = N ? FString::Printf(TEXT("%d%s"), N, bT ? TEXT(" değişiklik kaydedilmedi") : TEXT(" unsaved change(s)")) : O->AySonuc > 0.f ? M(TEXT("Ayarlar kaydedildi"), TEXT("Settings saved")) : M(TEXT("Kaydedilmemiş değişiklik yok"), TEXT("No unsaved changes"));
-	Y(Dr, X0, Cy1 + (Ah - Yuk(Ob)) * 0.5f, Ob, N ? Turuncu : O->AySonuc > 0.f ? Yesil : Sol, false, false, Bx - Gp * 2.f - Vzg - X0);
+	Y(Dr, X0, Cy1 + (Ah - Yuk(Ob)) * 0.5f, Ob, N ? FLinearColor(1.f, 0.62f, 0.3f) : O->AySonuc > 0.f ? Yesil : Sol, false, false, Bx - Gp * 2.f - Vzg - X0);
 	if (!O->bAySoru) return;
 	// kaydetmeden çıkış sorusu: Kaydet öne seçili; Esc soruyu kapatır, Ayarlar'da kalınır
 	O->DugmeR.Reset(); O->DugmeId.Reset();

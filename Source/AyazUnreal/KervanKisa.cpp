@@ -52,7 +52,7 @@ void ATurOyun::KvKisaGec()
 }
 
 FBox2D ATurOyun::DireksiyonR(float Hv) { const float S = Hv / 1080.f, B = 377.f * S, M = 28.f * S; return FBox2D(FVector2D(M, Hv - M - B), FVector2D(M + B, Hv - M)); }   // Klasik 136 px (yatay telefon)
-bool ATurOyun::KvTekerVar() const { return bKervan && bDokunmatik && KvDirTip == 1 && Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone && !bKvIndir; }
+bool ATurOyun::KvTekerVar() const { return bDokunmatik && KvDirTip == 1 && Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone && !bKvIndir; }
 
 void ATurOyun::KvTekerDokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv)
 {
@@ -71,6 +71,41 @@ float ATurOyun::KvTekerTick(float Dt, const bool* Basili)
 	if (KvDirPar >= 0 && !Basili[KvDirPar]) { KvDirPar = -1; KvDirBas = KvDirAci; KvDirBirT = 0.f; }
 	if (KvDirPar < 0 && KvDirAci != 0.f) { KvDirBirT += Dt; const float K = FMath::Min(1.f, KvDirBirT / 0.26f); KvDirAci = K >= 1.f ? 0.f : KvDirBas * FMath::Square(1.f - K); }
 	return KvDirAci / GDirEn;
+}
+
+// -KvDirDene (autoshot ile): gerçek dokunuş olaylarıyla iki parmak sınaması. Her satırın sonunda 1 olmalı.
+void ATurOyun::DirDene(float Dt)
+{
+	static int32 Ad = 0; static float T = 0.f, Y0 = 0.f, H0 = 0.f, YOk = 0.f; static FString Sn;
+	APlayerController* PC = GetWorld()->GetFirstPlayerController(); FVector2D Vp(1280, 720); if (GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
+	auto Dk = [PC](int32 Pr, ETouchType::Type Tp, const FVector2D& P) { PC->InputTouch(FTouchId(FInputDeviceId::CreateFromInternalId(0), (ETouchIndex::Type)Pr), Tp, P, 1.f, FPlatformTime::Cycles64()); };
+	auto Yaz = [](const TCHAR* A, bool b) { Sn += FString::Printf(TEXT(" %s %d"), A, b ? 1 : 0); };
+	const FBox2D R = DireksiyonR(Vp.Y); const FVector2D O = R.GetCenter(); const float Yc = R.GetSize().X * 0.45f;
+	auto Nk = [&](float A, float K) { return O + FVector2D(FMath::Cos(FMath::DegreesToRadians(A)), FMath::Sin(FMath::DegreesToRadians(A))) * Yc * K; };
+	const FVector2D Gz = DokunR(3, Vp.X, Vp.Y).GetCenter(), Fr = DokunR(2, Vp.X, Vp.Y).GetCenter();
+	auto Donus = [this]() { return FMath::FindDeltaAngleDegrees(Y0, Ben.Yaw); };
+	T += Dt; Ben.Rota.Reset(); OtoAdim = 0; OtoT = 0.f;   // deneme pilotu ve kendi kendine tur karışmasın
+	auto Gec = [&](float S) { if (T < S) return false; T = 0.f; ++Ad; return true; };
+	switch (Ad)
+	{
+	case 0: if (Gec(1.5f)) { bDokunmatik = true; Bas(1); Bas(70); if (!bKervan) Bas(10); else if (Arac != 0) AracDegis(0); Basla(); } break;
+	case 1: if (Gec(1.f)) { Yaz(TEXT("varsayilan_direksiyon"), KvDirTip == 1 && KvTekerVar()); Foto(TEXT("d1_ortada")); } break;
+	case 2: if (Gec(0.3f)) Dk(1, ETouchType::Began, Gz); break;
+	case 3: if (Gec(3.f)) { Yaz(TEXT("gaz"), Ben.Hiz > 3.f); Dk(0, ETouchType::Began, Nk(-90.f, 1.f)); Y0 = Ben.Yaw; H0 = Ben.Hiz; } break;
+	case 4: Dk(0, ETouchType::Moved, Nk(-90.f + FMath::Min(1.f, T / 0.3f) * 67.5f, 1.f + FMath::Min(1.f, T / 0.3f) * 1.6f));   // simidin dışına kayarak çevirir
+		if (T >= 0.5f && T - Dt < 0.5f) Foto(TEXT("d2_parmak_disarida"));
+		if (Gec(0.8f)) { Yaz(TEXT("disarida_tutar"), FMath::IsNearlyEqual(KvDirAci, 67.5f, 1.f)); Yaz(TEXT("saga_doner"), Donus() > 2.f); Yaz(TEXT("gaz_surer"), Ben.Hiz > H0); H0 = Ben.Hiz; YOk = Donus(); } break;
+	case 5: Dk(0, ETouchType::Moved, Fr); if (Gec(0.3f)) { Yaz(TEXT("tutan_parmak_frene_basmaz"), !bKvDokunFren && bKvDokunGaz); Yaz(TEXT("en_cok_135"), FMath::Abs(KvDirAci) <= 135.f); Dk(0, ETouchType::Ended, Fr); } break;
+	case 6: if (Gec(0.45f)) { Yaz(TEXT("birakinca_ortalanir"), KvDirAci == 0.f && KvDirPar < 0); Dk(2, ETouchType::Began, Fr); Dk(1, ETouchType::Ended, Gz); H0 = Ben.Hiz; } break;
+	case 7: if (Gec(0.8f)) { Yaz(TEXT("fren"), Ben.Hiz < H0 - 1.f); Dk(2, ETouchType::Ended, Fr); Dk(0, ETouchType::Began, Nk(-90.f, 1.f)); } break;
+	case 8: Dk(0, ETouchType::Moved, Nk(-90.f - FMath::Min(1.f, T / 0.2f) * 60.f, 1.f)); if (Gec(0.4f)) { Yaz(TEXT("sola"), FMath::IsNearlyEqual(KvDirAci, -60.f, 1.f)); MolaAc(); } break;
+	case 9: if (Gec(0.3f)) { Yaz(TEXT("molada_birakir"), KvDirPar < 0 && KvDirAci == 0.f); Dk(0, ETouchType::Ended, O); Bas(80); KvDirTip = 0; Dk(1, ETouchType::Began, Gz); } break;
+	case 10: if (Gec(1.5f)) { Y0 = Ben.Yaw; Foto(TEXT("d3_oklar")); Dk(0, ETouchType::Began, DokunR(1, Vp.X, Vp.Y).GetCenter()); } break;
+	case 11: if (Gec(0.8f)) { Yaz(TEXT("oklar_calisir"), Donus() > 2.f && !KvTekerVar()); Dk(0, ETouchType::Ended, O); Dk(1, ETouchType::Ended, Gz); KvDirTip = 1; Menuye(); Bas(90); } break;
+	case 12: if (Gec(0.4f)) { AyKay = AyKayMax * 0.6f; } break;
+	case 13: if (Gec(0.4f)) Foto(TEXT("d4_ayar")); break;
+	case 14: if (Gec(0.5f)) { UE_LOG(LogTemp, Warning, TEXT("DIRDENE %s:%s; direksiyonla donus %.1f derece"), bKervan ? TEXT("kervan") : TEXT("istanbul"), *Sn, YOk); FPlatformMisc::RequestExit(false); } break;
+	}
 }
 
 void ATurHUD::DireksiyonCiz(ATurOyun* O, float Hh)
