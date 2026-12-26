@@ -212,7 +212,7 @@ void ATurHUD::BelgePaneli(ATurOyun* O, float W, float Hh)
 		};
 		for (const auto& Q : Bedel) { Top += Q.Value; Satir(Q.Key, TEXT("-") + ATurOyun::KvTl(Q.Value), Sol, Neg); }
 		Satir(O->T(TEXT("Toplam"), TEXT("Total")), ATurOyun::KvTl(Top), Beyaz, Beyaz);
-		Yk += 16.f * S; const float Dh = DugY(74.f, 0.9f);
+		Yk += 16.f * S; const float Dh = FMath::Max(DugY(74.f, 0.9f), DokunBoy() - 12.f * S);
 		if (O->KvEtutVar())
 		{
 			int32 Ac = 0; for (const ATurOyun::FKvYolEngel& E : O->KvEt) Ac += O->KvEtutAcik(E) && !O->KvEtutGizli(E);

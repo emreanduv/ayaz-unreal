@@ -133,7 +133,7 @@ public:
 	// saat: 0 öğle, 1 gün batımı, 2 gece
 	void SaatAyarla(int32 Saat);
 	// sokak lambası ışığı (Gece.cpp): kameraya yakın lambaların altında az sayıda ışık
-	TArray<FVector> LambaYer; int32 GeceSaat = 0; float LambaCd = 1200.f, LambaBek = 0.f; TArray<int32> LambaAt; TArray<float> LambaGuc;
+	TArray<FVector> LambaYer; int32 GeceSaat = 0; float LambaCd = 1200.f, LambaBek = 0.f; TArray<int32> LambaAt; TArray<float> LambaGuc; TArray<bool> LambaSon; int32 LambaKademe = 3;   // Grafik kademesi (1 Düşük): ışık sayısı ona göre
 	UPROPERTY() TArray<class USpotLightComponent*> LambaL; void LambaIsikGuncelle(float Dt);
 	UPROPERTY() class UDirectionalLightComponent* GunesI;
 	UPROPERTY() class USkyLightComponent* GokI;
@@ -206,6 +206,8 @@ public:
 	UPROPERTY() UStaticMeshComponent* KuleSeg = nullptr;        // kule segmenti ve levhaları (vinç kaldırır; eyerler dorsede kalır)
 };
 
+// En küçük ekranın kısa kenarı, nokta: telefon 375 (iPhone SE, mini yan tutulunca), tablet 744 (iPad mini). Dokunma alanı burada da en az 44 nokta
+inline float TelNokta(bool bTablet) { return bTablet ? 744.f : 375.f; }
 struct FKvEngel { FVector2D P; float R; };   // trafiğin geçmeyeceği gövde noktası (yarıçap = yarı en)
 struct FKvRaporSatir { FString A, B; uint8 Renk = 0; };   // Sefer Raporu satırı: ad, değer, renk (1 kötü, 2 iyi)
 struct FKvIsaret { FVector P = FVector::ZeroVector; bool bTarandi = false, bKotu = false; };   // drone tarama işareti (Klasik world.markers)
@@ -353,7 +355,7 @@ public:
 	bool bEfekt = true; float FmSes = 1.f; int32 GrafikB = 0;   // Ses efektleri; FM düzeyi; Grafik 0 Otomatik, 1 Düşük, 2 Orta, 3 Yüksek
 	bool Efk() const { return bSes && bEfekt; }                 // Klasik window.EFK
 	// Ayarlar'da klavye ve kolla gezme: satırlar (içerik koordinatında üst, alt; başlık ve alt çubukta alt = 0), odaktaki düğme
-	struct FAyOge { TArray<int32> Id; float Y0 = 0.f, Y1 = 0.f; int32 Sec = 0; }; TArray<FAyOge> AyOge; int32 AyOdak = -1, AyOdakE = -1; float AyGor = 0.f;
+	struct FAyOge { TArray<int32> Id; float Y0 = 0.f, Y1 = 0.f; int32 Sec = 0; }; TArray<FAyOge> AyOge; TSet<int32> AyKesik;   /* kayan listede yarısı görünen düğmeler (boy denemesi saymaz) */ int32 AyOdak = -1, AyOdakE = -1; float AyGor = 0.f;
 	void AyarGez(int32 Dx, int32 Dy); void TusDene();
 	void DugmeDene(); FString KvZor; TArray<FString> KvDeneMetin() const;   // -KvDugmeDene: her düğme yazısı, dil ve yazı boyunda çakışma denetimi
 	float KvVirajBak(float Sp, float Sonra, float& DonS, float& Bit, float& Bas, float& Ilk) const; int32 KvVirajKarar(float Sp, float& VirS, bool bAgir, bool bMesgul, float& Don, float& DonS) const;   // 0 sus, 1 viraj, 2 dar viraj   // 150-330 m önde başlayan ilk virajın en keskin 60 m'si (derece), yeri ve bittiği yer; Sonra'ya kadarki yol söylenmiştir
@@ -651,5 +653,5 @@ private:
 	float S = 1.f, TB = 1.f, Ub = 1.f, Tbn = 0.9f, Kc = 1.f;   // Ub yazı boyutu ayarı, Tbn gövde tabanı, Kc sığdırma
 	bool bOlcum = false, bHam = false, bDokun = false, bDar = false, bDenet = false;
 	TSet<FString> Denetlenen;   // deneme
-	struct FKutu { FString Ad; FBox2D R; int32 Tur; }; TArray<FKutu> Kutular; void KutuEkle(const FString& Ad, float X, float Yy, float W, float Hh, int32 Tur); void KutuBak(ATurOyun* O, float W, float Hh);   // deneme: çakışma denetimi (Tur 0 yazı, 1 kart, 2 düğme, 3 harita)
+	struct FKutu { FString Ad; FBox2D R; int32 Tur; }; TArray<FKutu> Kutular; void KutuEkle(const FString& Ad, float X, float Yy, float W, float Hh, int32 Tur); void KutuBak(ATurOyun* O, float W, float Hh); void BoyBak(class ATurOyun* O, float W, float Hh); void DokunBuyut(class ATurOyun* O, float W, float Hh); float DokunBoy() const;   // DokunBoy: 44 nokta, piksel (dokunmatik değilse 0)   // deneme: çakışma denetimi (Tur 0 yazı, 1 kart, 2 düğme, 3 harita)
 };
