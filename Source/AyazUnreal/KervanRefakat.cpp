@@ -110,11 +110,16 @@ void ATurOyun::KvRefakatFoto(float Dt)
 {
 	static const bool bAc = FParse::Param(FCommandLine::Get(), TEXT("KvRefakatFoto"));
 	static int32 K = 0; static float T = 0.f; static ACameraActor* Km = nullptr;
-	if (!bAc || K > 8 || Faz != ETurFaz::Oyun || !EskortB || EskortB->IsHidden() || Ben.Hiz < 6.f) return;
+	if (!bAc || K > 12 || Faz != ETurFaz::Oyun || !EskortB || EskortB->IsHidden() || Ben.Hiz < 6.f) return;
 	T += Dt;
 	APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC) return;
 	ATurArac* A = K < 4 ? EskortA : EskortB;
-	if (K == 8) { if (T > 0.6f) { PC->SetViewTarget(PC->GetPawn()); ++K; } return; }
+	if (K >= 8 && K < 12)   // trafikte görünen bir araç: far ve stop
+	{
+		static TWeakObjectPtr<ATurArac> Tr; if (K == 8) { Tr = nullptr; for (const FTurSurucu& Tf : Trafikler) if (Tf.bOn && Tf.A && !Tf.A->IsHidden()) { Tr = Tf.A; break; } }
+		if (!Tr.IsValid()) { if (K > 8) K = 8; return; } A = Tr.Get();
+	}
+	if (K == 12) { if (T > 0.6f) { PC->SetViewTarget(PC->GetPawn()); ++K; } return; }
 	if (K % 2 == 0)
 	{
 		if (!Km) Km = GetWorld()->SpawnActor<ACameraActor>();
@@ -125,5 +130,5 @@ void ATurOyun::KvRefakatFoto(float Dt)
 		Km->GetCameraComponent()->SetFieldOfView(50.f); Km->GetCameraComponent()->bConstrainAspectRatio = false;
 		PC->SetViewTarget(Km); T = 0.f; ++K;
 	}
-	else if (T > 1.2f) { static const TCHAR* Ad[4] = { TEXT("ref_on_a"), TEXT("ref_arka_a"), TEXT("ref_on_b"), TEXT("ref_arka_b") }; Foto(Ad[K / 2]); ++K; T = -0.6f; }
+	else if (T > 1.2f) { static const TCHAR* Ad[6] = { TEXT("ref_on_a"), TEXT("ref_arka_a"), TEXT("ref_on_b"), TEXT("ref_arka_b"), TEXT("trafik_on"), TEXT("trafik_arka") }; Foto(Ad[K / 2]); ++K; T = -0.6f; }
 }
