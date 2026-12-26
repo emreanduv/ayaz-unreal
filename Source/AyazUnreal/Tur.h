@@ -287,6 +287,9 @@ public:
 	UPROPERTY() ATurArac* Dorse = nullptr;
 	UPROPERTY() ATurArac* EskortA = nullptr;
 	UPROPERTY() UStaticMeshComponent* EskortLamba = nullptr;
+	UPROPERTY() ATurArac* EskortB = nullptr;                    // arkadaki refakat (Klasik ESC2: kanat ve kule)
+	UPROPERTY() UStaticMeshComponent* EskortLambaB = nullptr;
+	FVector2D KvEskortBP = FVector2D(-1e6f, -1e6f); float KvEskortBYaw = 0.f, EskortBS = -1.f, EskortBOf = 2.3f;
 	FVector2D KvEskortP = FVector2D::ZeroVector; float KvEskortYaw = 0.f;   // eskortun düzlem konumu (trafik ondan geçmesin)
 	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, AltyaziT = 0.f;
 	int32 KanatHasar = 0; bool bTelSantiye = false, bTelTeslim = false;
@@ -378,6 +381,7 @@ public:
 	int32 KvSpanzetN = 0;          // CI
 	UPROPERTY() ATurArac* DorseKanat = nullptr;
 	UPROPERTY() ATurArac* DorseKasa = nullptr;
+	UPROPERTY() ATurArac* DorseKule = nullptr;
 	UPROPERTY() TArray<class USoundBase*> KvSpanzetS;   // Ses_spanzet1–2 (spanzet cırcırı; Klasik blip(400,700,.2))
 	int32 KvSpanzetI = 0;
 	void KvSeferBaslat(int32 N);
@@ -434,6 +438,7 @@ public:
 	void KvHalkaKur();
 	bool KvAgirYuk() const { return KvIs == TEXT("kanat") || KvIs == TEXT("nasel") || KvIs == TEXT("kule") || KvIs == TEXT("aktarma") || KvIs == TEXT("hub"); }   // Klasik HEAVY
 	bool KvKanat() const { return KvIs == TEXT("kanat"); }
+	bool KvKule() const { return KvIs == TEXT("kule"); }
 	bool KvAgirBak(const FVector2D& P, const FVector2D& Dk, float Ahead) const;   // Klasik c.agir yol eğrisi denetimi
 	// Mola (Emre'nin kuralı G128; Klasik pauseGame/#pause, #setp, #help): 0 yok, 1 mola ekranı, 2 ayarlar, 3 Nasıl Oynanır. Oyunda Mola > 0 iken her şey durur.
 	int32 Mola = 0;
