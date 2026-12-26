@@ -145,6 +145,10 @@ public:
 	ATurArac();
 	void Kur(ACity* G, int32 InModel, FLinearColor Boya, const FString& Plaka);
 	void KurGercek(int32 InModel, UStaticMesh* M);
+	// refakat kamyoneti (KervanRefakat.cpp): beyaz boya, tepe lambası, GENİŞ YÜK levhaları
+	void RefakatKur(ACity* G); void RefakatDil(bool bTr); void TepeYak(bool bIlk);
+	UPROPERTY() TArray<UStaticMeshComponent*> Tepe;
+	UPROPERTY() TArray<class UTextRenderComponent*> LevhaYz;
 	static constexpr float GercekYaw = 90.f;   // glTF: ön −Y → UE +X
 	void Isik(float T);
 	void FarKur();              // oyuncu aracına far takar (boy kurulduktan sonra)
@@ -165,6 +169,7 @@ public:
 	UPROPERTY() TArray<UStaticMeshComponent*> Dortlu;
 	int32 SinyalYan = 0;   // 1 sol, 2 sağ, 3 dörtlü
 	void DortluKur(UStaticMesh* Kup, UMaterialInterface* Mt);
+	UPROPERTY() TArray<UStaticMeshComponent*> Lamba; void LambaKur(class ACity* G);   // far ve stop camları (gün batımı ve gece)
 	void DortluYak(bool bYan);
 	void SinyalKur(UStaticMesh* Kup, UMaterialInterface* Mt);   // oyuncunun aracı ve dorseleri
 	void SinyalYak(int32 Yan);
@@ -293,9 +298,9 @@ public:
 	UPROPERTY() TArray<UStaticMesh*> GercekAraba;
 	UPROPERTY() ATurArac* Dorse = nullptr;
 	UPROPERTY() ATurArac* EskortA = nullptr;
-	UPROPERTY() UStaticMeshComponent* EskortLamba = nullptr;
 	UPROPERTY() ATurArac* EskortB = nullptr;                    // arkadaki refakat (Klasik ESC2: kanat ve kule)
-	UPROPERTY() UStaticMeshComponent* EskortLambaB = nullptr;
+	void KvRefakatFoto(float Dt); void KvDilYaz();   // dünyadaki yazılar: refakat levhası, EDS
+	float KvBekleYeri(float Nom, bool bSon) const; float KvBekS[2] = { 101.f, 101.f };   // arkadaki kamyonetin rota başı ve sonu bekleme yeri
 	FVector2D KvEskortBP = FVector2D(-1e6f, -1e6f); float KvEskortBYaw = 0.f, EskortBS = -1.f, EskortBOf = 2.3f;
 	FVector2D KvEskortP = FVector2D::ZeroVector; float KvEskortYaw = 0.f;   // eskortun düzlem konumu (trafik ondan geçmesin)
 	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, AltyaziT = 0.f;
