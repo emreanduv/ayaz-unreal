@@ -67,6 +67,7 @@ void ATurOyun::KvSahaKur()
 	if (KvVincB) { KvVincB->SetActorHiddenInGame(!bKule); if (bKule) { KvVincB->Yonel(FVector(H->KuleP.X, H->KuleP.Y, 0.f) * 100.f, 0.f); KvVincB->Hal(); } }
 	if (KvVinc) KvVinc->SetActorHiddenInGame(bKule);
 	KvIsaretciKur(KvVinc, H->KvHedef); KvIsaretciKur(KvVincB, H->KuleP);
+	KvKuleEkipKur();
 	if (H->KvYakinT) H->KvYakinT->SetVisibility(!bKule, true);
 	H->VincEngel(bKule);
 	KvKuleGoster();
@@ -102,6 +103,39 @@ void ATurOyun::KvIsaretciKur(AKvVinc* V, const FVector2D& Bak)
 		Tak(El + Yn * 3.5f + FVector(0, 0, 12.f), FVector(0.014f, 0.014f, 0.15f));
 	}
 	if (bOto) UE_LOG(LogTemp, Warning, TEXT("KERVAN tam isaretci: (%.1f, %.1f) zemin %.2f, vince %.1f m, tira %.1f m"), P.X, P.Y, H->Z(P), FVector2D::Distance(P, C), FVector2D::Distance(P, H->KvHedef));
+}
+
+void ATurOyun::KvKuleEkipKur()
+{
+	// Klasik saha.js: kule tabanında üç kişilik montaj ekibi (kt = u −46, w −10 çevresinde) ve vincin önünde kolunu kaldırmış ikinci işaretçi (u −39, w −3).
+	// Klasik'te saha her seferde kuruludur, ekip de; burada da her sürüşte durur. Klasik (u, w) → Modern: P − u·D − w·Rt (KuleP = P + 46·D + 10·Rt ile aynı eşleme).
+	// Yön Klasik ry'den: yüz (u, w) = (−cos ry, sin ry) → D·cos ry − Rt·sin ry. Her biri 0,45 m'lik katı daire (Klasik'te işçiler katı dünyadadır).
+	if (bKvEkip || !bKervan || !G || !H || !H->bVincVar) return;
+	bKvEkip = true;
+	const FVector2D P = H->KvHedef, D = H->SekiF, Rt(-D.Y, D.X);
+	struct FUye { float U, W, Ry; FColor Baret, Yelek; const TCHAR* An; };
+	const FColor Beyaz(0xf4, 0xf4, 0xf0), Turuncu(0xff, 0x7a, 0x12), Sari(0xff, 0xd2, 0x1f), Mavi(0x3b, 0x6f, 0xd1);
+	const FUye Ekip[] = {
+		{ -46.f + 6.f, -10.f - 2.f, 1.2f, Beyaz, Turuncu, TEXT("Idle_Loop") },
+		{ -46.f + 4.f, -10.f + 5.f, 2.4f, Sari, Turuncu, TEXT("Idle_FoldArms_Loop") },
+		{ -46.f - 5.f, -10.f + 4.f, -2.2f, Mavi, Sari, TEXT("Idle_Talking_Loop") },
+		{ -39.f, -3.f, -1.9f, Beyaz, Turuncu, TEXT("Idle_Torch_Loop") },   // işaretçi: Klasik {isaret:1}, sol kol havada
+	};
+	int32 Say = 0;
+	for (const FUye& E : Ekip)
+	{
+		const FVector2D Q = P - D * E.U - Rt * E.W, F = D * FMath::Cos(E.Ry) - Rt * FMath::Sin(E.Ry);
+		FKvKiyafet K; K.Baret = E.Baret; K.Yelek = E.Yelek; float Tb = 0.f;
+		USkeletalMeshComponent* M = KvIsciKur(H, H->GetRootComponent(), G, K, Tb);
+		if (!M) return;
+		M->SetCachedMaxDrawDistance(16000.f); M->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+		M->SetWorldLocationAndRotation(FVector(Q.X * 100.f, Q.Y * 100.f, H->Z(Q) * 100.f + Tb), FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X)) - 90.f, 0));
+		UAnimSequence* An = KvIsciHareket(E.An); const bool bIst = An != nullptr; if (!An) An = KvIsciHareket(TEXT("Idle_Loop"));
+		if (An) M->PlayAnimation(An, true);
+		H->EngelDaire(Q, 0.45f); ++Say;
+		if (bOto) UE_LOG(LogTemp, Warning, TEXT("KERVAN tam ekip: %s (%.1f, %.1f) zemin %.2f, kuleye %.1f m, tira %.1f m, hareket %s"), E.An, Q.X, Q.Y, H->Z(Q), FVector2D::Distance(Q, H->KuleP), FVector2D::Distance(Q, P), bIst ? TEXT("var") : TEXT("yok (Idle_Loop)"));
+	}
+	UE_LOG(LogTemp, Warning, TEXT("KERVAN saha ekibi: %d isci (kule tabaninda 3, isaretci 1)"), Say);
 }
 
 void ATurOyun::KvKuleGoster()
@@ -166,6 +200,7 @@ void ATurOyun::KvMontajBasla()
 	KvInH = FMath::Max(KvInA.Z, KvInB.Z) + (bKvMontaj ? 500.f : 700.f);   // Klasik MT.H
 	Dorse->SpanzetGoster(false);
 	S->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	KvVincSes(1);
 	KvVincB->Yonel(KvInA, 0.f);
 	KvHalatBasla();
 	KvMontajTick(0.f, false);

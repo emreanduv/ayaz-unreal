@@ -2747,6 +2747,7 @@ void ATurOyun::KvIndirBasla()
 	KvInH = FMath::Max(KvInA.Z, KvInB.Z) + 700.f;   // Klasik MT.H: +7 m (tırın kabini ve kapı direkleri altta kalır)
 	Dorse->SpanzetGoster(false);
 	Dorse->KasaKok->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	KvVincSes(1);
 	if (!KvTakoz.Num())
 		for (int32 k = 0; k < 6; ++k)
 		{
@@ -2789,6 +2790,14 @@ void ATurOyun::KvVincKamera(const FVector& P, const FVector& Vinc, float Uz)
 {
 	// Klasik montaj kamerası: yük ile istif yerini birlikte kadraja alır, taşıma hattına dik yandan, yavaşça salınır
 	static const bool bHalF = bOto && (FParse::Param(FCommandLine::Get(), TEXT("KvHalatFoto")) || FParse::Param(FCommandLine::Get(), TEXT("KvIsciFoto")));   // deneme: kamera görevlinin yanında (KvHalatTick)
+	if (KvDroneKam && bKvEkipFoto)
+	{
+		// deneme karesi (k28i): kule tabanındaki montaj ekibi ve işaretçi, saha girişinden yarım kuleye bakış
+		const FVector2D D = H->SekiF, Rt(-D.Y, D.X), C = H->KvHedef + D * 26.f + Rt * 1.f, Hd = H->KvHedef + D * 44.f + Rt * 6.f;
+		const FVector Cp(C.X * 100.f, C.Y * 100.f, (H->Z(C) + 3.2f) * 100.f), Hp(Hd.X * 100.f, Hd.Y * 100.f, (H->Z(Hd) + 1.6f) * 100.f);
+		KvDroneKam->SetActorLocationAndRotation(Cp, (Hp - Cp).Rotation());
+		return;
+	}
 	if (KvDroneKam && !bHalF)
 	{
 		const FVector Mr((P.X + KvInB.X) * 0.5f, (P.Y + KvInB.Y) * 0.5f, FMath::Max(P.Z, KvInB.Z) * 0.55f + FMath::Min(P.Z, KvInB.Z) * 0.45f);
@@ -2803,7 +2812,7 @@ void ATurOyun::KvVincKamera(const FVector& P, const FVector& Vinc, float Uz)
 
 void ATurOyun::KvVincBitisSes()
 {
-	KvSesYukle(); KvTitre(30);
+	KvSesYukle(); KvTitre(30); KvVincSes(2);
 	if (KvEdsSes.Num() && Efk()) UGameplayStatics::PlaySound2D(this, KvEdsSes[0], 0.6f, 1.12f * FMath::FRandRange(0.94f, 1.06f));
 }
 
@@ -5062,6 +5071,7 @@ void ATurOyun::Tick(float Dt)
 	if (!PC || !H || !Ben.A) return;
 	auto Basili = [PC](const FKey& K) { return PC->IsInputKeyDown(K); };
 	auto Vur = [PC](const FKey& K) { return PC->WasInputKeyJustPressed(K); };
+	KvVincSesTick(Dt);
 	if (bArkaIstek) { bArkaIstek = false; MolaAc(); }   // arka plandan dönünce oyuncu oyunu mola ekranında bulur
 
 	float Mx = 0, My = 0; Uzerinde = -1;
@@ -5569,8 +5579,8 @@ void ATurOyun::Tick(float Dt)
 			case 59: UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 indirme: vinc %d, gazsiz ilerleme %.3f (0 olmali), dugme TESLIM %d"), bKvIndir ? 1 : 0, KvIndirP, KvTeslimDugme() ? 1 : 0); Foto(TEXT("k28e_indirme_bas")); KvRuz = 7.f; if (APlayerController* Pk = GetWorld()->GetFirstPlayerController()) Pk->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W, IE_Pressed, 1.f)); break;
 			case 60: Foto(TEXT("k28f_indirme_havada")); KvRuz = 14.4f; KvDeneP = KvIndirP; break;
 			case 61: UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 indirme sert ruzgar: %.1f m/s, ilerleme %.3f -> %.3f (ayni olmali), durdu %d, hasar %.2f"), KvRuz, KvDeneP, KvIndirP, bKvIndirDur ? 1 : 0, KvHasar); Foto(TEXT("k28g_indirme_ruzgar")); KvRuz = 6.f; break;
-			case 62: Foto(TEXT("k28h_indirme_inis")); break;
-			case 63: UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 indirme sonu: ilerleme %.2f, vinc %d, faz %d"), KvIndirP, bKvIndir ? 1 : 0, (int32)Faz); break;
+			case 62: Foto(TEXT("k28h_indirme_inis")); FotoSonra([this]() { bKvEkipFoto = true; }); break;
+			case 63: Foto(TEXT("k28i_saha_ekibi")); FotoSonra([this]() { bKvEkipFoto = false; }); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 indirme sonu: ilerleme %.2f, vinc %d, faz %d"), KvIndirP, bKvIndir ? 1 : 0, (int32)Faz); break;
 			case 64: if (APlayerController* Pk = GetWorld()->GetFirstPlayerController()) Pk->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W, IE_Released, 1.f)); break;
 			case 65: Foto(TEXT("k28_sefer1_sonuc")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sonuc: faz %d (3 olmali), sonuc %d, teslim suresi %.1f sn, drone %d"), (int32)Faz, Sonuc, KvTeslimSure, bKvDrone ? 1 : 0); break;
 			// yük hasarı (Klasik driveLogic): yol dışı ve sabit engel; ardından gecikmeli, cezalı, hasarlı teslim raporu ve kaydın geri okunması
@@ -6423,8 +6433,8 @@ void ATurHUD::YardimPaneli(ATurOyun* O, float W, float Hh)
 		Kart(O->T(TEXT("Lisanslar ve kaynaklar"), TEXT("Licences and sources")), [&]()
 		{
 			Metin(O->T(
-				TEXT("Harita ve yol verisi: © OpenStreetMap katkıcıları (ODbL), rotalar OSRM ile. Yükseklik: SRTM 1\" (NASA/USGS, kamu malı). 3B motor: Unreal Engine (Epic Games); gökyüzü ve bulutlar motorun kendi gök sistemi. Yazı tipleri: Roboto (Apache 2.0); tabelalarda Inter (© The Inter Project Authors, SIL OFL 1.1). Asfalt, zemin, beton ve sıva dokuları; ağaç, çalı ve ot modelleri, yük kasaları (wooden_crate_01): Poly Haven (CC0). Trafikteki otomobiller: comrade1280'in \"Generic passenger car pack\" modeli, Sketchfab (CC BY 4.0). Karşıdan gelen aracın kornası: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). Sinyal tıkı: artemditkovsky, Freesound (CC0). EDS kamerasının bip sesi, spanzet cırcırı, para ve yazar kasa sesi: ElevenLabs ses efekti. Telsiz anonsları: yapımcının kendi sesi (ElevenLabs ses klonu). Müzik: Mr. Anduv! FM, yapımcının kendi şarkıları. Tır, dorse, kanat, eskort aracı ve diğer çizim ve modeller bizim."),
-				TEXT("Map and road data: © OpenStreetMap contributors (ODbL), routes via OSRM. Elevation: SRTM 1\" (NASA/USGS, public domain). 3D engine: Unreal Engine (Epic Games); sky and clouds from the engine's own sky system. Fonts: Roboto (Apache 2.0); Inter on signs (© The Inter Project Authors, SIL OFL 1.1). Asphalt, ground, concrete and plaster textures; tree, shrub and grass models, cargo crates (wooden_crate_01): Poly Haven (CC0). Traffic cars: \"Generic passenger car pack\" by comrade1280, Sketchfab (CC BY 4.0). Oncoming car horn: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). Indicator tick: artemditkovsky, Freesound (CC0). Speed camera beep, strap ratchet, coins and cash register: ElevenLabs sound effects. Radio calls: the developer's own voice (ElevenLabs voice clone). Music: Mr. Anduv! FM, the developer's own songs. The truck, trailer, blade, escort car and other drawings and models are our own.")));
+				TEXT("Harita ve yol verisi: © OpenStreetMap katkıcıları (ODbL), rotalar OSRM ile. Yükseklik: SRTM 1\" (NASA/USGS, kamu malı). 3B motor: Unreal Engine (Epic Games); gökyüzü ve bulutlar motorun kendi gök sistemi. Yazı tipleri: Roboto (Apache 2.0); tabelalarda Inter (© The Inter Project Authors, SIL OFL 1.1). Asfalt, zemin, beton ve sıva dokuları; ağaç, çalı ve ot modelleri, yük kasaları (wooden_crate_01): Poly Haven (CC0). Trafikteki otomobiller: comrade1280'in \"Generic passenger car pack\" modeli, Sketchfab (CC BY 4.0). Karşıdan gelen aracın kornası: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). Sinyal tıkı: artemditkovsky, Freesound (CC0). Vinç ve bariyer sesleri: GGBotNet, artisticdude ve rubberduck (OpenGameArt) ile craigsmith (Freesound) kayıtlarından türetildi (hepsi CC0). EDS kamerasının bip sesi, spanzet cırcırı, para ve yazar kasa sesi: ElevenLabs ses efekti. Telsiz anonsları: yapımcının kendi sesi (ElevenLabs ses klonu). Müzik: Mr. Anduv! FM, yapımcının kendi şarkıları. Tır, dorse, kanat, eskort aracı ve diğer çizim ve modeller bizim."),
+				TEXT("Map and road data: © OpenStreetMap contributors (ODbL), routes via OSRM. Elevation: SRTM 1\" (NASA/USGS, public domain). 3D engine: Unreal Engine (Epic Games); sky and clouds from the engine's own sky system. Fonts: Roboto (Apache 2.0); Inter on signs (© The Inter Project Authors, SIL OFL 1.1). Asphalt, ground, concrete and plaster textures; tree, shrub and grass models, cargo crates (wooden_crate_01): Poly Haven (CC0). Traffic cars: \"Generic passenger car pack\" by comrade1280, Sketchfab (CC BY 4.0). Oncoming car horn: GGBotNet, \"Car Sound Effects Pack\", OpenGameArt (CC0). Indicator tick: artemditkovsky, Freesound (CC0). Crane and barrier sounds: derived from recordings by GGBotNet, artisticdude and rubberduck (OpenGameArt) and craigsmith (Freesound), all CC0. Speed camera beep, strap ratchet, coins and cash register: ElevenLabs sound effects. Radio calls: the developer's own voice (ElevenLabs voice clone). Music: Mr. Anduv! FM, the developer's own songs. The truck, trailer, blade, escort car and other drawings and models are our own.")));
 		});
 		YrSatir.Add({ TEXT("Bir Mr. Anduv! yapımıdır."), FString(), Yk + 6.f * S, 3 }); Yk += Lt + 18.f * S;
 		YrBoy = Yk;
