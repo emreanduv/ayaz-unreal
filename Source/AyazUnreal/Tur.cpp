@@ -3189,10 +3189,10 @@ void ATurOyun::Bas(int32 Id)
 	case 31: Menuye(); break;
 	// mola (Klasik #pause): Devam · Yeniden Başla · Aracı yola çıkar · Ayarlar · Ana Menü
 	case 85: MolaAc(); break;
-	case 80: if (Mola == 0) break; Mola = 0; MolaMenuT = -1.0; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = bKvBelge || bKvKesif; break;
+	case 80: if (Mola == 0) break; Mola = MolaDon; MolaDon = 0; MolaMenuT = -1.0; if (Mola == 4) break; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = bKvBelge || bKvKesif; break;
 	case 81: if (Faz == ETurFaz::Oyun) Basla(); break;
-	case 82: if (bKervan && Faz == ETurFaz::Oyun && Mola == 1) { Bas(80); Kurtar(); } break;
-	case 84: if (Faz == ETurFaz::Oyun && Mola == 1) { Mola = 2; AyTaslak.Reset(); bAySoru = false; AyKay = 0.f; } break;
+	case 82: if (bKervan && Faz == ETurFaz::Oyun && Mola == 1) { Bas(80); if (Mola == 0) Kurtar(); } break;   // aktarma ekranında tır zaten yolda
+	case 84: if (Faz == ETurFaz::Oyun && Mola == 1) { Mola = 2; AyTaslak.Reset(); bAySoru = false; AyKay = 0.f; AyOdak = -1; } break;
 	// Nasıl Oynanır (Klasik openHelp/hClose): moladan (pHelp) ya da ayarlardan (sHelp) açılır, Kapat geldiği ekrana döner
 	case 87: if (Mola == 1 || Mola == 2) { YardimDon = Mola; Mola = 3; YardimKay = 0.f; } break;
 	case 88: if (Mola == 3) Mola = YardimDon == 1 && Faz == ETurFaz::Oyun ? 1 : 2; break;
@@ -3206,7 +3206,7 @@ void ATurOyun::Bas(int32 Id)
 		break;
 	}
 	// ayarlar (Klasik #setp): menüden ya da moladan açılır
-	case 90: if (Faz == ETurFaz::Menu) { Mola = 2; AyTaslak.Reset(); bAySoru = false; AyKay = 0.f; } break;
+	case 90: if (Faz == ETurFaz::Menu) { Mola = 2; AyTaslak.Reset(); bAySoru = false; AyKay = 0.f; AyOdak = -1; } break;
 	case 91:
 		if (bAySoru) { bAySoru = false; break; }   // Esc soruyu kapatır
 		if (AyarDegisen() > 0) { bAySoru = true; break; }
@@ -3231,8 +3231,8 @@ void ATurOyun::Bas(int32 Id)
 void ATurOyun::MolaAc()
 {
 	// Klasik pauseGame: yalnız oyun sırasında; girişler sıfırlanır, oyun adımı durur (Tick'te Mola > 0 iken sürüş, trafik, sayaçlar işlemez)
-	if (Faz != ETurFaz::Oyun || Mola != 0) return;
-	Mola = 1; MolaMenuT = -1.0; ++MolaN;
+	if (Faz != ETurFaz::Oyun || (Mola != 0 && Mola != 4)) return;
+	MolaDon = Mola; Mola = 1; MolaMenuT = -1.0; ++MolaN;
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = true;
 	UE_LOG(LogTemp, Log, TEXT("KERVAN mola acildi (%d)"), MolaN);
 }
@@ -5040,13 +5040,17 @@ void ATurOyun::Tick(float Dt)
 	};
 	auto AyarTus = [&]()
 	{
-		// Esc / B kapatır (değişiklik varsa sorar), Enter kaydeder; tekerlek, oklar ve sol çubuk kaydırır
+		// Esc / B kapatır (değişiklik varsa sorar); oklar ve yön tuşları satır ve seçenek arasında gezer, Boşluk / Enter / A seçer. Odak yokken Enter kaydeder. Tekerlek ve sol çubuk kaydırır
+		if (Vur(EKeys::LeftMouseButton)) AyOdak = -1;
 		if (Vur(EKeys::Escape) || Vur(EKeys::Gamepad_FaceButton_Right)) { Bas(91); return; }
+		if (Vur(EKeys::Up) || Vur(EKeys::Gamepad_DPad_Up)) { AyarGez(0, -1); return; }
+		if (Vur(EKeys::Down) || Vur(EKeys::Gamepad_DPad_Down)) { AyarGez(0, 1); return; }
+		if (Vur(EKeys::Left) || Vur(EKeys::Gamepad_DPad_Left)) { AyarGez(-1, 0); return; }
+		if (Vur(EKeys::Right) || Vur(EKeys::Gamepad_DPad_Right)) { AyarGez(1, 0); return; }
+		if (AyOdak >= 0 && (Vur(EKeys::Enter) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) { Bas(AyOdak); return; }
 		if (Vur(EKeys::Enter)) { if (bAySoru) Bas(404); else if (AyarDegisen() > 0) Bas(402); return; }
 		if (bAySoru) return;
 		const float Px = VP.Y / 1080.f; float Dy = -PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY) * 900.f * Px * Dt;
-		if (Basili(EKeys::Up) || Basili(EKeys::Gamepad_DPad_Up)) Dy -= 900.f * Px * Dt;
-		if (Basili(EKeys::Down) || Basili(EKeys::Gamepad_DPad_Down)) Dy += 900.f * Px * Dt;
 		if (Vur(EKeys::MouseScrollUp)) Dy -= 140.f * Px;
 		if (Vur(EKeys::MouseScrollDown)) Dy += 140.f * Px;
 		AyKay = FMath::Clamp(AyKay + Dy, 0.f, AyKayMax);
@@ -5060,6 +5064,7 @@ void ATurOyun::Tick(float Dt)
 	case ETurFaz::Menu:
 		if (Mola == 3) { YardimTus(); break; }
 		if (Mola == 2) { AyarTus(); break; }
+		if (Vur(EKeys::O) || Vur(EKeys::Gamepad_FaceButton_Top)) { Bas(90); break; }   // Ayarlar
 		if (Vur(EKeys::Left) || Vur(EKeys::A)) Bas(40);
 		if (Vur(EKeys::Right) || Vur(EKeys::D)) Bas(41);
 		if (Vur(EKeys::One)) Bas(10);
@@ -5075,10 +5080,12 @@ void ATurOyun::Tick(float Dt)
 		// Klasik: Esc / P molayı açar ve kapatır; oyun kolunda Start (Klasik baslat → P), B geri (Klasik geriMenu)
 		if (Mola == 3) { YardimTus(); break; }
 		if (Mola == 2) { AyarTus(); break; }
+		if (Mola == 4 && (Vur(EKeys::Escape) || Vur(EKeys::P) || Vur(EKeys::Gamepad_Special_Right))) { MolaAc(); break; }
 		if (Mola == 4) { KvKisaT += Dt; if (bKvTam) { if (KvKisaT > 1.f && KvKisaT - Dt <= 1.f) Foto(TEXT("tam_aktarma_1")); if (KvKisaT > 2.8f && KvKisaT - Dt <= 2.8f) Foto(TEXT("tam_aktarma_2")); if (KvKisaT > 3.4f) Bas(121); } else if (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Enter) || Vur(EKeys::Gamepad_FaceButton_Bottom)) KvKisaGec(); break; }
 		if (Mola == 1)
 		{
 			if (Vur(EKeys::Escape) || Vur(EKeys::P) || Vur(EKeys::Gamepad_Special_Right) || Vur(EKeys::Gamepad_FaceButton_Right) || Vur(EKeys::Enter) || Vur(EKeys::Gamepad_FaceButton_Bottom)) Bas(80);
+			else if (Vur(EKeys::O) || Vur(EKeys::Gamepad_FaceButton_Top)) Bas(84);   // Ayarlar
 			break;
 		}
 		if (Vur(EKeys::Escape) || Vur(EKeys::P) || Vur(EKeys::Gamepad_Special_Right)) { MolaAc(); break; }
@@ -5109,6 +5116,7 @@ void ATurOyun::Tick(float Dt)
 	{
 		OtoT += Dt;
 		if (OtoT > 5.f) ++OtoKare;
+		if (static const bool bTus = FParse::Param(FCommandLine::Get(), TEXT("KvTusDene")); bTus) { TusDene(); return; }
 		// bir önceki karede çekilen fotoğraf çizildi: ertelenen kamera/sahne değişimi şimdi
 		if (FotoSonraIs && GFrameCounter > FotoSonraKare) { TFunction<void()> Is = MoveTemp(FotoSonraIs); FotoSonraIs.Reset(); Is(); }
 		auto FotoSonra = [this](TFunction<void()> Is) { FotoSonraIs = MoveTemp(Is); FotoSonraKare = GFrameCounter; };
