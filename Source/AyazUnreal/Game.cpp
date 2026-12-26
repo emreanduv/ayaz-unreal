@@ -433,6 +433,8 @@ void AAyazGameMode::BeginPlay()
 	int32 AutoMode = 1;
 	FParse::Value(FCommandLine::Get(), TEXT("automode="), AutoMode);
 	if (bAuto) Mode = AutoMode;
+	bAyArayuz = bAuto && FParse::Param(FCommandLine::Get(), TEXT("AyazArayuz"));
+	if (bAuto && FParse::Param(FCommandLine::Get(), TEXT("KvDokun"))) bTouchUI = true;   // deneme: telefon düzeni
 	if (bAuto && (ShotDir == TEXT("saved") || ShotDir.IsEmpty())) ShotDir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AutoShots")));
 	if (bAuto) UE_LOG(LogTemp, Log, TEXT("AYAZ autoshot dir %s"), *ShotDir);
 	PlaceAtStart();
@@ -712,6 +714,40 @@ void AAyazGameMode::Shot(const TCHAR* Name)
 {
 	FScreenshotRequest::RequestScreenshot(FPaths::Combine(ShotDir, FString(Name) + TEXT(".png")), true, false);
 	UE_LOG(LogTemp, Log, TEXT("AYAZ shot %s"), Name);
+	ShotAd = Name;
+}
+
+// -AyazArayuz (autoshot ile): bütün ekranları yarım saniyede bir gezer; durumlar elle kurulur
+void AAyazGameMode::ArayuzGez(float Dt)
+{
+	static const TCHAR* Ad[] = { TEXT("z00_dil"), TEXT("z01_serbest"), TEXT("z02_kovala"), TEXT("z03_antrepo"), TEXT("z04_cizgi"), TEXT("z05_sahil"), TEXT("z06_gerisayim"), TEXT("z07_kovalamaca"),
+		TEXT("z08_son_kurtuldun"), TEXT("z09_son_yakalandin"), TEXT("z10_son_kabatas"), TEXT("z11_antrepo_1"), TEXT("z12_antrepo_pompali"), TEXT("z13_antrepo_sarjor"), TEXT("z14_son_temiz"), TEXT("z15_son_vuruldun") };
+	auto Kur = [this](int32 K)
+	{
+		switch (K)
+		{
+		case 1: Press(FParse::Param(FCommandLine::Get(), TEXT("KvEn")) ? 2 : 1); Press(10); break;
+		case 2: Press(11); BestTime = 83.4f; break;
+		case 3: Press(12); break;
+		case 4: Press(20); break;
+		case 5: Mode = 0; StartRun(); Countdown = 0.f; break;
+		case 6: Mode = 1; StartRun(); break;
+		case 7: Countdown = 0.f; Heat = 0.5f; break;
+		case 8: Result = 1; Phase = EAyazPhase::End; break;
+		case 9: Result = 2; break;
+		case 10: Result = 3; Mode = 0; break;
+		case 11: Mode = 2; City->BuildArena(); StartRun(); StageMsgT = 3.f; break;
+		case 12: Shells = 5; StageMsgT = 0.f; TeaMsgT = 3.f; break;
+		case 13: Shells = 0; ReloadT = 2.f; TeaMsgT = 0.f; break;
+		case 14: Result = 4; Phase = EAyazPhase::End; break;
+		case 15: Result = 5; break;
+		}
+	};
+	const float Bir = 1.2f; const int32 K0 = FMath::FloorToInt(AutoT / Bir); const float F0 = FMath::Fmod(AutoT, Bir);
+	AutoT += Dt;
+	const int32 K1 = FMath::FloorToInt(AutoT / Bir); const float F1 = FMath::Fmod(AutoT, Bir);
+	if (K1 != K0) { if (K1 >= UE_ARRAY_COUNT(Ad)) { FPlatformMisc::RequestExit(false, TEXT("autoshot")); return; } Kur(K1); }
+	else if (F0 < 0.9f && F1 >= 0.9f && K1 < UE_ARRAY_COUNT(Ad)) Shot(Ad[K1]);
 }
 
 void AAyazGameMode::Tick(float Dt)
@@ -855,7 +891,8 @@ void AAyazGameMode::Tick(float Dt)
 	}
 
 	// CI: scripted screenshot run
-	if (bAuto)
+	if (bAyArayuz) ArayuzGez(Dt);
+	else if (bAuto)
 	{
 		AutoT += Dt;
 		const float Marks[] = { 1.5f, 2.0f, 3.5f, 4.0f, 10.f, 16.f, 22.f, 28.f, 28.35f, 28.9f, 29.6f, 30.6f, 36.f };

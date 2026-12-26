@@ -299,7 +299,8 @@ public:
 	int32 Hover = -1;
 
 	// automated screenshot run (CI)
-	FString ShotDir;
+	FString ShotDir, ShotAd;   // ShotAd: bu karede çekilen fotoğraf (-KvKontrast ölçümü)
+	bool bAyArayuz = false; void ArayuzGez(float Dt);   // deneme: -AyazArayuz
 	bool bAuto = false;
 	float AutoT = 0.f;
 	int32 AutoStep = 0;
@@ -316,4 +317,7 @@ private:
 	void Btn(AAyazGameMode* GM, int32 Id, float X, float Y, float W, float H, const FString& Label, bool bSel, float Scale);
 	float S = 1.f;
 	float TB = 1.f;
+	// -KvKontrast: Tools/arayuz_kontrast.py için yazı yerleri (G154)
+	TArray<FString> Tara; FString TaraAd; bool bTara = false, bPlaka = false;
+	void DrawRect(FLinearColor C, float X, float Y, float W, float H);
 };

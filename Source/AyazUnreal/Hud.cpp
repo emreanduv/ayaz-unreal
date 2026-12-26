@@ -13,8 +13,16 @@ void AAyazHUD::Txt(const FString& Str, float X, float Y, float Scale, FLinearCol
 	Scale *= TB;
 	GetTextSize(Str, W, H, F, Scale * S);
 	const float PX = bCenter ? X - W * 0.5f : X;
+	if (bPlaka) DrawRect(FLinearColor(0.01f, 0.012f, 0.02f, 0.8f * C.A), PX - 10.f * S, Y - 3.f * S, W + 20.f * S, H + 6.f * S);   // G154: kar ve ışık üstüne düşen yazı
 	DrawText(Str, FLinearColor(0, 0, 0, C.A * 0.7f), PX + 2.f * S, Y + 2.f * S, F, Scale * S);
 	DrawText(Str, C, PX, Y, F, Scale * S);
+	if (bTara && C.A > 0.6f) { const FColor Q = C.ToFColor(true); Tara.Add(FString::Printf(TEXT("%.0f,%.0f,%.0f,%.0f|%d,%d,%d|%s"), PX, Y, PX + W, Y + H, Q.R, Q.G, Q.B, *Str)); }
+}
+
+void AAyazHUD::DrawRect(FLinearColor C, float X, float Y, float W, float H)
+{
+	if (Canvas && W >= Canvas->SizeX * 0.99f && H >= Canvas->SizeY * 0.99f && C.A > 0.3f) Tara.Reset();   // perdenin altında kalan yazı ölçülmez
+	AHUD::DrawRect(C, X, Y, W, H);
 }
 
 void AAyazHUD::Btn(AAyazGameMode* GM, int32 Id, float X, float Y, float W, float H, const FString& Label, bool bSel, float Scale)
@@ -39,13 +47,19 @@ void AAyazHUD::DrawHUD()
 	if (!GM || !Canvas) return;
 	GM->BtnRects.Reset();
 	GM->BtnIds.Reset();
+	static const bool bKt = FParse::Param(FCommandLine::Get(), TEXT("KvKontrast"));
+	if (bKt)
+	{
+		for (const FString& Q : Tara) UE_LOG(LogTemp, Display, TEXT("HUDYAZI %s|%s"), *TaraAd, *Q);
+		Tara.Reset(); bTara = !GM->ShotAd.IsEmpty(); TaraAd = GM->ShotAd; GM->ShotAd.Reset();
+	}
 	const float W = Canvas->ClipX, H = Canvas->ClipY;
-	S = H / 1080.f;
+	S = H / 1080.f; bPlaka = false;
 	TB = GM->bTouchUI ? 1.7f : 1.f;
 	const FLinearColor White(0.93f, 0.94f, 0.97f), Amber(1.f, 0.62f, 0.22f), Dim(0.6f, 0.65f, 0.75f, 0.9f);
 	const FString Sig = TEXT("Bir Mr. Anduv! yapımıdır.");
 
-	auto Sign = [&]() { Txt(Sig, W * 0.5f, H - 60.f * S, 0.9f, Dim, true, false); };
+	auto Sign = [&]() { TGuardValue<bool> Pl(bPlaka, true); Txt(Sig, W * 0.5f, H - 60.f * S, 0.9f, Dim, true, false); };
 
 	if (GM->Phase == EAyazPhase::Comic)
 	{
@@ -131,6 +145,7 @@ void AAyazHUD::DrawHUD()
 	}
 
 	// ---------------- in game / end
+	bPlaka = GM->Phase == EAyazPhase::Play;
 	if (GM->Mode == 2)
 	{
 		if (GM->Phase == EAyazPhase::Play && GM->Hero)
@@ -176,6 +191,7 @@ void AAyazHUD::DrawHUD()
 			if (GM->Slow < 0.9f) DrawRect(FLinearColor(0.3f, 0.2f, 0.05f, 0.12f * (1.f - GM->Slow)), 0, 0, W, H);
 			if (GM->bTouchUI)
 			{
+				TGuardValue<bool> Pl(bPlaka, false);   // düğmenin kendi zemini var
 				const FBox2D St = AAyazGameMode::TouchRect2(0, W, H);
 				DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.28f), St.Min.X, St.Min.Y, St.GetSize().X, St.GetSize().Y);
 				const FVector2D C = GM->StickTouch >= 0 ? GM->StickO : St.GetCenter();
@@ -186,18 +202,18 @@ void AAyazHUD::DrawHUD()
 				for (int32 k = 1; k <= 2; ++k)
 				{
 					const FBox2D R = AAyazGameMode::TouchRect2(k, W, H);
-					DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.4f), R.Min.X, R.Min.Y, R.GetSize().X, R.GetSize().Y);
+					DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.8f), R.Min.X, R.Min.Y, R.GetSize().X, R.GetSize().Y);
 					DrawRect(Amber, R.Min.X, R.Max.Y - 4.f * S, R.GetSize().X, 4.f * S);
 					Txt(GM->bTr ? L[k] : LE[k], R.GetCenter().X, R.GetCenter().Y - 20.f * S, 0.8f, White, true);
 				}
 				const FBox2D Pz = AAyazGameMode::TouchRect(5, W, H);
-				DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.38f), Pz.Min.X, Pz.Min.Y, Pz.GetSize().X, Pz.GetSize().Y);
+				DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.8f), Pz.Min.X, Pz.Min.Y, Pz.GetSize().X, Pz.GetSize().Y);
 				Txt(TEXT("II"), Pz.GetCenter().X, Pz.GetCenter().Y - 20.f * S, 1.f, White, true);
 			}
 		}
 		if (GM->Phase == EAyazPhase::End)
 		{
-			DrawRect(FLinearColor(0.f, 0.f, 0.02f, 0.5f), 0, 0, W, H);
+			DrawRect(FLinearColor(0.f, 0.f, 0.02f, 0.82f), 0, 0, W, H);
 			const bool bWin = GM->Result == 4;
 			Txt(bWin ? GM->T(TEXT("ANTREPO TEMİZ"), TEXT("WAREHOUSE CLEARED")) : GM->T(TEXT("VURULDUN"), TEXT("YOU'RE DOWN")), W * 0.5f, H * 0.28f, 3.0f, bWin ? Amber : FLinearColor(1.f, 0.3f, 0.25f), true);
 			Txt(bWin ? FString::Printf(TEXT("%s  %.1f s"), *GM->T(TEXT("Rüstem'in adamları dağıldı."), TEXT("Rüstem's crew is finished.")), GM->RunTime)
@@ -211,13 +227,14 @@ void AAyazHUD::DrawHUD()
 	}
 	if (GM->bTouchUI && GM->Phase == EAyazPhase::Play)
 	{
+		TGuardValue<bool> Pl(bPlaka, false);
 		const TCHAR* Labels[] = { TEXT("<"), TEXT(">"), nullptr, nullptr, nullptr, TEXT("II") };
 		const FString L2 = GM->T(TEXT("FREN"), TEXT("BRAKE")), L3 = GM->T(TEXT("GAZ"), TEXT("GAS")), L4 = GM->T(TEXT("EL FRENİ"), TEXT("HANDBRAKE"));
 		for (int32 k = 0; k < 6; ++k)
 		{
 			const FBox2D R = AAyazGameMode::TouchRect(k, W, H);
 			const FVector2D Sz = R.GetSize();
-			DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.38f), R.Min.X, R.Min.Y, Sz.X, Sz.Y);
+			DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.8f), R.Min.X, R.Min.Y, Sz.X, Sz.Y);
 			DrawRect(FLinearColor(1.f, 0.62f, 0.22f, 0.5f), R.Min.X, R.Max.Y - 4.f * S, Sz.X, 4.f * S);
 			const FString Lb = k == 2 ? L2 : (k == 3 ? L3 : (k == 4 ? L4 : FString(Labels[k])));
 			Txt(Lb, R.GetCenter().X, R.GetCenter().Y - 22.f * S, k < 2 ? 2.0f : 0.9f, White, true);
@@ -248,7 +265,7 @@ void AAyazHUD::DrawHUD()
 	}
 	if (GM->Phase == EAyazPhase::End)
 	{
-		DrawRect(FLinearColor(0.f, 0.f, 0.02f, 0.5f), 0, 0, W, H);
+		DrawRect(FLinearColor(0.f, 0.f, 0.02f, 0.82f), 0, 0, W, H);
 		FString Title, Sub;
 		if (GM->Result == 1) { Title = GM->T(TEXT("KURTULDUN"), TEXT("YOU GOT AWAY")); Sub = FString::Printf(TEXT("%s  %.1f s"), *GM->T(TEXT("Kabataş'a vardın."), TEXT("You made it to Kabataş.")), GM->RunTime); }
 		else if (GM->Result == 2) { Title = GM->T(TEXT("YAKALANDIN"), TEXT("BUSTED")); Sub = GM->T(TEXT("Ekip araçları seni sıkıştırdı."), TEXT("The patrol cars boxed you in.")); }

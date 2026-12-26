@@ -5590,7 +5590,7 @@ void ATurOyun::Tick(float Dt)
 			case 21: Foto(TEXT("16_gunbatimi")); break;
 			case 22: Saat = 2; H->SaatAyarla(2); if (Ben.A) Ben.A->FarAyar(2); break;
 			case 23: Foto(TEXT("17_gece")); break;
-			case 24: BolumAc(true); break;   // ardından Kervan Yolu bölümünün görüntüleri
+			case 24: if (FParse::Param(FCommandLine::Get(), TEXT("istanbul"))) { FPlatformMisc::RequestExit(false, TEXT("autoshot")); break; } BolumAc(true); break;   // ardından Kervan Yolu bölümünün görüntüleri
 			}
 			++OtoAdim;
 		}
@@ -6699,7 +6699,7 @@ void ATurHUD::DrawHUD()
 		const FVector2D Uc = C + U * 50.f * S, L = C - U * 25.f * S + Pp * 30.f * S, Rr = C - U * 25.f * S - Pp * 30.f * S;
 		DrawLine(Uc.X, Uc.Y, L.X, L.Y, Kirmizi, 7.f * S); DrawLine(Uc.X, Uc.Y, Rr.X, Rr.Y, Kirmizi, 7.f * S); DrawLine(L.X, L.Y, Rr.X, Rr.Y, Kirmizi, 7.f * S);
 		YZ(FString::Printf(TEXT("%d m"), FMath::RoundToInt(Dd.Size())), W * 0.5f, 184.f * S, 0.7f, Beyaz, true, false);
-		if (O->GeriSay > 0.f) Y(FString::Printf(TEXT("%d"), FMath::CeilToInt(O->GeriSay)), W * 0.5f, Hh * 0.35f, 4.f, Sari, true);
+		if (O->GeriSay > 0.f) YZ(FString::Printf(TEXT("%d"), FMath::CeilToInt(O->GeriSay)), W * 0.5f, Hh * 0.35f, 4.f, Sari, true);
 	}
 	else
 	{
@@ -6733,7 +6733,7 @@ void ATurHUD::DrawHUD()
 		for (const FString& Q : Rs) { Y(Q, Rx, Ry + 8.f * S, 0.7f, FLinearColor(0.98f, 0.86f, 0.5f, Ra), true, false, Rg - 24.f * S); Ry += Rh; }
 	}
 	if (O->Aranma > 0.f && FMath::Fmod(GetWorld()->GetTimeSeconds(), 0.6f) < 0.4f)
-		Y(O->T(TEXT("POLİS PEŞİNDE"), TEXT("POLICE PURSUIT")), W * 0.5f, Hh * 0.22f, 1.4f, FLinearColor(0.3f, 0.5f, 1.f), true);
+		YZ(O->T(TEXT("POLİS PEŞİNDE"), TEXT("POLICE PURSUIT")), W * 0.5f, Hh * 0.22f, 1.4f, FLinearColor(0.3f, 0.5f, 1.f), true);
 	if (O->Mola > 0 || O->bKvBelge) bAcik = bAcikT;
 	if (O->Mola == 1) { MolaPaneli(O, W, Hh); return; }
 	if (O->Mola == 4) { KisaPaneli(O, W, Hh); return; }
@@ -6812,7 +6812,7 @@ void ATurHUD::DrawHUD()
 			if (O->bKvIndir && k < 5 && k != 3) continue;   // vinçte yalnız GAZ
 			if (O->bKvDrone && k < 5) continue;   // Klasik showCtl(false): drone sırasında sürüş düğmeleri yok
 			const FBox2D B = ATurOyun::DokunR(k, W, Hh);
-			DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, k >= 5 ? 0.8f : 0.55f), B.Min.X, B.Min.Y, B.Max.X - B.Min.X, B.Max.Y - B.Min.Y);
+			DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.8f), B.Min.X, B.Min.Y, B.Max.X - B.Min.X, B.Max.Y - B.Min.Y);
 			if (k == 5)
 			{
 				// mola: iki dik çubuk (yazı değil; iOS emojiye çevirmesin)
