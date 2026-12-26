@@ -80,6 +80,7 @@ public:
 	void Mosque(FVector BaseM, float Dome, int32 Minarets, float MinH, float Yaw);
 	void Ferry(FVector CM, float Yaw);
 	void Board(FVector BaseM, float Yaw, const FString& Text);
+	static FString Urun(int32 Sira);   // panolardaki ürün adları: yalnız mağazada yayında olanlar (Emre, 26 Aralık 2026)
 	void Light(FVector PosM, FLinearColor C, float Candela, float RadiusM);
 	void BuildArena();
 	// Şehir Turu'nun çizim hattı: Poly Haven gerçek modeli (/Game/Gen/Doga/SM_<ad>) verilen kutuya oturtur; yoksa false
