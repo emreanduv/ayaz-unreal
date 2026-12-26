@@ -132,6 +132,9 @@ public:
 	void Kulliye(FVector2D C, float Cap, float Tepe, int32 Yarim, int32 Minare, float MinH, float Yaw, FLinearColor Tas, bool bAvlu, int32 Tur);
 	// saat: 0 öğle, 1 gün batımı, 2 gece
 	void SaatAyarla(int32 Saat);
+	// sokak lambası ışığı (Gece.cpp): kameraya yakın lambaların altında az sayıda ışık
+	TArray<FVector> LambaYer; int32 GeceSaat = 0; float LambaCd = 1200.f, LambaBek = 0.f; TArray<int32> LambaAt; TArray<float> LambaGuc;
+	UPROPERTY() TArray<class USpotLightComponent*> LambaL; void LambaIsikGuncelle(float Dt);
 	UPROPERTY() class UDirectionalLightComponent* GunesI;
 	UPROPERTY() class USkyLightComponent* GokI;
 	UPROPERTY() class UExponentialHeightFogComponent* SisI;
@@ -320,7 +323,7 @@ public:
 	FVector2D KvEskortP = FVector2D::ZeroVector; float KvEskortYaw = 0.f;   // eskortun düzlem konumu (trafik ondan geçmesin)
 	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, TelSes = 0.f, AltyaziT = 0.f;
 	int32 KanatHasar = 0; bool bTelSantiye = false, bTelTeslim = false;
-	bool bOlcSakin = false; void AgacOlc();   // -KvAgacOlc: ağaçlı dört yerde kare süresi (Agac.cpp)
+	bool bOlcSakin = false; void AgacOlc(); void GeceFoto(float Dt);   // -KvAgacOlc: ağaçlı dört yerde kare süresi (Agac.cpp)
 	void KvSupurOlc(const FVector2D& Kp, const FVector2D& F, const FVector2D& Fd, float Lb); TSet<FString> KvSupurVar;   // -KvSupur: tır ve dorse hangi yol kenarı nesnesine giriyor
 	TMap<FString, float> TelBekle; float KvVirS = -1e9f;   // telsizin son söylediği virajın bittiği yer
 	FString Altyazi;

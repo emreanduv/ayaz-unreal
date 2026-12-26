@@ -858,7 +858,7 @@ void ATurHarita::SaatAyarla(int32 Saat)
 	if (!GunesI || !GokI || !SisI || !PPI) return;
 	const bool bMob = PLATFORM_IOS || PLATFORM_ANDROID;
 	FPostProcessSettings& S = PPI->Settings;
-	float Lamba = 0.25f;
+	float Lamba = 0.25f; GeceSaat = Saat;
 	// gece pozlama sabit (EV100): otomatik pozlama karanlığı gündüze çevirmesin
 	S.bOverride_AutoExposureMinBrightness = Saat == 2; S.bOverride_AutoExposureMaxBrightness = Saat == 2;
 	S.AutoExposureMinBrightness = 1.0f; S.AutoExposureMaxBrightness = 1.0f;
@@ -871,8 +871,8 @@ void ATurHarita::SaatAyarla(int32 Saat)
 	}
 	else if (Saat == 2)   // gece: ay ışığı, lacivert gök, yanan fenerler
 	{
-		GunesI->SetWorldRotation(FRotator(-42.f, 60.f, 0.f)); GunesI->SetIntensity(0.4f); GunesI->SetLightColor(FLinearColor(0.58f, 0.68f, 1.f));
-		GokI->SetIntensity(0.3f);
+		GunesI->SetWorldRotation(FRotator(-42.f, 60.f, 0.f)); GunesI->SetIntensity(2.4f); GunesI->SetLightColor(FLinearColor(0.58f, 0.68f, 1.f));
+		GokI->SetIntensity(1.6f);   // 0.4 ve 0.3 iken ağaç, zemin ve yol simsiyahtı
 		SisI->SetFogDensity(0.005f); SisI->SetFogInscatteringColor(FLinearColor(0.06f, 0.08f, 0.14f));
 		S.WhiteTemp = 7400.f; S.AutoExposureBias = 0.f; Lamba = 5.f;
 	}
@@ -1343,6 +1343,7 @@ void ATurHarita::Kur(ACity* InG)
 				G->Box(FVector(Kl.X, Kl.Y, 7.95f), FVector(0.1f, 1.8f, 0.1f), Yaw, Direk, 0, 0.5f, 0.6f);
 				const FVector2D Bas = K - Rt * (sd * 1.7f);
 				G->Box(FVector(Bas.X, Bas.Y, 7.85f), FVector(0.5f, 0.28f, 0.16f), Yaw, FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f);   // fener (gece yanar)
+				LambaYer.Add(FVector(Bas.X, Bas.Y, 7.7f));   // altındaki ışık: Gece.cpp
 				EngelDaire(K, 0.25f);
 			}
 		}
@@ -5244,7 +5245,8 @@ void ATurOyun::Tick(float Dt)
 	}
 
 	// CI: kendi kendine tur ve ekran görüntüleri
-	if (bOto)
+	if (static const bool bGf = bOto && FParse::Param(FCommandLine::Get(), TEXT("KvGeceFoto")); bGf) GeceFoto(Dt);
+	else if (bOto)
 	{
 		OtoT += Dt;
 		if (OtoT > 5.f) ++OtoKare;
@@ -5252,7 +5254,7 @@ void ATurOyun::Tick(float Dt)
 		{
 			if (OtoT < 3.f) return;
 			if (static bool bBas = false; !bBas) { bBas = true; Bas(1); Mod = 0; Basla(); }
-			AgacOlc(); return;
+			H->LambaIsikGuncelle(Dt); AgacOlc(); return;   // lamba ışıkları da ölçüme girsin
 		}
 		if (static const bool bTus = FParse::Param(FCommandLine::Get(), TEXT("KvTusDene")); bTus) { TusDene(); return; }
 		if (static const bool bDg = FParse::Param(FCommandLine::Get(), TEXT("KvDugmeDene")); bDg) { DugmeDene(); return; }
@@ -5789,7 +5791,7 @@ void ATurOyun::Tick(float Dt)
 		Sur(Ben, Dt, Gaz, Dir, bEl, GOz[AracBas + Arac]);
 		if (bKervan) KvYukTick(Dt, Gaz, KvDarbe);
 		KvDroneTick(Dt); KvKesifTick(Dt);
-		Trafik(Dt); Yaya(Dt); Vapur(Dt); H->IsikGuncelle(GetWorld()->GetTimeSeconds());
+		Trafik(Dt); Yaya(Dt); Vapur(Dt); H->IsikGuncelle(GetWorld()->GetTimeSeconds()); H->LambaIsikGuncelle(Dt);
 		Polisler(Dt);
 		if (Mod >= 1)
 		{
@@ -5837,7 +5839,7 @@ void ATurOyun::Tick(float Dt)
 	}
 	else
 	{
-		Trafik(Dt); Yaya(Dt); Vapur(Dt); H->IsikGuncelle(GetWorld()->GetTimeSeconds());
+		Trafik(Dt); Yaya(Dt); Vapur(Dt); H->IsikGuncelle(GetWorld()->GetTimeSeconds()); H->LambaIsikGuncelle(Dt);
 		Polisler(Dt);
 		if (Faz != ETurFaz::Son) Yorunge += Dt * 10.f;
 	}
