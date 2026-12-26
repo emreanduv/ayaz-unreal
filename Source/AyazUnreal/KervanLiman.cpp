@@ -87,7 +87,7 @@ void ATurOyun::KvKapiSifirla()
 {
 	// Klasik portSetup: kariyerde 'kapiBekle', serbestte 'serbest'
 	KvPst = KvSeferN > 0 && Arac == 2 ? 1 : 0; bKvKapiAcik = bKvBelge = bKvKesif = bKvKesOk = false; KvKes.Reset(); KvKolA = 0.f; KvKapiUyT = 0.f; KvKapiDurN = 0;
-	KvEtutSifirla();
+	KvEtutSifirla(); KvDenemeSifirla();
 	if (H && H->KapiYazi) H->KapiYazi->SetText(FText::FromString(T(TEXT("LİMAN ÇIKIŞ"), TEXT("PORT EXIT"))));
 	if (H && H->GumrukYazi) H->GumrukYazi->SetText(FText::FromString(T(TEXT("GÜMRÜK MUAYENE"), TEXT("CUSTOMS INSPECTION"))));
 	if (H) H->GemiYukle(KvIs);
@@ -127,13 +127,13 @@ void ATurOyun::KvBelgeSatir(TArray<FString>& Sart, TArray<TPair<FString, double>
 	if (KvRapor::Agir(Tip.Get())) Sart.Add(T(TEXT("Hız: yerleşimde 30, dışında 50 km/sa."), TEXT("Speed: 30 km/h in built-up areas, 50 km/h outside.")));
 	for (const FKsSatir& Sr : GKsSatir)
 	{
-		if (Sr.N != i || Sr.Dil != (bTr ? 0 : 1)) continue;
+		if (KvDeneme() || Sr.N != i || Sr.Dil != (bTr ? 0 : 1)) continue;
 		const FString Et = GKsStr[Sr.Etiket];
 		if (Et == T(TEXT("Taşıma izni"), TEXT("Road permit"))) Sart.Add(T(TEXT("Yalnız gece taşınır (22:00–06:00), gece ücreti navlunda."), TEXT("Night moves only (22:00–06:00), night rate included.")));
 		if (Et == T(TEXT("Güvenlik refakati"), TEXT("Security escort"))) Sart.Add(T(TEXT("Önde {k} refakat eder, köy girişlerinde trafiği durdurur."), TEXT("{k} leads the convoy and holds traffic at village entries.")).Replace(TEXT("{k}"), GKsStr[Sr.Deger]));
 	}
 	KvRapor::FKalem L[KvRapor::KalemSay];
-	const int32 N = KvRapor::Masraf(KvUcret, Tip.Get(), true, L);
+	const int32 N = KvRapor::Masraf(KvUcret, Tip.Get(), true, L, !KvDeneme());
 	for (int32 k = 0; k < N; ++k) if (L[k].Ad <= KvRapor::Prot) Bedel.Add({ KvKalemAd(L[k].Ad, bTr), -L[k].Tl });
 }
 
