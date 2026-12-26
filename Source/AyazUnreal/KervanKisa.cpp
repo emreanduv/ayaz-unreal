@@ -17,7 +17,7 @@ namespace
 
 bool ATurOyun::KvKisaPencere(float& A, float& B) const
 {
-	if (!bKervan || KvSeferN <= 0 || Arac != 2 || KvBoy != 0 || !H || H->DugS.Num() < 2) return false;
+	if (!bKervan || KvSeferN <= 0 || KvDeneme() || Arac != 2 || KvBoy != 0 || !H || H->DugS.Num() < 2) return false;
 	const float Son = H->DugS.Last(); if (Son - H->KvBasS - GBas - GSon < GEnAz) return false;
 	A = H->KvBasS + GBas; B = Son - GSon; return true;
 }

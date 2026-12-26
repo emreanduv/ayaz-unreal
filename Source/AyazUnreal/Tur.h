@@ -185,7 +185,7 @@ public:
 	UPROPERTY() USceneComponent* KanatKok = nullptr;
 	UPROPERTY() USceneComponent* UcCerceve = nullptr;
 	UPROPERTY() UStaticMeshComponent* Omurga = nullptr;
-	void KanatAyar(float Bl, float Uz);
+	void KanatAyar(float Bl, float Uz); void KanatBos(bool b); bool bKanatBos = false;   // deneme sürüşü: kanat ve çerçeveleri gizli, dorse tam boy
 	// kasa dorsesi (Model 13; Klasik buildTrailer + buildCrate): üç kasa, etiketleri ve spanzetleri
 	UPROPERTY() TArray<UStaticMeshComponent*> Spanzet;          // Klasik world.straps (bağlanınca görünür)
 	UPROPERTY() TArray<UStaticMeshComponent*> KasaBant;         // etiketin üretici şeridi (Klasik OEM_COL)
@@ -319,6 +319,7 @@ public:
 	// ekip ve servis aracı (Klasik acil.js): otomobil hız sınırları (trafficRules), EDS, ekipte yolcu konforu
 	void KervanOto(float Dt);
 	void KvTrafikKurali(float Dt);                                 // Klasik trafficRules: sınır levhası, aşım uyarısı, EDS (tır, ekip, servis)
+	double KvYasalSure();                                   // rota boyunca parça uzunluğu / o yerde uygulanan sınır (sn)
 	int32 KvSinir(float Sp) const;                           // Klasik curLimit: baseLimit (30 / kent 50 / 80), Kariyer'de ağır yükte 30/50
 	float KvMHizT = 0.f, KvHizSn = 0.f, KvMerkezBek = 0.f;   // Klasik telsiz.js mHiz, hizSn ve merkez anonsları arası 45 sn
 	int32 KvLimit = 80; uint8 KvEdsBit = 0; int32 KvCeza = 0, KvTiket = 0;
@@ -491,8 +492,12 @@ public:
 	void KvKapiSifirla(); void KvKapiKol(float Dt); void KvKapiTick(float Dt, float& Gaz, bool& bEl); float KvKapiKalan(float Sp) const;
 	// güzergâh etüdü (KervanEtut.cpp)
 	struct FKvYolEngel { int32 Tip = 0, Id = 0, Ic = 1; float S = 0.f, Alt = 0.f; bool bGizli = false, bSec = true, bVur = false, bAcil = false; TArray<TWeakObjectPtr<UPrimitiveComponent>> Kotu, Iyi; TWeakObjectPtr<UPrimitiveComponent> Yazi; };
-	TArray<FKvYolEngel> KvEt; uint32 KvEtutM = 0, KvEtutB = 0;   // düzenlenen engeller (kalıcı, kayıtta "e:")
+	TArray<FKvYolEngel> KvEt; uint32 KvEtutM = 0;   // düzenlenen engeller (kalıcı, kayıtta "e:")
 	bool bKvEtutP = false, bKvEtFoto = false, bKvEtF = false; bool KvEtutFoto(float Dt); double KvEtutTl = 0, KvAcilTl = 0; int32 KvAcilI = -1, KvEtutVurN = 0, KvEtutDurN = 0; float KvAcilT = 0.f;
+	// güzergâh deneme sürüşü (Klasik santiye.js, DSN 200000)
+	static constexpr int32 KvDsN = 200000; bool bKvDs = false; uint32 KvDsIs = 0, KvDsKac = 0; float KvDsIpT = -1.f;   // bKvDs: bölgede yapıldı (kayıtta "d:1")
+	bool KvDeneme() const { return bKervan && KvSeferN >= KvDsN; } bool KvDenemeAcik() const; double KvDenemeUcret() const;
+	void KvDenemeSifirla(); void KvDenemeTick(float Dt); int32 KvDenemeDugme() const; FString KvDenemeYazi(int32 I) const; void KvDenemeIsaret();
 	bool KvEtutVar() const; bool KvEtutAcik(const FKvYolEngel& O) const; bool KvEtutGizli(const FKvYolEngel& O) const; double KvEtutPay(int32 Tip) const; double KvEtutSecim() const; double KvAcilBedel(int32 Tip) const;
 	void KvEtutKur(); void KvEtutCiz(); void KvEtutGorsel(); void KvEtutSifirla(); void KvEtutDevir(FKvYolEngel& O, bool bDevir); void KvEtutOde(); int32 KvEtutOnde(float Sp) const; float KvEtutKalan(float Sp) const;
 	int32 KvAcilDugme() const; FString KvAcilYazi(int32 I) const; void KvAcilCagir(); void KvEtutTick(float Dt, float& Gaz); float KvYukTepe() const; void KvEtutBas(int32 I);
@@ -609,7 +614,7 @@ private:
 	void Sigdir(float Alt, TFunctionRef<float()> Ciz);
 	float MenuCiz(ATurOyun* O, float X, float Gen);
 	void D(ATurOyun* O, int32 Id, float X, float Yy, float W, float H, const FString& Etiket, bool bSecili, float Olcek);
-	float KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
+	float KariyerKarti(ATurOyun* O, float X, float Yy, float Gen); float DenemeKarti(ATurOyun* O, float X, float Yy, float Gen);
 	void MolaPaneli(ATurOyun* O, float W, float Hh);
 	void EtutPaneli(class ATurOyun* O, float W, float Hh); void EtutIsaret(class ATurOyun* O, TFunctionRef<bool(const FVector2D&, FVector2D&)> Ekran);   // KervanEtut.cpp
 	void KesifPaneli(class ATurOyun* O, float W, float Hh); void KesifIsaret(FVector2D K, int32 Tur);   // KervanKesif.cpp

@@ -1424,12 +1424,19 @@ ATurArac::ATurArac()
 }
 
 // Klasik trailerExt + kanat.rotation.x = −bl: kanat kökünden kalkar (en çok 1 radyan), dorse içeri kayar, uç çerçevesi gizlenir
+void ATurArac::KanatBos(bool b)
+{
+	bKanatBos = b;
+	if (KanatKok) KanatKok->SetVisibility(!b, true);
+	if (UcCerceve) UcCerceve->SetVisibility(!b, true);
+}
+
 void ATurArac::KanatAyar(float Bl, float Uz)
 {
 	if (!Boji || !Omurga) return;
 	if (KanatKok) KanatKok->SetRelativeRotation(FRotator(-FMath::RadiansToDegrees(Bl), 0, 0));
 	Boji->SetRelativeLocation(FVector(-(10.5f + Uz) * 100.f, 0, 0));
-	if (UcCerceve) UcCerceve->SetVisibility(Bl < 0.05f, true);
+	if (UcCerceve) UcCerceve->SetVisibility(Bl < 0.05f && !bKanatBos, true);
 	Omurga->SetVisibility(Uz > 0.3f);
 	Omurga->SetRelativeLocation(FVector(-(12.8f + Uz * 0.5f) * 100.f, 0, 125.f));
 	const FVector Sc = Omurga->GetRelativeScale3D(); Omurga->SetRelativeScale3D(FVector(Uz + 1.f, Sc.Y, Sc.Z));
@@ -2444,7 +2451,7 @@ void ATurOyun::KervanYukle()
 			FString A, B; const bool bYil = P[i].Split(TEXT(":"), &A, &B);
 			const int32 n = FCString::Atoi(bYil ? *A : *P[i]);
 			if (P[i].StartsWith(TEXT("e:"))) KvEtutM = (uint32)FCString::Atoi64(*B);   // düzenlenen yol engelleri (Klasik SAVE.etut)
-			if (P[i].StartsWith(TEXT("b:"))) KvEtutB = (uint32)FCString::Atoi64(*B);   // sürüşte öğrenilen gizli engeller
+			if (P[i].StartsWith(TEXT("d:"))) bKvDs = FCString::Atoi(*B) != 0;   // deneme sürüşü yapıldı (Klasik SAVE.ds)
 			if (P[i].StartsWith(TEXT("0:"))) KvMontK = FMath::Clamp(FCString::Atoi(*B), 0, 4);   // 0. sefer yok: dikilen kule segmenti
 			if (n > 0) KvBitti.Add(n, (uint8)(bYil ? FMath::Clamp(FCString::Atoi(*B), 1, 3) : 1));
 		}
@@ -2474,9 +2481,10 @@ void ATurOyun::KvSeferBaslat(int32 N)
 {
 	// Klasik resetGame('career', n): sefer tablosundan yük türü, saat ve üretici; kasa seferinde kasalar dorsede hazır
 	// (Emre, 12 Ara 2026, Klasik: "forkliftle başlamasın, direkt tır sürelim"), görev "Yük vinçle dorseye kondu: spanzetle bağla".
-	const int32 i = FMath::Clamp(N, 1, GKsSeferSay) - 1;
+	const bool bDn = N >= KvDsN;   // deneme sürüşü: kanat dorsesi boş, öğle, navlun %40
+	const int32 i = FMath::Clamp(bDn ? 1 : N, 1, GKsSeferSay) - 1;
 	const FKsSefer& Sf = GKsSefer[i];
-	KvSeferN = Sf.N; KvIs = GKsTip[Sf.Tip]; KvUcret = KvNavlun(Sf.N);
+	KvSeferN = bDn ? N : Sf.N; KvIs = bDn ? TEXT("kanat") : GKsTip[Sf.Tip]; KvUcret = bDn ? KvDenemeUcret() : KvNavlun(Sf.N);
 	KvOem.Reset();
 	for (const FKsSatir& Sr : GKsSatir)
 		if (Sr.N == i && Sr.Dil == 0 && FString(GKsStr[Sr.Etiket]) == TEXT("Üretici")) { KvOem = GKsStr[Sr.Deger]; break; }
@@ -2484,7 +2492,7 @@ void ATurOyun::KvSeferBaslat(int32 N)
 	// Klasik setTOD(job.tod): sabah, öğle, akşam, gece → Modern'in üç ışığı (Öğle, Gün batımı, Gece). Modern'de ayrı sabah ışığı yok, öğle kullanılır.
 	static const int32 SaatEs[4] = { 0, 0, 1, 2 };
 	if (KvSerbestSaat < 0) KvSerbestSaat = Saat;
-	Saat = SaatEs[FMath::Clamp((int32)Sf.Saat, 0, 3)]; H->SaatAyarla(Saat);
+	Saat = bDn ? 0 : SaatEs[FMath::Clamp((int32)Sf.Saat, 0, 3)]; H->SaatAyarla(Saat);
 	for (ATurArac* A : Tumu) if (A) A->FarAyar(Saat);
 	if (Arac != 2) AracDegis(2);   // dorseli tır
 	for (ATurArac* Dr : { DorseKasa, DorseKule }) if (Dr) Dr->KasaEtiket(G, KvOem, bTr);
@@ -2905,16 +2913,17 @@ void ATurOyun::KvRaporla()
 	const FTCHARToUTF8 Tip(*KvIs);
 	const double F = KvUcret;
 	KvRapor::FKalem L[KvRapor::KalemSay];
-	int32 N = KvRapor::Masraf(F, Tip.Get(), true, L);   // yol düzenlemesi protokolü: Marmara listede (DUZ_REG)
+	int32 N = KvRapor::Masraf(F, Tip.Get(), true, L, !KvDeneme());   // yol düzenlemesi protokolü: Marmara listede (DUZ_REG)
 	const double Mz = KvRapor::Elli(KvLitre * KvRapor::DizelTl);
 	if (Mz > 0) L[N++] = { KvRapor::Yakit, -Mz };
 	if (KvEtutTl > 0) L[N++] = { KvRapor::Etut, -KvEtutTl };
 	if (KvAcilTl > 0) L[N++] = { KvRapor::EtutAcil, -KvAcilTl };
 	if (bKvIndirPrim) L[N++] = bKvMontaj ? KvRapor::FKalem{ KvRapor::Montaj, 2500 } : KvRapor::FKalem{ KvRapor::Indirme, 1000 };   // Klasik G.ext (yakıttan sonra)
+	const int32 Isn = KvDeneme() ? (int32)FMath::CountBits(KvDsIs) : 0; if (Isn) L[N++] = { KvRapor::Deneme, Isn * 1500.0 };   // Klasik k_dsPrim
 	double Cs = 0; for (int32 i = 0; i < N; ++i) Cs += L[i].Tl;
 	const KvRapor::FSonuc R = KvRapor::Hesapla(F, KvKotu, KvHasar, KvTeslimSure, KvSureSinir, KvCeza, KvTiket, Cs);
-	static const TCHAR* KTr[] = { TEXT("Liman çıkış belgesi (ordino) ve irsaliye"), TEXT("Antrepo ve elleçleme"), TEXT("KGM özel yük taşıma izin belgesi"), TEXT("Karayolu kullanım bedeli"), TEXT("Yol düzenlemesi protokolü (teminat ve kontrollük)"), TEXT("Teleskopik dorse kirası"), TEXT("Modüler taşıyıcı (SPMT) kirası"), TEXT("Motorin"), TEXT("Vinçle indirme primi"), TEXT("Montaj primi"), TEXT("Yol düzenleme (güzergâh etüdü)"), TEXT("Acil yol düzenleme") };
-	static const TCHAR* KEn[] = { TEXT("Port release order and waybill"), TEXT("Bonded storage and handling"), TEXT("Abnormal load road permit"), TEXT("Road use fee"), TEXT("Road modification protocol (deposit and supervision)"), TEXT("Telescopic trailer rent"), TEXT("Modular trailer (SPMT) rent"), TEXT("Diesel"), TEXT("Crane offload bonus"), TEXT("Assembly bonus"), TEXT("Road works (route survey)"), TEXT("Emergency road works") };
+	static const TCHAR* KTr[] = { TEXT("Liman çıkış belgesi (ordino) ve irsaliye"), TEXT("Antrepo ve elleçleme"), TEXT("KGM özel yük taşıma izin belgesi"), TEXT("Karayolu kullanım bedeli"), TEXT("Yol düzenlemesi protokolü (teminat ve kontrollük)"), TEXT("Teleskopik dorse kirası"), TEXT("Modüler taşıyıcı (SPMT) kirası"), TEXT("Motorin"), TEXT("Vinçle indirme primi"), TEXT("Montaj primi"), TEXT("Yol düzenleme (güzergâh etüdü)"), TEXT("Acil yol düzenleme"), TEXT("Deneme sürüşü primi ({n} engel)") };
+	static const TCHAR* KEn[] = { TEXT("Port release order and waybill"), TEXT("Bonded storage and handling"), TEXT("Abnormal load road permit"), TEXT("Road use fee"), TEXT("Road modification protocol (deposit and supervision)"), TEXT("Telescopic trailer rent"), TEXT("Modular trailer (SPMT) rent"), TEXT("Diesel"), TEXT("Crane offload bonus"), TEXT("Assembly bonus"), TEXT("Road works (route survey)"), TEXT("Emergency road works"), TEXT("Dummy run bonus ({n} obstacles)") };
 	KvRaporS.Reset();
 	auto Ekle = [this](const FString& A, const FString& B, uint8 Renk) { KvRaporS.Add({ A, B, Renk }); };   // Renk 1 kötü, 2 iyi (Klasik neg, pos)
 	auto Eksi = [](double X) { return TEXT("-") + KvTl(X); };
@@ -2924,7 +2933,7 @@ void ATurOyun::KvRaporla()
 	const int32 Dy = FMath::RoundToInt(100.f - KvHasar);
 	Ekle(T(TEXT("Yük durumu"), TEXT("Cargo condition")), bTr ? FString::Printf(TEXT("%%%d"), Dy) : FString::Printf(TEXT("%d%%"), Dy), KvHasar > 4.f ? 1 : 2);
 	Ekle(T(TEXT("Navlun bedeli"), TEXT("Freight fee")), KvTl(F), 0);
-	for (int32 i = 0; i < N; ++i) Ekle(T(KTr[L[i].Ad], KEn[L[i].Ad]), L[i].Tl > 0 ? Arti(L[i].Tl) : Eksi(L[i].Tl), L[i].Tl > 0 ? 2 : 1);
+	for (int32 i = 0; i < N; ++i) Ekle(T(KTr[L[i].Ad], KEn[L[i].Ad]).Replace(TEXT("{n}"), *FString::FromInt(Isn)), L[i].Tl > 0 ? Arti(L[i].Tl) : Eksi(L[i].Tl), L[i].Tl > 0 ? 2 : 1);
 	Ekle(T(TEXT("Hasar kesintisi"), TEXT("Damage deduction")), R.Hasar > 0 ? Eksi(R.Hasar) : Sifir, R.Hasar > 0 ? 1 : 0);
 	Ekle(T(TEXT("Sigorta tazminatı"), TEXT("Insurance payout")), R.Sigorta > 0 ? Arti(R.Sigorta) : Yok, R.Sigorta > 0 ? 2 : 0);
 	Ekle(T(TEXT("Gecikme cezası"), TEXT("Late penalty")), R.Gecikme > 0 ? Eksi(R.Gecikme) : Sifir, R.Gecikme > 0 ? 1 : 0);
@@ -2936,7 +2945,8 @@ void ATurOyun::KvRaporla()
 		: R.Sigorta > 0 ? T(TEXT("Drone kayıtları hasarı belgeledi. Kesinti navlundan düşüldü; muafiyeti aşan kısmın bir bölümünü sigorta karşıladı."), TEXT("The drone footage documented the damage. The deduction came off the freight; insurance covered part of the amount above the deductible."))
 		: T(TEXT("Drone kayıtları hasarı belgeledi. Kesinti navlundan düşüldü; tutar sigorta muafiyetinin altında kaldığı için sigorta ödeme yapmadı."), TEXT("The drone footage documented the damage. The deduction came off the freight; the amount stayed below the insurance deductible, so insurance paid nothing."));
 	// kayıt: yıldız en iyisiyle kalır, net (zarar da) toplam kazanca, sürülen yol toplam km'ye
-	uint8& Yl = KvBitti.FindOrAdd(KvSeferN); Yl = FMath::Max<uint8>(Yl, (uint8)KvYildiz);
+	if (KvDeneme()) bKvDs = true;   // sefer sayılmaz (Klasik sonRapor: delete SAVE.done)
+	else { uint8& Yl = KvBitti.FindOrAdd(KvSeferN); Yl = FMath::Max<uint8>(Yl, (uint8)KvYildiz); }
 	KvPara += (int64)R.Net; KvKm += KvYol / 1000.f;
 	Kaydet();
 	// teslim ödülü (his.js): hasarsız ve cezasızsa yazar kasa, değilse para sesi
@@ -3055,7 +3065,7 @@ void ATurOyun::Menuye()
 	if (bKervan && KvSeferN > 0)
 	{
 		// Kariyer seferinden menüye: Serbest'in tırı kanat taşır, saat oyuncunun seçtiğine döner
-		KvSeferN = 0; KvIs = TEXT("kanat"); bKvBagli = true;
+		KvSeferN = 0; KvIs = TEXT("kanat"); bKvBagli = true; if (DorseKanat) DorseKanat->KanatBos(false);
 		for (ATurArac* Dr : { DorseKasa, DorseKule }) if (Dr) { Dr->SetActorHiddenInGame(true); Dr->SetActorLocation(FVector(0, 0, -5000.f)); }
 		if (DorseKanat) Dorse = DorseKanat;
 		if (KvSerbestSaat >= 0) { Saat = KvSerbestSaat; KvSerbestSaat = -1; H->SaatAyarla(Saat); for (ATurArac* A : Tumu) if (A) A->FarAyar(Saat); }
@@ -3113,7 +3123,8 @@ void ATurOyun::Basla()
 			// görev: ekip aracı saha girişine, servis aracı arızalı türbine (son kısım arazi)
 			KvHedef = Arac == 1 ? H->KvTurbin : H->KvHedef;
 			KvSabit = 0.f; bKvSeritBekle = false; KvLimit = 30; KvMHizT = KvHizSn = KvMerkezBek = 0.f; KvEdsBit = 0; KvCeza = 0; KvTiket = 0; KvHasar = 0.f; bKvKisaOk = bKvKisaH = false; KvYol = 0.f; KvLitre = 0.0; KvCarpBek = 0.f; KvYildiz = 0; KvRaporS.Reset();
-			KvSureSinir = H->DugS.Num() ? (float)KvRapor::SureSiniri(H->DugS.Last(), FTCHARToUTF8(*KvIs).Get()) : 0.f;   // Klasik G.deadline
+			KvSureSinir = H->DugS.Num() ? (float)KvRapor::SureSiniri(H->DugS.Last(), FTCHARToUTF8(*KvIs).Get(), 0, !KvDeneme(), KvYasalSure()) : 0.f;   // Klasik G.deadline
+			if (KvSeferN > 0) UE_LOG(LogTemp, Warning, TEXT("KERVAN sure: sefer %d %s, yasal hizda %.0f sn, Klasik formulu %.0f, sinir %.0f"), KvSeferN, *KvIs, KvYasalSure(), H->DugS.Num() ? KvRapor::SureSiniri(H->DugS.Last(), FTCHARToUTF8(*KvIs).Get(), 0, !KvDeneme()) : 0., KvSureSinir);
 			 for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; KvTrafikKapat(Tf); } KvTrT = 3.f; KvDoganN = KvAktifEnCok = KvAyniN = 0; /* Klasik resetGame: TRAF.forEach(c.on = false), G.trT = 3 */ KvKornaN = 0; KvTitreN = 0; KvEdsN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
 			for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
 			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = EskortBS = -1.f; bKvVardi = false; KvTeslimSure = -1.f; KvDroneSifirla();
@@ -3182,6 +3193,8 @@ void ATurOyun::Bas(int32 Id)
 	case 121: KvKisaGec(); break;   // Klasik kisaB: Yola devam
 	case 118: if (bKvBelge && KvEtutVar()) bKvEtutP = true; break;   // evrak → güzergâh etüdü
 	case 119: bKvEtutP = false; break;
+	case 122: if (KvDenemeAcik() && !bKvDs && Faz == ETurFaz::Menu) KvSeferBaslat(KvDsN); break;   // Klasik dsB: DENEME SÜRÜŞÜNE ÇIK
+	case 123: KvDenemeIsaret(); break;   // Klasik #act: İŞARETLE
 	case 120: KvAcilCagir(); break;   // Klasik #act: ACİL EKİP ÇAĞIR
 	case 116: KvKesifBasla(); break;   // Klasik #kesB
 	case 117: KvKesifBitir(); break;   // Klasik Atla
@@ -3661,19 +3674,21 @@ void ATurOyun::KvLifter(float Dt)
 	bool bIci = false; for (const FVector2D& Q : KvFk) bIci |= Sp >= Q.X && Sp <= Q.Y;
 	bool bKuyruk = false; for (const FVector2D& Q : KvFk) bKuyruk |= Sp >= Q.X - 40.f && Sp <= Q.Y + 40.f;
 	const FLinearColor Sr = FLinearColor::FromSRGBColor(FColor(255, 224, 138)), Ye = FLinearColor::FromSRGBColor(FColor(143, 240, 164));
+	const bool bBos = KvDeneme();   // yük yok: dorse firketede yalnız kısalır, kalıcı kalkık gidiş yok
 	auto Kaldir = [&](const FString& Y, float Sn)
 	{
+		if (bBos) { KvBlT = 1.f; bKvFkOto = true; KvBlUyT = 3.f; KvToastGoster(T(TEXT("Dar firkete: boş dorse kısalıyor. En çok 18 km/sa."), TEXT("Hairpin ahead: the empty trailer is retracting. Max 18 km/h.")), Sr, 3.f); UE_LOG(LogTemp, Warning, TEXT("KERVAN deneme: dorse kisaliyor, S %.0f"), Sp); return; }
 		KvBlT = 1.f; bKvFkOto = true; KvToastGoster(Y, Sr, Sn); KvBlUyT = 3.f;
 		Altyazi = T(TEXT("Lifter: Firketeye giriyoruz, kanadı kaldırıyorum. Ağır ağır gel."), TEXT("Lifter: Hairpin coming, raising the blade. Take it slow.")); AltyaziT = 4.f;
 		UE_LOG(LogTemp, Warning, TEXT("KERVAN lifter: kalkiyor, S %.0f"), Sp);
 	};
-	auto Indir = [&](const FString& Y) { KvBlT = 0.f; KvToastGoster(Y, Ye, 2.4f); KvBlUyT = 2.6f; UE_LOG(LogTemp, Warning, TEXT("KERVAN lifter: iniyor, S %.0f"), Sp); };
+	auto Indir = [&](const FString& Y) { KvBlT = 0.f; KvToastGoster(bBos ? T(TEXT("Firkete bitti: dorse yeniden tam boy."), TEXT("Hairpin cleared: trailer at full length again.")) : Y, Ye, 2.4f); KvBlUyT = 2.6f; UE_LOG(LogTemp, Warning, TEXT("KERVAN lifter: iniyor, S %.0f"), Sp); };
 	if (Kalan < 150.f)
 	{
 		if ((bKvFkOto || bKvFkKalici) && KvBlT > 0.5f) Indir(T(TEXT("Sahaya yaklaştın: kanat iniyor."), TEXT("Nearing the site: blade coming down.")));
 		bKvFkOto = bKvFkKalici = false; bKvFkSaha = true;
 	}
-	else if (!bKvFkKalici && !bKvFkSaha && KvFk.Num() && Iler >= 0.5f)
+	else if (!bBos && !bKvFkKalici && !bKvFkSaha && KvFk.Num() && Iler >= 0.5f)
 	{
 		bKvFkKalici = true; bKvFkOto = true;
 		if (KvBlT < 0.5f) Kaldir(T(TEXT("Yolun yarısı: kanat sahaya kadar lifterde, kalkık gidiyor. Açık yolda en çok 30 km/sa."), TEXT("Halfway: the blade stays raised on the lifter until the site. Max 30 km/h on open road.")), 3.2f);
@@ -3693,7 +3708,7 @@ void ATurOyun::KvLifter(float Dt)
 	if (KvBlTavan && Ib > Tv)
 	{
 		Ben.V -= Fb * FMath::Min(Ib - Tv, 5.f * Dt);
-		if (KvBlUyT <= 0.f) { KvToastGoster(T(TEXT("Kanat kalkıkken en çok {v} km/sa"), TEXT("Max {v} km/h with the blade raised")).Replace(TEXT("{v}"), *FString::FromInt(KvBlTavan)), Sr, 1.6f); KvBlUyT = 2.5f; }
+		if (KvBlUyT <= 0.f) { KvToastGoster((bBos ? T(TEXT("Dar firkete: en çok {v} km/sa"), TEXT("Hairpin: max {v} km/h")) : T(TEXT("Kanat kalkıkken en çok {v} km/sa"), TEXT("Max {v} km/h with the blade raised"))).Replace(TEXT("{v}"), *FString::FromInt(KvBlTavan)), Sr, 1.6f); KvBlUyT = 2.5f; }
 	}
 }
 
@@ -3784,8 +3799,9 @@ void ATurOyun::KervanTir(float Dt)
 	if (HasarBekle <= 0.f && KvKanat())
 		for (float d : { 20.f, 35.f, 50.f, 62.f, 69.f })
 		{
-			if (3.75f + d * FMath::Sin(KvBl) > 12.f) continue;   // kalkık kanat evlerin ve direklerin üstünden geçer
-			const FVector2D Q = Kp - Fd * d * FMath::Cos(KvBl);
+			if (KvDeneme() && d > KvUz + 12.5f) continue;   // kanat yok: yalnız dorsenin kendisi değer
+			if (!KvDeneme() && 3.75f + d * FMath::Sin(KvBl) > 12.f) continue;   // kalkık kanat evlerin ve direklerin üstünden geçer
+			const FVector2D Q = Kp - Fd * d * (KvDeneme() ? 1.f : FMath::Cos(KvBl));
 			if (H->IcindeMi(Q, d > 55.f ? 1.6f : 1.3f))
 			{
 				// Klasik bladeHit: Kariyer'de darbe > 1,5 m/s ise hasar imp × 1,4, his.js bunu HIS.vur(0,18 + d/10) ile titretir (18 + s·50 ms)
@@ -3795,7 +3811,7 @@ void ATurOyun::KervanTir(float Dt)
 				if (bOto) { FVector2D Qd; const float Qs = RotaS(Q); const FVector2D Qn = RotaNokta(Qs, &Qd); UE_LOG(LogTemp, Warning, TEXT("KERVAN kanat ucu: tir S %.0f, nokta %.0f m, S %.0f yanal %.2f m, konum %.1f %.1f, kanat acisi %.0f, alt yukseklik %.1f"), RotaS(Ben.P), d, Qs, FVector2D::DotProduct(Q - Qn, Sag(Qd)), Q.X, Q.Y, FMath::RadiansToDegrees(KvBl), 3.75f + d * FMath::Sin(KvBl)); }
 				++KanatHasar; HasarBekle = 2.5f; Sarsinti = FMath::Max(Sarsinti, 0.5f); Ben.V *= 0.75f;
 				if (CarpW) CarpW->Hit2 = 1.f;
-				Altyazi = T(TEXT("Kanat ucu engele değdi!"), TEXT("The blade tip hit an obstacle!")); AltyaziT = 3.f;
+				Altyazi = KvDeneme() ? T(TEXT("Dorse engele değdi!"), TEXT("The trailer hit an obstacle!")) : T(TEXT("Kanat ucu engele değdi!"), TEXT("The blade tip hit an obstacle!")); AltyaziT = 3.f;
 				break;
 			}
 		}
@@ -3880,6 +3896,32 @@ int32 ATurOyun::KvSinir(float Sp) const
 	else for (const FVector2D& Q : H->KvLimS) { if (Q.X <= Sp) L = (int32)Q.Y; else break; }
 	if (Arac == 2 && KvSeferN > 0 && KvAgirYuk()) L = L <= 50 ? 30 : 50;
 	return L;
+}
+
+double ATurOyun::KvYasalSure()
+{
+	// oyunun uyguladığı her sınır girer: yük sınırı ve kanat kalkıkken geçerli tavan (KvLifter ile aynı kurallar)
+	if (!H->DugS.Num()) return 0.;
+	const bool bKn = Arac == 2 && KvKanat(), bKalici = bKn && !KvDeneme();
+	if (bKn && !KvFk.Num() && !bKvFkBak) { bKvFkBak = true; KvFirketeBul(); }
+	constexpr double Ad = 2.2; const double Uzun = H->DugS.Last(); double T = 0.;   // Klasik örnek aralığı
+	const float HedS = RotaS(KvHedef), Boy = FMath::Max(1.f, FMath::Abs(HedS - (HedS > Uzun * 0.5 ? 0.f : (float)Uzun)));
+	bool bKalkik = false;
+	for (double S = 0.; S < Uzun; S += Ad)
+	{
+		const double P = FMath::Min(Ad, Uzun - S); const float Sp = (float)(S + P * 0.5), Kalan = FMath::Abs(HedS - Sp);
+		int32 L = KvSinir(Sp);
+		if (bKn)
+		{
+			bool bIci = false, bKuyruk = false;
+			for (const FVector2D& Q : KvFk) { bIci |= Sp >= Q.X && Sp <= Q.Y; bKuyruk |= Sp >= Q.X - 40.f && Sp <= Q.Y + 40.f; }
+			const bool bYari = bKalici && KvFk.Num() && 1.f - Kalan / Boy >= 0.5f;
+			bKalkik = Kalan >= 150.f && (bYari || bIci || (bKalkik && bKuyruk));
+			if (bKalkik) L = FMath::Min(L, bYari && !bIci ? 30 : 18);
+		}
+		T += P * 3.6 / L;
+	}
+	return T;
 }
 
 // ekip ve servis aracı: Klasik'te sirensiz acil araçlar trafficRules'a bağlıdır (index.html trafficRules; js/acil.js ekip konforu).
@@ -4873,7 +4915,7 @@ void ATurOyun::Kaydet()
 		for (const TPair<int32, uint8>& Kb : KvBitti) K += FString::Printf(TEXT(" %d:%d"), Kb.Key, (int32)Kb.Value);
 		if (KvMontK > 0) K += FString::Printf(TEXT(" 0:%d"), KvMontK);
 		if (KvEtutM) K += FString::Printf(TEXT(" e:%u"), KvEtutM);
-		if (KvEtutB) K += FString::Printf(TEXT(" b:%u"), KvEtutB);
+		if (bKvDs) K += TEXT(" d:1");
 		FFileHelper::SaveStringToFile(K, *KvKayitYolu());
 	}
 	FString S = FString::Printf(TEXT("v2 %d %d"), bTr ? 1 : 0, bKervan ? IstArac : Arac);
@@ -5187,6 +5229,7 @@ void ATurOyun::Tick(float Dt)
 			else if (bKvDrone) { static float Df = 0.f; Df += Dt; if (Df > 1.5f && Df - Dt <= 1.5f) Foto(TEXT("tam_drone")); if (Df > 2.f) for (int32 i = 0; i < KvIsaret.Num(); ++i) KvDroneTara(i); }
 			else
 			{
+				if (KvDenemeDugme() >= 0) { static int32 Dk = 0; static float Dt0 = 0.f; static const bool bKc = FParse::Param(FCommandLine::Get(), TEXT("KvKacir")); Dt0 += Dt; if (Dt0 > 1.f && Dt0 - Dt <= 1.f && Dk < 3) Foto(*FString::Printf(TEXT("deneme_dugme%d"), Dk)); if (Dt0 > 1.4f && !(bKc && KvEt[KvDenemeDugme()].Id % 4 == 0)) { Bas(123); ++Dk; Dt0 = 0.f; } }   // -KvKacir: her dört engelden biri işaretlenmez
 				if (KvTeslimDugme()) KvTeslim();
 				if (KvAcilDugme() >= 0) { static float At = 0.f; if (At <= 0.5f && At + Dt > 0.5f) Foto(*FString::Printf(TEXT("etut_acil%d"), KvAcilDugme())); At += Dt; if (At > 1.f) { At = 0.f; KvAcilCagir(); } }
 				const float Sm = RotaS(Ben.P);
@@ -5206,7 +5249,15 @@ void ATurOyun::Tick(float Dt)
 			switch (OtoAdim++)
 			{
 			case 0: AracDegis(2); break;
-			case 1: Cek(TEXT("a01_serbest")); break;
+			case 1:
+			{
+				// -KvDenemeAc: kariyer kartı ve deneme sürüşü kartı (yapılmadan önce ve sonra) da çekilir
+				static int32 Kk = 0; static const bool bDk = FParse::Param(FCommandLine::Get(), TEXT("KvDenemeAc"));
+				if (Kk == 0) Cek(TEXT("a01_serbest"));
+				if (bDk && Kk < 5) { if (Kk == 1) KvSekme = 1; if (Kk == 2) Cek(TEXT("a01b_kariyer")); if (Kk == 3) bKvDs = true; if (Kk == 4) { Cek(TEXT("a01c_kariyer_yapildi")); } ++Kk; --OtoAdim; break; }
+				if (bDk) { KvSekme = 0; bKvDs = false; }
+				break;
+			}
 			case 2: Bas(90); break;
 			case 3:
 			{
@@ -5614,6 +5665,7 @@ void ATurOyun::Tick(float Dt)
 	else if (bKvBelge && Faz == ETurFaz::Oyun && Mola == 0) { if (Vur(EKeys::G) || Vur(EKeys::Gamepad_FaceButton_Top)) KvKesifBasla(); else if (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Enter) || Vur(EKeys::Gamepad_FaceButton_Bottom)) KvBelgeOde(); }
 	else if (KvSpanzetDugme() && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvSpanzet();
 	else if (KvAcilDugme() >= 0 && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvAcilCagir();
+	else if (KvDenemeDugme() >= 0 && (Vur(EKeys::E) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvDenemeIsaret();   // boşluk sürerken el freni
 	else if (KvTeslimDugme() && (Vur(EKeys::E) || Vur(EKeys::SpaceBar) || Vur(EKeys::Gamepad_FaceButton_Bottom))) KvTeslim();
 	if (bKervan && Faz == ETurFaz::Oyun && Mola == 0 && KvSeferN > 0 && !bKvBagli)
 	{
@@ -6082,7 +6134,7 @@ float ATurHUD::KariyerKarti(ATurOyun* O, float X, float Yy, float Gen)
 	}
 	const float Ax = X + Gen * (bOyn ? 0.5f : 0.68f) + 16.f * S;
 	D(O, 90, Ax, By, X + Gen - Ax, Dh, O->T(TEXT("Ayarlar"), TEXT("Settings")), false, 0.85f);
-	return By + Dh;
+	return DenemeKarti(O, X, By + Dh, Gen);
 }
 
 void ATurHUD::Yildiz(float X, float Yy, float R, bool bDolu)
@@ -6113,7 +6165,7 @@ void ATurHUD::RaporPaneli(ATurOyun* O, float W, float Hh)
 		// başlık satırı: solda başlık, ortada yıldızlar, sağda sefer no (yıldızlar ayrı sıra tutmaz: satırlara yer kalır)
 		const float Bh = FMath::Max(Yuk(1.2f, true), 76.f * S), Yb = Py + 14.f * S;
 		Y(O->T(TEXT("Sefer Raporu"), TEXT("Job Report")), Px + Pad, Yb + (Bh - Yuk(1.2f, true)) * 0.5f, 1.2f, Beyaz, false, true, Pw * 0.34f);
-		const FString Sn = FString::Printf(TEXT("%s %d"), *O->T(TEXT("Sefer"), TEXT("Job")), O->KvSeferN);
+		const FString Sn = O->KvDeneme() ? O->T(TEXT("Deneme sürüşü · Marmara"), TEXT("Dummy run · Marmara")) : FString::Printf(TEXT("%s %d"), *O->T(TEXT("Sefer"), TEXT("Job")), O->KvSeferN);
 		Y(Sn, Px + Pw - Pad - Gn(Sn, 0.8f), Yb + (Bh - Yuk(0.8f)) * 0.5f, 0.8f, Sari, false, false);
 		if (!bOlcum) for (int32 k = 0; k < 3; ++k) Yildiz(W * 0.5f + (k - 1) * 84.f * S, Yb + Bh * 0.52f, 36.f * S, k < O->KvYildiz);
 		float Yk = Yb + Bh + 8.f * S;
@@ -6502,7 +6554,7 @@ void ATurHUD::DrawHUD()
 			if (O->Arac == 2)
 			{
 				float Yb = O->KvKanat() && O->KvSeferN > 0 ? Sy : Sy + (Lb - Yuk(0.7f)) * 0.5f;
-				if (O->KvKanat()) Yb = YZ(FString::Printf(TEXT("%s: %d"), *O->T(TEXT("Kanat ucu teması"), TEXT("Blade tip hits")), O->KanatHasar), Yx, Yb, 0.7f, O->KanatHasar ? Kirmizi : Beyaz, false, false, Yn);
+				if (O->KvKanat()) Yb = YZ(FString::Printf(TEXT("%s: %d"), *(O->KvDeneme() ? O->T(TEXT("Dorse teması"), TEXT("Trailer hits")) : O->T(TEXT("Kanat ucu teması"), TEXT("Blade tip hits"))), O->KanatHasar), Yx, Yb, 0.7f, O->KanatHasar ? Kirmizi : Beyaz, false, false, Yn);
 				if (O->KvSeferN > 0)
 				{
 					// Klasik r1b: yük durumu (%4 üstü hasarda sarı, %20 üstünde kırmızı)
@@ -6521,6 +6573,7 @@ void ATurHUD::DrawHUD()
 		if (O->AltyaziT > 0.f && !O->Altyazi.IsEmpty() && O->Mola == 0) Oy = Kart(O->T(TEXT("TELSİZ · "), TEXT("RADIO · ")) + O->Altyazi, Oy, Koyu, FLinearColor(1.f, 0.7f, 0.1f), Beyaz, 0.6f);
 		if (O->KvSpanzetDugme()) Eylem(O, 100, O->T(TEXT("SPANZET BAĞLA"), TEXT("STRAP DOWN")), W, Hh);
 		if (const int32 Ai = O->KvAcilDugme(); Ai >= 0) Eylem(O, 120, O->KvAcilYazi(Ai), W, Hh);
+		if (const int32 Di = O->KvDenemeDugme(); Di >= 0) Eylem(O, 123, O->KvDenemeYazi(Di), W, Hh);
 		if (O->KvTeslimDugme()) Eylem(O, 101, O->T(TEXT("TESLİM ET"), TEXT("DELIVER")), W, Hh);
 		if (O->bKvIndir)
 		{
