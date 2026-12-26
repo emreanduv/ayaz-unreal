@@ -37,6 +37,7 @@ float ATurHarita::Z(const FVector2D& P) const
 		if (D < En) { En = D; Zy = FMath::Lerp(DugZ[Yol[i].A], DugZ[Yol[i].B], T); HW = Yol[i].HW; }
 	}
 	float Za = Arazi(P);
+	if (bLiman && LimanIci(P)) Za = 3.f;   // liman betonu
 	if (SekiZ > -999.f)
 	{
 		const FVector2D Q = P - SekiC;
@@ -98,6 +99,8 @@ void ATurHarita::KurKervan(ACity* InG)
 	ArzX0 = GKvIzX0; ArzY0 = GKvIzY0; ArzH = GKvIzH; ArzNI = GKvIzNI; ArzNJ = GKvIzNJ;
 	ArzZ.SetNumUninitialized(ArzNI * ArzNJ);
 	for (int32 k = 0; k < ArzNI * ArzNJ; ++k) ArzZ[k] = GKvYuk[k] * 0.1f;
+	// liman sahası ve gerçek yola bağlantı yolu (Klasik BAG_U): arazi önce düzlenir
+	TArray<FVector> Bag; LimanHazirla(GKvYol, (int32)UE_ARRAY_COUNT(GKvYol) / 3, Bag); KvBasS = 37.4f;   // Klasik'te tır rota başından 17 adım (2,2 m) ileride başlar
 	// kara maskesi: deniz üstü değilse kara (her yere sürülür)
 	MkX0 = ArzX0 - ArzH * 0.5f; MkY0 = ArzY0 - ArzH * 0.5f; MkH = ArzH; MkNI = ArzNI; MkNJ = ArzNJ;
 	Maske.Init(0, MkNI * MkNJ);
@@ -107,15 +110,17 @@ void ATurHarita::KurKervan(ACity* InG)
 	// (Catmull-Rom, düzde ≈10 m, virajda düğüm başına en çok 4° dönecek kadar sık, en sık Klasik'in 2,2 m aralığı). Çizilen yol, trafik, şerit desteği, uyarılar ve yol sınırı aynı zinciri kullanır: ayrı çizgi kullanınca
 	// virajda destek aracı orta çizgide, trafik kenar çizgisinin dışında gidiyordu.
 	const int32 NVeri = (int32)UE_ARRAY_COUNT(GKvYol) / 3;
-	auto Vr = [&](int32 i) { i = FMath::Clamp(i, 0, NVeri - 1); return FVector2D(GKvYol[i * 3], GKvYol[i * 3 + 1]); };
+	const int32 NBag = Bag.Num(), NTum = NBag + NVeri;
+	auto Vr3 = [&](int32 i) { i = FMath::Clamp(i, 0, NTum - 1); return i < NBag ? Bag[i] : FVector(GKvYol[(i - NBag) * 3], GKvYol[(i - NBag) * 3 + 1], GKvYol[(i - NBag) * 3 + 2]); };
+	auto Vr = [&](int32 i) { return FVector2D(Vr3(i)); };
 	KvVeriDug.Reset();
-	for (int32 i = 0; i < NVeri; ++i)
+	for (int32 i = 0; i < NTum; ++i)
 	{
-		KvVeriDug.Add(Dug.Num());
+		if (i >= NBag) KvVeriDug.Add(Dug.Num());   // yalnız gerçek rotanın düğümleri
 		const FVector2D P0 = Vr(i - 1), P1 = Vr(i), P2 = Vr(i + 1), P3 = Vr(i + 2);
 		auto Egri = [&](float t) { const float t2 = t * t, t3 = t2 * t; return (P1 * 2.f + (P2 - P0) * t + (P0 * 2.f - P1 * 5.f + P2 * 4.f - P3) * t2 + (P1 * 3.f - P0 - P2 * 3.f + P3) * t3) * 0.5f; };
 		int32 Adim = 1;
-		if (i + 1 < NVeri)
+		if (i + 1 < NTum)
 		{
 			float Don = 0.f; FVector2D Y0 = Egri(0.05f) - P1;   // bu aralıkta yolun toplam dönüşü
 			for (int32 k = 1; k < 20; ++k) { const FVector2D Y1 = Egri((k + 1) * 0.05f) - Egri(k * 0.05f); Don += FMath::Abs(FMath::Atan2(FVector2D::CrossProduct(Y0, Y1), FVector2D::DotProduct(Y0, Y1))); Y0 = Y1; }
@@ -126,7 +131,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		{
 			const float t = (float)k / Adim;
 			Dug.Add({ Egri(t), FString() });
-			DugZ.Add(FMath::Lerp(GKvYol[i * 3 + 2], GKvYol[FMath::Min(i + 1, NVeri - 1) * 3 + 2], t));
+			DugZ.Add(FMath::Lerp((float)Vr3(i).Z, (float)Vr3(i + 1).Z, t));
 		}
 	}
 	const int32 NY = Dug.Num();
@@ -383,7 +388,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
 		{
 			const FVector2D P = Ek[i] + Sg[i] * (HW + 4.5f);
-			if (Arazi(P) > 0.f)
+			if (Arazi(P) > 0.f && !LimanIci(P, 6.f))
 			{
 				G->ZOfs = Z(P);
 				G->Shape(G->Cyl, FVector(P.X, P.Y, 4.5f), FVector(0.26f, 0.26f, 9.f), FRotator::ZeroRotator, Ahsap, 5, 0.9f);
@@ -397,7 +402,7 @@ void ATurHarita::KurKervan(ACity* InG)
 			// karşı kenardaki dikme yol boyunca kaydırılır: teğet boyunca düz kaydırınca virajda şeridin içine düşüyordu (Emre, sefer 1)
 			const int32 j = FMath::Clamp(i + s, 0, Ek.Num() - 1);
 			FVector2D P = Ek[j] + Sg[j] * (s * (HW + 1.2f));
-			if (EkUzak(P) < HW + 1.f) continue;
+			if (EkUzak(P) < HW + 1.f || LimanIci(P, 1.f)) continue;
 			G->ZOfs = Z(P);
 			G->Box(FVector(P.X, P.Y, 0.5f), FVector(0.12f, 0.12f, 1.0f), Yaw, FLinearColor(0.9f, 0.9f, 0.88f), 0, 0.5f);
 			G->Box(FVector(P.X, P.Y, 0.8f), FVector(0.13f, 0.13f, 0.18f), Yaw, FLinearColor(0.03f, 0.03f, 0.03f), 0, 0.5f);
@@ -532,7 +537,8 @@ void ATurHarita::KurKervan(ACity* InG)
 	{
 		const float* B = &GKvBina[b * 7];
 		const FVector2D C(B[0], B[1]);
-		G->ZOfs = B[6] - 0.6f;
+		if (LimanAlani(C, FMath::Max(B[3], B[4]) * 0.6f)) continue;
+		G->ZOfs = FMath::Min(B[6], Arazi(C)) - 0.6f;
 		Basit(C, B[2], B[3], B[4], B[5] + 0.6f, b * 7 + 3);
 		EngelEkle(C, B[2], B[4], B[3]);
 	}
@@ -544,7 +550,7 @@ void ATurHarita::KurKervan(ACity* InG)
 	for (int32 c = 0; c < (int32)UE_ARRAY_COUNT(GKvCami) / 3; ++c)
 	{
 		const FVector2D C(GKvCami[c * 3], GKvCami[c * 3 + 1]);
-		if (YolUzakligi(C) < 10.f) continue;
+		if (YolUzakligi(C) < 10.f || LimanAlani(C, 12.f)) continue;
 		G->ZOfs = Arazi(C) - 0.5f;
 		Cami(C, FMath::Clamp(GKvCami[c * 3 + 2], 6.f, 11.f), 1, 26.f, 30.f, FLinearColor(0.82f, 0.8f, 0.74f));
 		EngelDaire(C, GKvCami[c * 3 + 2] * 0.9f);
@@ -556,7 +562,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		const int32 i = Rng.RandRange(0, Ek.Num() - 1);
 		const float Of = (Rng.FRand() < 0.5f ? -1.f : 1.f) * Rng.FRandRange(HW + 7.f, HW + 90.f);
 		const FVector2D P = Ek[i] + Sg[i] * Of + FVector2D(Rng.FRandRange(-6.f, 6.f), Rng.FRandRange(-6.f, 6.f));
-		if (Arazi(P) < 1.f || IcindeMi(P, 3.f) || YolUzakligi(P) < HW + 4.f) continue;
+		if (Arazi(P) < 1.f || IcindeMi(P, 3.f) || LimanIci(P, 4.f) || YolUzakligi(P) < HW + 4.f) continue;
 		if (!Doga(TEXT("island_tree_02"), P, Arazi(P) - 0.2f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.75f, 1.15f), bMob ? 900.f : 0.f))
 		{
 			G->ZOfs = Arazi(P) - 0.15f;
@@ -571,7 +577,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		{
 			const int32 i = Rng.RandRange(0, Ek.Num() - 1);
 			P = Ek[i] + Sg[i] * ((Rng.FRand() < 0.5f ? -1.f : 1.f) * Rng.FRandRange(Min, Max)) + FVector2D(Rng.FRandRange(-5.f, 5.f), Rng.FRandRange(-5.f, 5.f));
-			return Arazi(P) > 0.6f && !IcindeMi(P, 1.5f) && YolUzakligi(P) > HW + 1.2f;
+			return Arazi(P) > 0.6f && !IcindeMi(P, 1.5f) && !LimanIci(P, 7.f) && YolUzakligi(P) > HW + 1.2f;
 		};
 		FVector2D P;
 		for (int32 k = 0; k < NOt; ++k)
@@ -625,6 +631,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		for (int32 t = 0; t < NT; ++t)
 		{
 			const FVector2D P(GKvTurbin[t * 3], GKvTurbin[t * 3 + 1]);
+			if (FVector2D::Distance(P, KvHedef) > 600.f) continue;   // Emre, 26 Ara: türbin yalnız teslim sahasında (Klasik 1.3.36, 5 türbin); yol boyunda ve limanda yok
 			const float Zt = Arazi(P);
 			if (Zt < 0.5f) continue;
 			G->ZOfs = Zt - 0.5f;
@@ -679,6 +686,7 @@ void ATurHarita::KurKervan(ACity* InG)
 	}
 
 	KvKapiKur();   // liman çıkış kapısı
+	KvLimanKur();  // rıhtım, gemi, antrepo, konteynerler, gümrük kanopisi
 	// ---- saha girişi: çakıl alan, konteyner ofis, kapı, tabela
 	{
 		const FVector2D P = KvHedef;

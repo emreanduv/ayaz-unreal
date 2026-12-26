@@ -51,6 +51,14 @@ public:
 	bool bKervan = false;
 	void KurKervan(ACity* InG);
 	void KvKapiKur(); float KapiS = -1.f;          // liman çıkış kapısı (rota S m)
+	// liman sahası ve bağlantı yolu (KervanRihtim.cpp): Klasik'in yerel düzlemi, x sağ, z geri
+	bool bLiman = false; FVector2D LimO = FVector2D::ZeroVector, LimX = FVector2D(1, 0), LimZ = FVector2D(0, 1); TArray<FVector2D> LimYol;
+	float KvBasS = 4.f, GumrukS = -1.f;            // tırın sefer başı ve gümrük kanopisi (rota S m)
+	FVector2D LimanW(float X, float Zz) const; FVector2D LimanL(const FVector2D& P) const;
+	bool LimanIci(const FVector2D& P, float Pay = 0.f) const; bool LimanAlani(const FVector2D& P, float Pay) const;
+	void LimanHazirla(const float* Yol0, int32 N, TArray<FVector>& Nok); void KvLimanKur(); void GemiYukle(const FString& Is);
+	int32 KvBasRi() const { int32 i = 1; while (i + 1 < DugS.Num() && DugS[i] < KvBasS + 6.f) ++i; return i; }   // otomatik sürücünün ilk hedef düğümü
+	UPROPERTY() USceneComponent* GumrukCati = nullptr; UPROPERTY() class UTextRenderComponent* GumrukYazi = nullptr; UPROPERTY() USceneComponent* GemiYuk[3] = {};
 	UPROPERTY() USceneComponent* KapiKol = nullptr; UPROPERTY() class UTextRenderComponent* KapiYazi = nullptr;
 	float Z(const FVector2D& P) const;            // yer yüksekliği (m): yol bandında yol profili, dışında arazi
 	float Arazi(const FVector2D& P) const;
@@ -169,6 +177,7 @@ public:
 	UPROPERTY() TArray<UStaticMeshComponent*> Dortlu;
 	int32 SinyalYan = 0;   // 1 sol, 2 sağ, 3 dörtlü
 	void DortluKur(UStaticMesh* Kup, UMaterialInterface* Mt);
+	UPROPERTY() TArray<UStaticMeshComponent*> Lamba; void LambaKur(class ACity* G);   // far ve stop camları (gün batımı ve gece)
 	void DortluYak(bool bYan);
 	void SinyalKur(UStaticMesh* Kup, UMaterialInterface* Mt);   // oyuncunun aracı ve dorseleri
 	void SinyalYak(int32 Yan);
@@ -438,11 +447,17 @@ public:
 	void KvDroneBitir();
 	// Sahada vinçle indirme (Klasik santiye.js montajBasla ind = true, mtAdim): GAZ'a basılı tut, rüzgâr 12 m/s üstündeyse bırak
 	UPROPERTY() class AKvVinc* KvVinc = nullptr;
+	UPROPERTY() class AKvVinc* KvVincL = nullptr; void KvLimanVinc(); void KvLimanTick();   // liman vinci (KervanRihtim.cpp)
 	UPROPERTY() TArray<UStaticMeshComponent*> KvTakoz;
 	bool bKvIndir = false, bKvIndirOto = false, bKvIndirPrim = false, bKvIndirDur = false;
 	float KvIndirP = 0.f, KvIndirT = 0.f, KvIndirSonT = -1.f, KvRuz = 7.f, KvRuzT = 0.f, KvInYaw0 = 0.f, KvInYaw1 = 0.f, KvInH = 0.f;
 	FVector KvInA = FVector::ZeroVector, KvInB = FVector::ZeroVector;
 	int32 KvIndirDurN = 0; bool KvDeneOp = false; float KvDeneP = 0.f;   // CI
+	// kısa sefer, dokunmatik direksiyon, tema (KervanKisa.cpp, KervanAyar.cpp)
+	int32 KvBoy = 0, KvDirTip = 0, KvTema = 2;   // 0 Kısa / 1 Tam; 0 Oklar / 1 Direksiyon; 0 Sistem / 1 Aydınlık / 2 Koyu (Klasik varsayılanları)
+	bool bKvKisaOk = false, bKvKisaH = false; float KvKisaA = 0.f, KvKisaT = 0.f, KvDirAci = 0.f, KvDirSon = 0.f, KvDirBas = 0.f, KvDirBirT = 0.f; int32 KvDirPar = -1;
+	bool KvKisaPencere(float& A, float& B) const; void KvKisaTick(); void KvKisaGec(); bool KvTemaAcik() const;
+	static FBox2D DireksiyonR(float Hv); bool KvTekerVar() const; void KvTekerDokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv); float KvTekerTick(float Dt, const bool* Basili);
 	float KvTrT = 3.f;   // Klasik G.trT: sıradaki trafik doğumuna kalan süre (sefer başında 3 sn)
 	int32 KvDoganN = 0, KvAktifEnCok = 0, KvAyniN = 0;   // CI: doğan araç, aynı anda en çok yoldaki, aynı yönde doğan (0 olmalı)
 	float KvTrDis[2] = { 0.f, 0.f }, KvTrDisS[2] = { 0.f, 0.f }, KvTrIc = 1e9f, KvTrIcS = 0.f; int32 KvTrOrn = 0, KvTrDisarda = 0, KvTrOrta = 0;   // otomatik sınama: karşı aracın yoldaki yeri
@@ -578,6 +593,8 @@ private:
 	void DrawText(const FString& Str, FLinearColor C, float X, float Yy, UFont* F, float Olcek);
 	void DrawRect(FLinearColor C, float X, float Yy, float W, float H);
 	void DrawLine(float X0, float Y0, float X1, float Y1, FLinearColor C, float Kal = 0.f);
+	bool bAcik = false; FLinearColor Tema(FLinearColor C, bool bYazi, bool bTam = false) const;   // Aydınlık tema: panel renkleri çizerken çevrilir (KervanAyar.cpp)
+	void DireksiyonCiz(class ATurOyun* O, float Hh); void KisaPaneli(class ATurOyun* O, float W, float Hh);   // KervanKisa.cpp
 	float Boy(float Ol) const;                                   // kod boyu → yazı boyutu ayarı ve taban
 	float Yuk(float Ol, bool bBuyuk = false) const;              // satır yüksekliği (px)
 	float Gn(const FString& Str, float Ol, bool bBuyuk = false) const;
