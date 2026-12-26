@@ -7,12 +7,12 @@
 
 namespace { constexpr float GEnCok = 135.f, GOrta = 0.26f; }   // Klasik MAX, ortalanma süresi
 
-FBox2D FDireksiyon::R(float Hv) { const float S = Hv / 1080.f, B = 377.f * S, M = 28.f * S; return FBox2D(FVector2D(M, Hv - M - B), FVector2D(M + B, Hv - M)); }   // Klasik 136 px (yatay telefon)
+FBox2D FDireksiyon::R(float Hv, float Wv) { const float S = Olcek(Hv, Wv), B = 377.f * S, M = 28.f * S; return FBox2D(FVector2D(M, Hv - M - B), FVector2D(M + B, Hv - M)); }   // Klasik 136 px (yatay telefon)
 
-void FDireksiyon::Dokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv)
+void FDireksiyon::Dokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv, float Wv)
 {
 	// parmakla döndürülür (±135°)
-	const FBox2D Kt = R(Hv); const FVector2D O = Kt.GetCenter();
+	const FBox2D Kt = R(Hv, Wv); const FVector2D O = Kt.GetCenter();
 	const float A = FMath::RadiansToDegrees(FMath::Atan2(P.Y - O.Y, P.X - O.X));
 	if (bYeni) { if (Par < 0 && Kt.IsInside(P)) { Par = Parmak; Son = A; } return; }
 	if (Parmak != Par) return;
@@ -37,10 +37,10 @@ int32 FDireksiyon::AyarTip()
 	return P.Num() > 14 && P[0] == TEXT("ayar1") ? FMath::Clamp(FCString::Atoi(*P[13]), 0, 2) : 2;
 }
 
-void FDireksiyon::Ciz(UCanvas* Canvas, float Hh) const
+void FDireksiyon::Ciz(UCanvas* Canvas, float Hh, float Wv) const
 {
 	// Klasik SVG'si (100×100): lastik çember, iki ince halka, üç kol, göbek, üstte sarı işaret; ortadaki 1923'ü çağıran yazar (iki oyunun yazı tipi ayrı)
-	const FBox2D Kt = R(Hh); const FVector2D C = Kt.GetCenter(); const float U = Kt.GetSize().X / 100.f, A = FMath::DegreesToRadians(Aci);
+	const FBox2D Kt = R(Hh, Wv); const FVector2D C = Kt.GetCenter(); const float U = Kt.GetSize().X / 100.f, A = FMath::DegreesToRadians(Aci);
 	auto N = [&](float X, float Yy) { const FVector2D P(X - 50.f, Yy - 50.f); return C + FVector2D(P.X * FMath::Cos(A) - P.Y * FMath::Sin(A), P.X * FMath::Sin(A) + P.Y * FMath::Cos(A)) * U; };
 	const FLinearColor Koyu(0.012f, 0.022f, 0.015f, 0.8f), Ince = FLinearColor::FromSRGBColor(FColor(160, 200, 170, 150)), Sari = FLinearColor::FromSRGBColor(FColor(242, 182, 50));
 	auto Halka = [&](float R0, float R1, const FLinearColor& Rk)

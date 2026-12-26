@@ -85,11 +85,11 @@ void ATurOyun::TusDene()
 	APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC || OtoT < 2.f) return;
 	auto Tus = [PC](const FKey& K) { PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.f)); PC->InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Released, 0.f)); };
 	auto Yaz = [](const TCHAR* Ad, bool b) { Rp += FString::Printf(TEXT(" %s %d"), Ad, b ? 1 : 0); };
-	const bool bKol = N >= 30;   // ikinci tur kolla
+	const bool bKol = N >= 50;   // ikinci tur kolla
 	const FKey Asg = bKol ? EKeys::Gamepad_DPad_Down : EKeys::Down, Yuk = bKol ? EKeys::Gamepad_DPad_Up : EKeys::Up, Sol1 = bKol ? EKeys::Gamepad_DPad_Left : EKeys::Left, Sag1 = bKol ? EKeys::Gamepad_DPad_Right : EKeys::Right, Sec = bKol ? EKeys::Gamepad_FaceButton_Bottom : EKeys::SpaceBar,
 		Ger = bKol ? EKeys::Gamepad_FaceButton_Right : EKeys::Escape, Dur = bKol ? EKeys::Gamepad_Special_Right : EKeys::Escape, Ayr = bKol ? EKeys::Gamepad_FaceButton_Top : EKeys::O;
 	if (OtoT < Sn) return; Sn = OtoT + 0.2f;
-	switch (N % 30)
+	switch (N % 50)
 	{
 	case 0: if (!bKol) Bas(1); Menuye(); break;
 	case 1: Tus(Ayr); break;
@@ -107,7 +107,7 @@ void ATurOyun::TusDene()
 	case 13: AyarGez(1, 0); Tus(Sec); break;
 	case 14: Yaz(TEXT("kaydedildi"), AyarDegisen() == 0); Tus(Yuk); break;
 	case 15: Yaz(TEXT("yukari"), AyOdak >= 0 && AyOdak != 402); Tus(Ger); break;
-	case 16: Yaz(TEXT("kapandi"), Mola == 0); if (!bKervan) { N += 13; return; } KvBoy = 1; KvSeferBaslat(1); bKvBagli = true; break;
+	case 16: Yaz(TEXT("kapandi"), Mola == 0); if (!bKervan) { N += 33; return; } KvBoy = 1; KvSeferBaslat(1); bKvBagli = true; break;
 	case 17: KvKisaT = 0.f; KvKisaA = 600.f; Mola = 4; break;
 	case 18: Tus(Dur); break;
 	case 19: Yaz(TEXT("aktarmada_mola"), Mola == 1 && MolaDon == 4); Foto(bKol ? TEXT("tus_mola_kol") : TEXT("tus_mola")); break;
@@ -117,7 +117,25 @@ void ATurOyun::TusDene()
 	case 23: Yaz(TEXT("aktarmaya_doner"), Mola == 4); Foto(bKol ? TEXT("tus_aktarma_kol") : TEXT("tus_aktarma")); break;
 	case 24: Bas(85); Yaz(TEXT("mola_dugmesi"), Mola == 1); Bas(82); Yaz(TEXT("yola_cikar_aktarmada_kalir"), Mola == 4); Bas(85); Bas(86); MolaMenuT -= 1.0; Bas(86); Yaz(TEXT("ana_menu"), Faz == ETurFaz::Menu && Mola == 0); break;
 	case 25: KvSeferBaslat(1); Bas(85); Yaz(TEXT("surus_molasi"), Mola == 1 && MolaDon == 0); Bas(80); Yaz(TEXT("suruse_doner"), Mola == 0); break;
-	case 29: UE_LOG(LogTemp, Warning, TEXT("TUSDENE %s:%s"), bKol ? TEXT("kol") : TEXT("klavye"), *Rp); Rp.Reset(); if (bKol) FPlatformMisc::RequestExit(false, TEXT("tusdene")); break;
+	// aktarmadayken "Tam" seçilirse Yola devam yine geçirmeli; seçim sonraki sefere işler
+	case 26: KvBoy = 0; KvSeferBaslat(1); bKvBagli = true; KvPst = 3; Ben.P = RotaNokta(H->KvBasS + 1806.f); break;
+	case 28: KvKisaTick(); Yaz(TEXT("aktarma_acilir"), Mola == 4); Bas(85); Bas(84); Bas(200 + 11 * 10 + 2); Bas(402); Yaz(TEXT("tam_kaydedildi"), KvBoy == 1); Bas(91); Bas(80); break;
+	case 29: Yaz(TEXT("aktarmaya_donuldu"), Mola == 4); KvKisaT = 3.f; Bas(121); Yaz(TEXT("tam_secilince_takilmaz"), Mola == 0 && RotaS(Ben.P) > H->KvBasS + 3000.f); break;
+	case 30: Menuye(); Bas(90); break;
+	// kaydetme sorusu: açılır açılmaz A / Boşluk Kaydet'e basar
+	case 31: Tus(Asg); break;
+	case 32: bSes = true; Bas(200 + 2 * 10 + 1); Tus(Ger); break;
+	case 34: Yaz(TEXT("soru2"), bAySoru); Tus(Sec); break;
+	case 36: Yaz(TEXT("soruda_ilk_basis_kaydeder"), Mola == 0 && !bSes); bSes = true; if (Mola) { AyTaslak.Reset(); bAySoru = false; Bas(91); } AyarKaydet(); Bas(90); break;
+	// sorudan Esc / B ile dönünce kapanan sorunun düğmesi basılı kalmaz
+	case 37: Tus(Asg); break;
+	case 38: Bas(200 + 2 * 10 + 1); Tus(Ger); break;
+	case 40: Tus(Asg); break;
+	case 41: Tus(Sol1); break;
+	case 42: Yaz(TEXT("kaydetmeden_cikta"), AyOdak == 403); Tus(Ger); break;
+	case 43: Yaz(TEXT("soru_kapandi"), !bAySoru && Mola == 2); Tus(EKeys::Enter); break;
+	case 45: Yaz(TEXT("gizli_dugmeye_basmaz"), Mola == 2 && bSes); AyTaslak.Reset(); bAySoru = false; if (Mola == 2) Bas(91); break;
+	case 49: UE_LOG(LogTemp, Warning, TEXT("TUSDENE %s:%s"), bKol ? TEXT("kol") : TEXT("klavye"), *Rp); Rp.Reset(); if (bKol) FPlatformMisc::RequestExit(false, TEXT("tusdene")); break;
 	default: break;
 	}
 	++N;

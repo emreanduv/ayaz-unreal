@@ -495,6 +495,14 @@ int32 ATurOyun::KvDenemeDugme() const
 	return -1;
 }
 
+TArray<FString> ATurOyun::KvDeneMetin() const
+{
+	TArray<FString> M; for (const FTip& Q : GTip) M.Add(T(TEXT("İŞARETLE: {e}"), TEXT("MARK: {e}")).Replace(TEXT("{e}"), Q.E[bTr ? 0 : 1]));
+	M.Add(T(TEXT("ACİL EKİP ÇAĞIR (-{p})"), TEXT("CALL EMERGENCY CREW (-{p})")).Replace(TEXT("{p}"), *KvTl(27000.))); M.Add(T(TEXT("ACİL EKİP ÇAĞIR (yatırımcı öder)"), TEXT("CALL EMERGENCY CREW (investor pays)")));
+	M.Add(T(TEXT("SPANZET BAĞLA"), TEXT("STRAP DOWN"))); M.Add(T(TEXT("TESLİM ET"), TEXT("DELIVER")));
+	return M;
+}
+
 FString ATurOyun::KvDenemeYazi(int32 I) const { return KvEt.IsValidIndex(I) ? T(TEXT("İŞARETLE: {e}"), TEXT("MARK: {e}")).Replace(TEXT("{e}"), GTip[KvEt[I].Tip].E[bTr ? 0 : 1]) : FString(); }
 
 void ATurOyun::KvDenemeIsaret()
