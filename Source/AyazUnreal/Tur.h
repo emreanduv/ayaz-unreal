@@ -318,7 +318,7 @@ public:
 	float KvBekleYeri(float Nom, bool bSon) const; float KvBekS[2] = { 101.f, 101.f };   // arkadaki kamyonetin rota başı ve sonu bekleme yeri
 	FVector2D KvEskortBP = FVector2D(-1e6f, -1e6f); float KvEskortBYaw = 0.f, EskortBS = -1.f, EskortBOf = 2.3f;
 	FVector2D KvEskortP = FVector2D::ZeroVector; float KvEskortYaw = 0.f;   // eskortun düzlem konumu (trafik ondan geçmesin)
-	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, AltyaziT = 0.f;
+	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, TelSes = 0.f, AltyaziT = 0.f;
 	int32 KanatHasar = 0; bool bTelSantiye = false, bTelTeslim = false;
 	bool bOlcSakin = false; void AgacOlc();   // -KvAgacOlc: ağaçlı dört yerde kare süresi (Agac.cpp)
 	void KvSupurOlc(const FVector2D& Kp, const FVector2D& F, const FVector2D& Fd, float Lb); TSet<FString> KvSupurVar;   // -KvSupur: tır ve dorse hangi yol kenarı nesnesine giriyor
@@ -353,7 +353,7 @@ public:
 	struct FAyOge { TArray<int32> Id; float Y0 = 0.f, Y1 = 0.f; int32 Sec = 0; }; TArray<FAyOge> AyOge; int32 AyOdak = -1, AyOdakE = -1; float AyGor = 0.f;
 	void AyarGez(int32 Dx, int32 Dy); void TusDene();
 	void DugmeDene(); FString KvZor; TArray<FString> KvDeneMetin() const;   // -KvDugmeDene: her düğme yazısı, dil ve yazı boyunda çakışma denetimi
-	float KvVirajBak(float Sp, float Sonra, float& DonS, float& Bit) const;   // 150-330 m önde başlayan ilk virajın en keskin 60 m'si (derece), yeri ve bittiği yer; Sonra'ya kadarki yol söylenmiştir
+	float KvVirajBak(float Sp, float Sonra, float& DonS, float& Bit, float& Bas, float& Ilk) const; int32 KvVirajKarar(float Sp, float& VirS, bool bAgir, bool bMesgul, float& Don, float& DonS) const;   // 0 sus, 1 viraj, 2 dar viraj   // 150-330 m önde başlayan ilk virajın en keskin 60 m'si (derece), yeri ve bittiği yer; Sonra'ya kadarki yol söylenmiştir
 	TMap<int32, int32> AyTaslak; bool bAySoru = false; float AyKay = 0.f, AyKayMax = 0.f, AySonuc = 0.f, AyTop = 0.f; int32 AyBekId = -1; double AySilT = -1.0;
 	int32 GrOto = 3, GrKare = 0; double GrSon = 0.0, GrYavas = 0.0;
 	int32 AyarOku(int32 K) const; void AyarYaz(int32 K, int32 V); int32 AyarDegisen() const; void AyarUygula(); bool AyarBas(int32 Id); void VeriSil();
@@ -387,7 +387,7 @@ public:
 	FString KvToast; FLinearColor KvToastRenk = FLinearColor::White;
 	void KvToastGoster(const FString& InYazi, FLinearColor InRenk, float InSure) { KvToast = InYazi; KvToastRenk = InRenk; KvToastT = InSure; }
 	int32 KvKonforYuzde() const { return FMath::Max(0, FMath::RoundToInt(100.f - KvKonf * 6.f)); }
-	bool TelsizSoyle(const TCHAR* Ad, float Bekleme = 60.f);
+	bool TelsizSoyle(const TCHAR* Ad, float Bekleme = 60.f, bool bVir = false);
 	float RotaS(const FVector2D& P, int32* OutI = nullptr) const;
 	FVector2D RotaNokta(float Sx, FVector2D* OutDir = nullptr) const;
 	int32 KvViraj(const FVector2D& P, const FVector2D& Dk) const;   // Klasik trafficStep c.vir (0 yok, 1 ileride, 2 dibinde)

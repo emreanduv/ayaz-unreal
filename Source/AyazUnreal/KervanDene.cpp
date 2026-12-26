@@ -13,22 +13,32 @@ void ATurOyun::DugmeDene()
 	{
 		// viraj anonsları: yol 2 m adımla taranır; gerçek viraj (kesintisiz dönüşün en keskin 60 m'si) ile söylenen karşılaştırılır
 		auto Yon = [&](float Sx) { const FVector2D D = RotaNokta(Sx + 6.6f) - RotaNokta(Sx); return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); };
-		struct FVir { float S, E, P, D; int32 Soy; float Sd, Ss; }; TArray<FVir> V; const float Son = H->DugS.Last(); int32 Yn = 0;
+		struct FVir { float S, E, P, D; int32 Soy; float Ss; }; TArray<FVir> V; const float Son = H->DugS.Last(); int32 Yn = 0;
 		for (float s = 150.f; s + 67.f < Son; s += 5.f)
 		{
 			const float d = FMath::FindDeltaAngleDegrees(Yon(s), Yon(s + 60.f)); const int32 Y1 = FMath::Abs(d) > 40.1f ? (d > 0.f ? 1 : -1) : 0;
-			if (Y1 && Y1 != Yn) V.Add({ s, s, s, 0.f, 0, 0.f, 0.f }); Yn = Y1;
+			if (Y1 && Y1 != Yn) V.Add({ s, s, s, 0.f, 0, 0.f }); Yn = Y1;
 			if (Y1) { FVir& Q = V.Last(); Q.E = s; if (FMath::Abs(d) > Q.D) { Q.D = FMath::Abs(d); Q.P = s; } }
 		}
-		float Vb = -1e9f; int32 Bos = 0, Az = 0, Dar = 0;
-		for (float s = 0.f; s < Son; s += 2.f)
+		// sürüş gibi: 30, 50 ve 80 km/sa; anons 4 sn sürer, o sırada telsiz meşgul. Dar viraj hep söylenmeli, öteki ya en az 150 m önceden ya hiç
+		for (const float Kmh : { 30.f, 50.f, 80.f })
 		{
-			float Ds, Be; const float D = KvVirajBak(s, Vb, Ds, Be); if (D <= 40.1f) continue; Vb = Be; for (FVir& Q : V) if (Q.S < Be + 1.f && Q.E > s + 145.f && !Q.Soy && FMath::Abs(Ds - Q.P) > 21.f) { ++Q.Soy; Q.Sd = D; Q.Ss = s; }   // aynı anonsa giren komşu
-			FVir* En = nullptr; for (FVir& Q : V) if (Ds > Q.S - 20.f && Ds < Q.E + 20.f && (!En || FMath::Abs(Ds - Q.P) < FMath::Abs(Ds - En->P))) En = &Q;
-			if (En) { ++En->Soy; En->Sd = FMath::Max(En->Sd, D); En->Ss = s; } else ++Bos;
+			for (FVir& Q : V) Q.Soy = 0;
+			float Vb = -1e9f, Mesgul = 0.f; int32 Az = 0, Dar = 0, DarSus = 0, Sus = 0, Gec = 0, Bos = 0, Say = 0; const float Ad = Kmh / 3.6f * 0.2f;
+			for (float s = 0.f; s < Son; s += Ad)
+			{
+				Mesgul -= 0.2f; float D, Ds; const int32 K = KvVirajKarar(s, Vb, true, Mesgul > 0.f, D, Ds); if (!K) continue; ++Say; Mesgul = 4.f;
+				bool bVar = false; for (FVir& Q : V) if (Q.E >= s && Q.S <= Vb + 6.f && !Q.Soy) { Q.Soy = K; Q.Ss = s; bVar = true; if (K == 1 && Q.S < s + 144.f) { ++Gec; UE_LOG(LogTemp, Warning, TEXT("VIRAJ GEC: viraj %.0f, tir %.0f"), Q.S, s); } }
+				if (!bVar) ++Bos;
+			}
+			for (const FVir& Q : V)
+			{
+				const bool bD = Q.D > 71.6f; Dar += bD; DarSus += bD && !Q.Soy; Az += bD && Q.Soy == 1; Sus += !bD && !Q.Soy;
+				UE_LOG(LogTemp, Warning, TEXT("VIRAJ %.0f km/sa S %.0f-%.0f, en keskin %.0f'de %.0f derece%s: %s"), Kmh, Q.S, Q.E, Q.P, Q.D, bD ? TEXT(" DAR") : TEXT(""), Q.Soy ? *FString::Printf(TEXT("tir S %.0f'de %s"), Q.Ss, Q.Soy == 2 ? TEXT("dar viraj") : TEXT("viraj")) : TEXT("sustu"));
+			}
+			UE_LOG(LogTemp, Warning, TEXT("VIRAJ ozet %.0f km/sa: %d viraj, %d dar, %d anons; dar sustu %d, dar virajin %d tanesine siradan dendi, gec anons %d, yersiz %d (dordu de 0 olmali); siradan sustu %d"), Kmh, V.Num(), Dar, Say, DarSus, Az, Gec, Bos, Sus);
 		}
-		for (const FVir& Q : V) { if (Q.Soy && Q.D > 71.6f && Q.Sd <= 71.6f) ++Az; Dar += Q.D > 71.6f; UE_LOG(LogTemp, Warning, TEXT("VIRAJ S %.0f-%.0f, en keskin %.0f'de %.0f derece%s: %d kez, tir S %.0f'de %.0f derece diye soylendi"), Q.S, Q.E, Q.P, Q.D, Q.D > 71.6f ? TEXT(" DAR") : TEXT(""), Q.Soy, Q.Ss, Q.Sd); }
-		UE_LOG(LogTemp, Warning, TEXT("VIRAJ ozet: %d viraj, %d dar; dar virajin %d tanesine siradan viraj dendi, yersiz anons %d"), V.Num(), Dar, Az, Bos); ++N; return;
+		++N; return;
 	}
 	if (N == -1) { ++N; }
 	Mola = 0; Faz = ETurFaz::Oyun; Ben.V = FVector2D::ZeroVector; Ben.Hiz = 0.f;
