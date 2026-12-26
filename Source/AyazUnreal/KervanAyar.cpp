@@ -10,7 +10,7 @@
 
 namespace
 {
-	enum EAy { Dil, Yazi, Ses, Muzik, Efekt, Fm, Telsiz, Grafik, His, AySay };
+	enum EAy { Dil, Yazi, Ses, Muzik, Efekt, Fm, Telsiz, Grafik, His, TemaS, DirTip, Uzun, AySay };
 	const float GFm[4] = { 0.3f, 0.55f, 0.8f, 1.f };
 	struct FAySatir { int32 K; FString Bas, Acik; TArray<FString> Sec; };   // K < 0: eylem satırı, düğme no = -K
 	int32 GrTaban = -1;   // cihazın kendi seçtiği kademe (Otomatik)
@@ -30,6 +30,9 @@ int32 ATurOyun::AyarOku(int32 K) const
 	case Telsiz: return bTelsiz ? 0 : 1;
 	case Grafik: return GrafikB;
 	case His: return bHis ? 0 : 1;
+	case TemaS: return KvTema;
+	case DirTip: return KvDirTip;
+	case Uzun: return KvBoy;
 	default: return 0;
 	}
 }
@@ -48,6 +51,9 @@ void ATurOyun::AyarYaz(int32 K, int32 V)
 	case Telsiz: Bas(93); break;
 	case Grafik: GrafikB = V; GrafikUygula(); break;
 	case His: Bas(V ? 96 : 95); break;
+	case TemaS: KvTema = V; break;
+	case DirTip: KvDirTip = V; if (V && Faz == ETurFaz::Oyun) KvToastGoster(T(TEXT("Direksiyonu parmağınla çevir, bırakınca ortalanır."), TEXT("Turn the wheel with your finger; let go and it centres.")), FLinearColor::FromSRGBColor(FColor(191, 228, 255)), 3.f); break;
+	case Uzun: KvBoy = V; break;
 	default: break;
 	}
 }
@@ -90,7 +96,7 @@ void ATurOyun::VeriSil()
 {
 	// Klasik eraseData: kazanç, seferler ve ayarlar silinir. Dil ve öbür bölümün (İstanbul Turu) kayıtları kalır.
 	KvBitti.Reset(); KvPara = 0; KvKm = 0.f; KvMontK = 0; for (float& E : KvEnIyi) E = 0.f;
-	bSes = bTelsiz = bRadyo = bHis = bEfekt = true; YaziB = 0; FmSes = 1.f; GrafikB = 0; bKvSerit = bKvLimitle = bKvDestekIpucu = false;
+	bSes = bTelsiz = bRadyo = bHis = bEfekt = true; YaziB = 0; FmSes = 1.f; GrafikB = 0; KvTema = 2; KvDirTip = 0; KvBoy = bOto ? 1 : 0; bKvSerit = bKvLimitle = bKvDestekIpucu = false;
 	IFileManager::Get().Delete(*KvKayitYolu()); IFileManager::Get().Delete(*FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")));
 	AyTaslak.Reset(); SesUygula(); GrafikUygula(); AyarKaydet();
 	Mola = 0; Menuye();
@@ -118,6 +124,25 @@ void ATurOyun::GrafikTick()
 	GrYavas = 0.0; GrKare = 0;
 }
 
+bool ATurOyun::KvTemaAcik() const { return bKervan && (KvTema == 1 || (KvTema == 0 && Titresim::SistemAcik())); }
+
+FLinearColor ATurHUD::Tema(FLinearColor C, bool bYazi) const
+{
+	// Klasik html.aydinlik: kâğıt zemin (#f7f3e8 … #e2dac4), koyu yeşil yazı (#1d2e23); kırmızı ve altın çizgiler kalır. Sürüş ekranı her temada koyudur.
+	if (!bAcik) return C;
+	auto Rk = [&C](uint8 R, uint8 Gr, uint8 B, float A) { FLinearColor Q = FLinearColor::FromSRGBColor(FColor(R, Gr, B)); Q.A = A; return Q; };
+	const float En = FMath::Max3(C.R, C.G, C.B), Az = FMath::Min3(C.R, C.G, C.B); const bool bGri = En - Az < 0.2f;
+	if (bYazi)
+	{
+		if (bGri) return En > 0.95f ? Rk(0x1d, 0x2e, 0x23, C.A) : En > 0.5f ? Rk(0x46, 0x57, 0x4b, C.A) : C;
+		if (C.G > C.R) return Rk(0x1f, 0x6f, 0x34, C.A);                       // artı
+		return C.G > 0.42f && C.B < C.G * 0.75f && C.R - C.G < 0.62f && C.B < 0.4f ? Rk(0x7a, 0x50, 0x00, C.A) : Rk(0xb3, 0x26, 0x1e, C.A);   // altın / eksi
+	}
+	if (En > 0.85f && bGri) return C.A < 0.6f ? Rk(0x2d, 0x4a, 0x36, FMath::Min(1.f, C.A * 1.3f)) : C;   // ince çizgi, soluk zemin
+	if (En < 0.2f && C.A > 0.61f) { const float K = En / 0.2f; return Rk((uint8)(0xf5 - 26 * K), (uint8)(0xf0 - 28 * K), (uint8)(0xe3 - 38 * K), FMath::Max(C.A, 0.95f)); }   // panel zemini
+	return C;
+}
+
 void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 {
 	const FLinearColor Beyaz(1.f, 1.f, 1.f), Kirmizi(0.85f, 0.12f, 0.1f), Sol(0.78f, 0.84f, 0.8f), Turuncu = FLinearColor::FromSRGBColor(FColor(240, 160, 97)), Yesil = FLinearColor::FromSRGBColor(FColor(95, 191, 108));
@@ -129,6 +154,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	const int32 Di = bT ? 0 : 1;
 	TArray<FAySatir> Oyun, Yard;
 	Oyun.Add({ Dil, TEXT("Dil · Language"), M(TEXT("Oyunun dili."), TEXT("The game language.")), { TEXT("Türkçe"), TEXT("English") } });
+	if (O->bKervan) Oyun.Add({ TemaS, M(TEXT("Tema"), TEXT("Theme")), M(TEXT("Menü ve panellerin rengi. Sistem telefonun koyu/aydınlık ayarına uyar."), TEXT("Colour of menus and panels. System follows your phone's dark/light setting.")), { M(TEXT("Sistem"), TEXT("System")), M(TEXT("Aydınlık"), TEXT("Light")), M(TEXT("Koyu"), TEXT("Dark")) } });
 	Oyun.Add({ Yazi, M(TEXT("Yazı boyutu"), TEXT("Text size")), M(TEXT("Otomatik telefonuna göre seçer. Yazılar küçük geliyorsa Büyük ya da Çok büyük yap."), TEXT("Auto picks for your device. If the text looks small, choose Large or Extra large.")),
 		{ FString::Printf(TEXT("%s (%s)"), Yb[0][Di], Yb[O->YaziOto()][Di]), Yb[1][Di], Yb[2][Di], Yb[3][Di], Yb[4][Di] } });
 	Oyun.Add({ Ses, M(TEXT("Ses"), TEXT("Sound")), M(TEXT("Oyunun bütün sesi. Kapalıyken müzik, motor ve telsiz susar."), TEXT("All game sound. When off, music, engine and radio are silent.")), AcKap });
@@ -138,7 +164,9 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	if (O->bKervan) Oyun.Add({ Telsiz, M(TEXT("Telsiz anonsları (refakat, merkez)"), TEXT("Radio calls (escort, dispatch)")), M(TEXT("Refakat aracı ve merkezden kısa telsiz anonsları."), TEXT("Short radio calls from the escort car and dispatch.")), AcKap });
 	Oyun.Add({ Grafik, M(TEXT("Grafik"), TEXT("Graphics")), M(TEXT("Otomatik cihaza göre seçer, takılırsa bir kademe iner. Düşük pil ve ısı için hafif çizer; Yüksek en keskin görüntü."), TEXT("Auto picks for your device and steps down if it stutters. Low draws light for battery and heat; High is the sharpest picture.")),
 		{ FString::Printf(TEXT("%s (%s)"), Gb[0][Di], Gb[FMath::Clamp(O->GrOto, 1, 3)][Di]), Gb[1][Di], Gb[2][Di], Gb[3][Di] } });
+	if (O->bKervan) Oyun.Add({ DirTip, M(TEXT("Direksiyon"), TEXT("Steering")), M(TEXT("Ok tuşları ya da ekranda çevrilen direksiyon simidi."), TEXT("Arrow buttons or an on-screen steering wheel.")), { M(TEXT("Oklar"), TEXT("Arrows")), M(TEXT("Direksiyon"), TEXT("Wheel")) } });
 	Oyun.Add({ His, M(TEXT("Sarsıntı ve titreşim"), TEXT("Shake and vibration")), M(TEXT("Çarpma ve bozuk yolda kamera sarsıntısı ve titreşim."), TEXT("Camera shake and vibration on impacts and rough roads.")), AcKap });
+	if (O->bKervan) Oyun.Add({ Uzun, M(TEXT("Sefer uzunluğu"), TEXT("Trip length")), M(TEXT("Kısa sefer yolun bir bölümünü atlar; Tam sefer bütün yolu sürer."), TEXT("Short trip skips part of the road; Full trip drives all of it.")), { M(TEXT("Kısa"), TEXT("Short")), M(TEXT("Tam"), TEXT("Full")) } });
 	if (O->bKervan)
 	{
 		const bool bEmin = O->AySilT >= 0.0 && FPlatformTime::Seconds() - O->AySilT <= 4.0;
@@ -197,7 +225,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	};
 	Grup(M(TEXT("Oyun"), TEXT("Game")), Oyun);
 	Grup(M(TEXT("Yardım ve destek"), TEXT("Help and support")), Yard);
-	if (Yk + Yuk(Oa) > Cy0 && Yk < Cy1) Y(M(TEXT("Bir Mr. Anduv! yapımıdır."), TEXT("A Mr. Anduv! production.")), Px + Pw * 0.5f, Yk, Oa, Beyaz, true, false);
+	if (Yk + Yuk(Oa) > Cy0 && Yk < Cy1) Y(M(TEXT("Bir Mr. Anduv! yapımıdır."), TEXT("A Mr. Anduv! production.")) + TEXT("  ·  ") + M(TEXT("Sürüm "), TEXT("Version ")) + Titresim::Surum(), Px + Pw * 0.5f, Yk, Oa, Beyaz, true, false);
 	Yk += Yuk(Oa) + 14.f * S;
 	const float Boy1 = Yk - Bas0 + 6.f * S, Ch = Cy1 - Cy0;
 	O->AyKayMax = FMath::Max(0.f, Boy1 - Ch); O->AyKay = FMath::Clamp(O->AyKay, 0.f, O->AyKayMax);
