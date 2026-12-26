@@ -392,6 +392,8 @@ public:
 	UPROPERTY() TArray<class USoundBase*> KvSpanzetS;   // Ses_spanzet1–2 (spanzet cırcırı; Klasik blip(400,700,.2))
 	int32 KvSpanzetI = 0;
 	void KvSeferBaslat(int32 N);
+	double KvNavlun(int32 N) const;   // bugünkü bölge talebiyle (Klasik sefer(n).fee)
+	double KvUcret = 0.0;             // yola çıkarken kesinleşen navlun (Klasik G.job.fee)
 	void KvSpanzet();              // Klasik doStrap
 	bool KvSpanzetDugme() const;   // Klasik setAct(T('strap')): Kariyer'de yük bağlı değil ve tır duruyor
 	FString KvGorev() const;       // görev çubuğu (Klasik setObj)
