@@ -295,7 +295,8 @@ void ACity::Ferry(FVector CM, float Yaw)
 
 FString ACity::Urun(int32 Sira)
 {
-	static const TCHAR* Ad[] = { TEXT("Mr. Anduv!"), TEXT("Mr. Anduv! FM"), TEXT("Kaptan Mecit"), TEXT("Champion Battle Manager"), TEXT("Kervan Yolu"), TEXT("Malazgirt Akıncıları"), TEXT("Kurt Yolu"),
+	// yalnız mağazada yayınlanmış ürünler (www/vitrin.js URUNLER) ve markanın adı
+	static const TCHAR* Ad[] = { TEXT("Mr. Anduv!"), TEXT("Kaptan Mecit"), TEXT("Champion Battle Manager"), TEXT("Kervan Yolu"), TEXT("Malazgirt Akıncıları"), TEXT("Kurt Yolu"),
 		TEXT("Tamga Yolu"), TEXT("Karagöz ile Hacivat"), TEXT("Yokuş Yolu"), TEXT("Yel Kanadı"), TEXT("Dönen Sofra"), TEXT("Nutuk Salonu"), TEXT("Yaşam Rehberi") };
 	constexpr int32 N = UE_ARRAY_COUNT(Ad);
 	// haritada ürün sayısından az pano var: sıra her açılışta başka üründen başlar; otomatik denemede hep baştan (-KvPano=n ile seçilir)

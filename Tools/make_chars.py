@@ -324,6 +324,12 @@ try:
             a.set_editor_property('parameter_name', 'Alpha')
             a.set_editor_property('texture', eal.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
             mel.connect_material_property(a, 'R', unreal.MaterialProperty.MP_OPACITY_MASK)
+            # yaprağın geçirdiği ışık: gölgedeki ağaç siyaha dönmesin. Varsayılan 0, yalnız Agac.cpp gündüz açar
+            g = E(unreal.MaterialExpressionScalarParameter, -600, 950)
+            g.set_editor_property('parameter_name', 'Gecir'); g.set_editor_property('default_value', 0.0)
+            ge = E(unreal.MaterialExpressionMultiply, -300, 900)
+            mel.connect_material_expressions(mu, '', ge, 'A'); mel.connect_material_expressions(g, '', ge, 'B')
+            mel.connect_material_property(ge, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
             m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
             m.set_editor_property('two_sided', True)
             m.set_editor_property('opacity_mask_clip_value', 0.4)

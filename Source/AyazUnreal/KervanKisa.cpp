@@ -17,6 +17,7 @@ namespace
 
 bool ATurOyun::KvKisaPencere(float& A, float& B) const
 {
+	if (KvKisaB > 0.f) { A = KvKisaA; B = KvKisaB; return true; }   // aktarma açık: Ayarlar'da "Tam" seçilse de bu geçiş yarım kalmaz, seçim sonraki sefere işler
 	if (!bKervan || KvSeferN <= 0 || KvDeneme() || Arac != 2 || KvBoy == 1 || !H || H->DugS.Num() < 2) return false;
 	const float Son = H->DugS.Last(); if (Son - H->KvBasS - GBas - GSon < GEnAz) return false;
 	A = H->KvBasS + GBas; B = Son - GSon; return true;
@@ -29,7 +30,7 @@ void ATurOyun::KvKisaTick()
 	const float Sp = RotaS(Ben.P); if (Sp >= B) { bKvKisaOk = true; return; }   // yol sürülürken Kısa'ya geçildiyse aktarma geride kaldı
 	if (!bKvKisaH && Sp >= A - 250.f) { bKvKisaH = true; KvToastGoster(T(TEXT("Kısa sefer: biraz sonra aradaki yol aktarmayla geçilecek."), TEXT("Short trip: the road in between will be covered by a transfer shortly.")), FLinearColor::FromSRGBColor(FColor(191, 228, 255)), 3.f); }
 	if (Sp < A) return;
-	Ben.V = FVector2D::ZeroVector; Ben.Hiz = 0.f; KvKisaA = Sp; KvKisaT = 0.f; Mola = 4;
+	Ben.V = FVector2D::ZeroVector; Ben.Hiz = 0.f; KvKisaA = Sp; KvKisaB = B; KvKisaT = 0.f; Mola = 4;
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = true;
 	UE_LOG(LogTemp, Warning, TEXT("KERVAN kisa: aktarma acildi S %.0f -> %.0f, sure %.1f"), Sp, B, Sure);
 }
@@ -44,7 +45,7 @@ void ATurOyun::KvKisaGec()
 	DorseTh = FMath::Atan2(D.Y, D.X); DorseSteer = 0.f; EskortS = EskortBS = -1.f; KvIz.Reset();
 	if (Ben.Rota.Num() == H->Dug.Num()) while (Ben.Ri + 1 < Ben.Rota.Num() && H->DugS[Ben.Ri] < Sm + 5.f) ++Ben.Ri;
 	for (FTurSurucu& Tf : Trafikler) KvTrafikKapat(Tf);
-	KvTrT = 2.f; bKvKisaOk = true; Mola = 0;
+	KvTrT = 2.f; bKvKisaOk = true; KvKisaB = 0.f; Mola = 0;
 	if (Ben.A) Ben.A->SetActorLocationAndRotation(H->W(Ben.P), FRotator(0, Ben.Yaw, 0));
 	KameraOtur();
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->bShowMouseCursor = false;
@@ -60,7 +61,7 @@ void ATurOyun::DirDene(float Dt)
 	APlayerController* PC = GetWorld()->GetFirstPlayerController(); FVector2D Vp(1280, 720); if (GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
 	auto Dk = [PC](int32 Pr, ETouchType::Type Tp, const FVector2D& P) { PC->InputTouch(FTouchId(FInputDeviceId::CreateFromInternalId(0), (ETouchIndex::Type)Pr), Tp, P, 1.f, FPlatformTime::Cycles64()); };
 	auto Yaz = [](const TCHAR* A, bool b) { Sn += FString::Printf(TEXT(" %s %d"), A, b ? 1 : 0); };
-	const FBox2D R = FDireksiyon::R(Vp.Y); const FVector2D O = R.GetCenter(); const float Yc = R.GetSize().X * 0.45f;
+	const FBox2D R = FDireksiyon::R(Vp.Y, Vp.X); const FVector2D O = R.GetCenter(); const float Yc = R.GetSize().X * 0.45f;
 	auto Nk = [&](float A, float K) { return O + FVector2D(FMath::Cos(FMath::DegreesToRadians(A)), FMath::Sin(FMath::DegreesToRadians(A))) * Yc * K; };
 	const FVector2D Gz = DokunR(3, Vp.X, Vp.Y).GetCenter(), Fr = DokunR(2, Vp.X, Vp.Y).GetCenter();
 	auto Donus = [this]() { return FMath::FindDeltaAngleDegrees(Y0, Ben.Yaw); };
@@ -90,8 +91,8 @@ void ATurOyun::DirDene(float Dt)
 
 void ATurHUD::DireksiyonCiz(ATurOyun* O, float Hh)
 {
-	O->KvTeker.Ciz(Canvas, Hh);
-	const FBox2D R = FDireksiyon::R(Hh); const FVector2D C = R.GetCenter(); const float U = R.GetSize().X / 100.f;
+	O->KvTeker.Ciz(Canvas, Hh, Canvas->ClipX);
+	const FBox2D R = FDireksiyon::R(Hh, Canvas->ClipX); const FVector2D C = R.GetCenter(); const float U = R.GetSize().X / 100.f;
 	Y(TEXT("1923"), C.X, C.Y - Yuk(0.5f, true) * 0.5f, 0.5f, FLinearColor::FromSRGBColor(FColor(243, 211, 90)), true, true, 22.f * U);
 }
 

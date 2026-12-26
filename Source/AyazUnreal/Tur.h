@@ -36,7 +36,8 @@ class ATurHarita : public AActor
 {
 	GENERATED_BODY()
 public:
-	TArray<FVector2D> AgacP;   // OSM ağaçlarının yeri (-KvAgacOlc)
+	static bool ErguvanAyi();   // erguvan yalnız nisan ve mayısta çiçekli (-KvAy=n ile denenir)
+	TArray<uint8> AgacT; TArray<FVector2D> AgacP;   // OSM ağaçlarının yeri (-KvAgacOlc)
 	struct FKvKenar { FVector2D P; float R; float Ust; FString Ad; }; TArray<FKvKenar> KvKenar;   // -KvSupur: yol kenarındaki nesneler (deneme)
 	ATurHarita();
 	void Kur(ACity* InG);
@@ -136,6 +137,7 @@ public:
 	UPROPERTY() class UExponentialHeightFogComponent* SisI;
 	UPROPERTY() class UPostProcessComponent* PPI;
 	UPROPERTY() class UMaterialInstanceDynamic* LambaMat;
+	UPROPERTY() class UMaterialInstanceDynamic* YaprakM = nullptr; void YaprakIsik();   // yaprağın geçirdiği ışık güneşle birlikte değişir
 	UPROPERTY() class UMaterialInstanceDynamic* GokTavanM = nullptr;   // telefonda gök örtüsü (Kervan)
 	void GokTavanRenk(int32 Saat);
 private:
@@ -318,9 +320,9 @@ public:
 	FVector2D KvEskortP = FVector2D::ZeroVector; float KvEskortYaw = 0.f;   // eskortun düzlem konumu (trafik ondan geçmesin)
 	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, AltyaziT = 0.f;
 	int32 KanatHasar = 0; bool bTelSantiye = false, bTelTeslim = false;
-	void AgacOlc();   // -KvAgacOlc: ağaçlı dört yerde kare süresi (Agac.cpp)
+	bool bOlcSakin = false; void AgacOlc();   // -KvAgacOlc: ağaçlı dört yerde kare süresi (Agac.cpp)
 	void KvSupurOlc(const FVector2D& Kp, const FVector2D& F, const FVector2D& Fd, float Lb); TSet<FString> KvSupurVar;   // -KvSupur: tır ve dorse hangi yol kenarı nesnesine giriyor
-	TMap<FString, float> TelBekle; float KvVirS = -1e9f;   // telsizin son söylediği virajın yeri
+	TMap<FString, float> TelBekle; float KvVirS = -1e9f;   // telsizin son söylediği virajın bittiği yer
 	FString Altyazi;
 	void KervanTir(float Dt);
 	// ekip ve servis aracı (Klasik acil.js): otomobil hız sınırları (trafficRules), EDS, ekipte yolcu konforu
@@ -348,8 +350,10 @@ public:
 	bool bEfekt = true; float FmSes = 1.f; int32 GrafikB = 0;   // Ses efektleri; FM düzeyi; Grafik 0 Otomatik, 1 Düşük, 2 Orta, 3 Yüksek
 	bool Efk() const { return bSes && bEfekt; }                 // Klasik window.EFK
 	// Ayarlar'da klavye ve kolla gezme: satırlar (içerik koordinatında üst, alt; başlık ve alt çubukta alt = 0), odaktaki düğme
-	struct FAyOge { TArray<int32> Id; float Y0 = 0.f, Y1 = 0.f; int32 Sec = 0; }; TArray<FAyOge> AyOge; int32 AyOdak = -1; float AyGor = 0.f;
+	struct FAyOge { TArray<int32> Id; float Y0 = 0.f, Y1 = 0.f; int32 Sec = 0; }; TArray<FAyOge> AyOge; int32 AyOdak = -1, AyOdakE = -1; float AyGor = 0.f;
 	void AyarGez(int32 Dx, int32 Dy); void TusDene();
+	void DugmeDene(); FString KvZor; TArray<FString> KvDeneMetin() const;   // -KvDugmeDene: her düğme yazısı, dil ve yazı boyunda çakışma denetimi
+	float KvVirajBak(float Sp, float Sonra, float& DonS, float& Bit) const;   // 150-330 m önde başlayan ilk virajın en keskin 60 m'si (derece), yeri ve bittiği yer; Sonra'ya kadarki yol söylenmiştir
 	TMap<int32, int32> AyTaslak; bool bAySoru = false; float AyKay = 0.f, AyKayMax = 0.f, AySonuc = 0.f, AyTop = 0.f; int32 AyBekId = -1; double AySilT = -1.0;
 	int32 GrOto = 3, GrKare = 0; double GrSon = 0.0, GrYavas = 0.0;
 	int32 AyarOku(int32 K) const; void AyarYaz(int32 K, int32 V); int32 AyarDegisen() const; void AyarUygula(); bool AyarBas(int32 Id); void VeriSil();
@@ -466,7 +470,7 @@ public:
 	int32 KvIndirDurN = 0; bool KvDeneOp = false; float KvDeneP = 0.f;   // CI
 	// kısa sefer, dokunmatik direksiyon, tema (KervanKisa.cpp, KervanAyar.cpp)
 	int32 KvBoy = 2, KvDirTip = 2, KvTema = 0;   // 0 Kısa / 1 Tam / 2 Otomatik (Kısa); 0 Oklar / 1 Direksiyon / 2 Otomatik (dokunmatikte direksiyon); 0 Sistem / 1 Aydınlık / 2 Koyu (G163)
-	bool bKvKisaOk = false, bKvKisaH = false; float KvKisaA = 0.f, KvKisaT = 0.f; FDireksiyon KvTeker;
+	bool bKvKisaOk = false, bKvKisaH = false; float KvKisaA = 0.f, KvKisaB = 0.f, KvKisaT = 0.f; FDireksiyon KvTeker;
 	bool KvKisaPencere(float& A, float& B) const; void KvKisaTick(); void KvKisaGec(); bool KvTemaAcik() const;
 	bool KvTekerVar() const; void DirDene(float Dt); bool bKvDokunGaz = false, bKvDokunFren = false;   // DirDene: -KvDirDene
 	float KvTrT = 3.f;   // Klasik G.trT: sıradaki trafik doğumuna kalan süre (sefer başında 3 sn)
@@ -623,6 +627,7 @@ private:
 	TArray<FString> Sar(const FString& Str, float EnGen, float Ol, bool bBuyuk = false) const;
 	float Metin(const FString& Str, float X, float Yy, float EnGen, float Ol, FLinearColor C, bool bOrta = false);
 	float Kart(const FString& Str, float Yy, FLinearColor Zemin, FLinearColor Serit, FLinearColor C, float Ol);
+	void DestekYer(ATurOyun* O, float W, float Hh, FString Se[3], FBox2D R[3]) const;   // ŞERİT, SABİT, LİMİT'in yazısı ve yeri
 	void Eylem(ATurOyun* O, int32 Id, const FString& Str, float W, float Hh);
 	void Sigdir(float Alt, TFunctionRef<float()> Ciz);
 	float MenuCiz(ATurOyun* O, float X, float Gen);
@@ -643,4 +648,5 @@ private:
 	float S = 1.f, TB = 1.f, Ub = 1.f, Tbn = 0.9f, Kc = 1.f;   // Ub yazı boyutu ayarı, Tbn gövde tabanı, Kc sığdırma
 	bool bOlcum = false, bHam = false, bDokun = false, bDar = false, bDenet = false;
 	TSet<FString> Denetlenen;   // deneme
+	struct FKutu { FString Ad; FBox2D R; int32 Tur; }; TArray<FKutu> Kutular; void KutuEkle(const FString& Ad, float X, float Yy, float W, float Hh, int32 Tur); void KutuBak(ATurOyun* O, float W, float Hh);   // deneme: çakışma denetimi (Tur 0 yazı, 1 kart, 2 düğme, 3 harita)
 };
