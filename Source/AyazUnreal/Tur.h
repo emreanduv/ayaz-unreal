@@ -560,7 +560,7 @@ private:
 	void DrawText(const FString& Str, FLinearColor C, float X, float Yy, UFont* F, float Olcek);
 	void DrawRect(FLinearColor C, float X, float Yy, float W, float H);
 	void DrawLine(float X0, float Y0, float X1, float Y1, FLinearColor C, float Kal = 0.f);
-	bool bAcik = false; FLinearColor Tema(FLinearColor C, bool bYazi) const;   // Aydınlık tema: panel renkleri çizerken çevrilir (KervanAyar.cpp)
+	bool bAcik = false; FLinearColor Tema(FLinearColor C, bool bYazi, bool bTam = false) const;   // Aydınlık tema: panel renkleri çizerken çevrilir (KervanAyar.cpp)
 	void DireksiyonCiz(class ATurOyun* O, float Hh); void KisaPaneli(class ATurOyun* O, float W, float Hh);   // KervanKisa.cpp
 	float Boy(float Ol) const;                                   // kod boyu → yazı boyutu ayarı ve taban
 	float Yuk(float Ol, bool bBuyuk = false) const;              // satır yüksekliği (px)

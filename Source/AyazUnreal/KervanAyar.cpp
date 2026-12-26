@@ -5,6 +5,8 @@
 #include "Components/AudioComponent.h"
 #include "Engine/Engine.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformProcess.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
 #include "Scalability.h"
 
@@ -13,6 +15,9 @@ namespace
 	enum EAy { Dil, Yazi, Ses, Muzik, Efekt, Fm, Telsiz, Grafik, His, TemaS, DirTip, Uzun, AySay };
 	const float GFm[4] = { 0.3f, 0.55f, 0.8f, 1.f };
 	struct FAySatir { int32 K; FString Bas, Acik; TArray<FString> Sec; };   // K < 0: eylem satırı, düğme no = -K
+	// Adres ve mağaza numarası depoda durmaz: derlemede Game.ini [Kervan] GeriBildirim= / MagazaNo= ile verilir. Yoksa satır görünmez (Klasik FEEDBACK_MAIL, rowRate).
+	FString Kunye(const TCHAR* Ad) { FString V; if (GConfig) GConfig->GetString(TEXT("Kervan"), Ad, V, GGameIni); return V.TrimStartAndEnd(); }
+	FString UrlYaz(const FString& M) { FString V; const FTCHARToUTF8 U(*M); for (int32 i = 0; i < U.Length(); ++i) { const uint8 C = (uint8)U.Get()[i]; if (C < 128 && FChar::IsAlnum((TCHAR)C)) V.AppendChar((TCHAR)C); else V += FString::Printf(TEXT("%%%02X"), C); } return V; }
 	int32 GrTaban = -1;   // cihazın kendi seçtiği kademe (Otomatik)
 	Scalability::FQualityLevels GrAna;   // Otomatik'e dönünce aynen geri konur
 }
@@ -82,6 +87,8 @@ bool ATurOyun::AyarBas(int32 Id)
 	else if (Id == 403) { AyTaslak.Reset(); bAySoru = false; Bas(91); }
 	else if (Id == 404) { AyarUygula(); bAySoru = false; Bas(91); }
 	else if (Id == 405) { Bas(87); YardimKay = 1e6f; }   // Nasıl Oynanır'ın sonu; üst sınırı HUD keser
+	else if (Id == 407) { const FString Ad = Kunye(TEXT("GeriBildirim")); if (!Ad.IsEmpty()) FPlatformProcess::LaunchURL(*(TEXT("mailto:") + Ad + TEXT("?subject=") + UrlYaz(TEXT("Kervan Yolu ") + Titresim::Surum() + T(TEXT(" — Görüş"), TEXT(" — Feedback")))), nullptr, nullptr); }
+	else if (Id == 408) { const FString No = Kunye(TEXT("MagazaNo")); if (!No.IsEmpty()) FPlatformProcess::LaunchURL(*(TEXT("https://apps.apple.com/app/id") + No + TEXT("?action=write-review")), nullptr, nullptr); }
 	else if (Id == 406)
 	{
 		const double Sm = FPlatformTime::Seconds();
@@ -126,7 +133,7 @@ void ATurOyun::GrafikTick()
 
 bool ATurOyun::KvTemaAcik() const { return bKervan && (KvTema == 1 || (KvTema == 0 && Titresim::SistemAcik())); }
 
-FLinearColor ATurHUD::Tema(FLinearColor C, bool bYazi) const
+FLinearColor ATurHUD::Tema(FLinearColor C, bool bYazi, bool bTam) const
 {
 	// Klasik html.aydinlik: kâğıt zemin (#f7f3e8 … #e2dac4), koyu yeşil yazı (#1d2e23); kırmızı ve altın çizgiler kalır. Sürüş ekranı her temada koyudur.
 	if (!bAcik) return C;
@@ -139,7 +146,7 @@ FLinearColor ATurHUD::Tema(FLinearColor C, bool bYazi) const
 		return C.G > 0.42f && C.B < C.G * 0.75f && C.R - C.G < 0.62f && C.B < 0.4f ? Rk(0x7a, 0x50, 0x00, C.A) : Rk(0xb3, 0x26, 0x1e, C.A);   // altın / eksi
 	}
 	if (En > 0.85f && bGri) return C.A < 0.6f ? Rk(0x2d, 0x4a, 0x36, FMath::Min(1.f, C.A * 1.3f)) : C;   // ince çizgi, soluk zemin
-	if (En < 0.2f && C.A > 0.61f) { const float K = En / 0.2f; return Rk((uint8)(0xf5 - 26 * K), (uint8)(0xf0 - 28 * K), (uint8)(0xe3 - 38 * K), FMath::Max(C.A, 0.95f)); }   // panel zemini
+	if (En < 0.2f && C.A > (bTam ? 0.61f : 0.45f)) { const float K = En / 0.2f; return Rk((uint8)(0xf5 - 26 * K), (uint8)(0xf0 - 28 * K), (uint8)(0xe3 - 38 * K), FMath::Max(C.A, 0.95f)); }   // panel zemini
 	return C;
 }
 
@@ -171,6 +178,8 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	{
 		const bool bEmin = O->AySilT >= 0.0 && FPlatformTime::Seconds() - O->AySilT <= 4.0;
 		Yard.Add({ -87, M(TEXT("Nasıl Oynanır"), TEXT("How to Play")), M(TEXT("Kontroller, ipuçları ve rehber."), TEXT("Controls, tips and the guide.")), { M(TEXT("Aç"), TEXT("Open")) } });
+		if (PLATFORM_IOS && !Kunye(TEXT("MagazaNo")).IsEmpty()) Yard.Add({ -408, M(TEXT("Puan ver"), TEXT("Rate")), M(TEXT("Beğendiysen mağazada bir puan çok yardımcı olur."), TEXT("If you like it, a store rating helps a lot.")), { M(TEXT("Puan ver"), TEXT("Rate")) } });
+		if (!Kunye(TEXT("GeriBildirim")).IsEmpty()) Yard.Add({ -407, M(TEXT("Bize yaz"), TEXT("Write to us")), M(TEXT("Hata, öneri ya da soru: doğrudan yapımcıya gider."), TEXT("Bug, idea or question: goes straight to the developer.")), { M(TEXT("Gönder"), TEXT("Send")) } });
 		Yard.Add({ -405, M(TEXT("Lisanslar ve kaynaklar"), TEXT("Licences and sources")), M(TEXT("Harita, yükseklik, ses, yazı tipi ve model kaynakları (Nasıl Oynanır'ın sonunda)."), TEXT("Map, elevation, sound, font and model sources (at the end of How to Play).")), { M(TEXT("Aç"), TEXT("Open")) } });
 		Yard.Add({ -406, M(TEXT("Verilerimi sil"), TEXT("Erase my data")), M(TEXT("Kazanç, sefer ve ayarlar silinir."), TEXT("Earnings, trips and settings are erased.")), { bEmin ? M(TEXT("Emin misin? Tekrar dokun"), TEXT("Sure? Tap again")) : M(TEXT("Sil"), TEXT("Delete")) } });
 	}
@@ -187,6 +196,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 		const float Kn = 3.f * S;
 		DrawRect(bSec ? Rk : FLinearColor(1.f, 1.f, 1.f, bAktif ? 0.28f : 0.12f), X, Yy, G, Dh);
 		DrawRect(bSec ? (Rk.R > Rk.G ? FLinearColor(0.16f, 0.03f, 0.03f, 1.f) : FLinearColor(0.03f, 0.13f, 0.06f, 1.f)) : FLinearColor(0.07f, 0.1f, 0.11f, 1.f), X + Kn, Yy + Kn, G - Kn * 2.f, Dh - Kn * 2.f);
+		if (bAcik && bSec) { TGuardValue<bool> Tg(bAcik, false); DrawRect(FLinearColor::FromSRGBColor(Rk.R > Rk.G ? FColor(244, 205, 198) : FColor(186, 222, 188)), X + Kn, Yy + Kn, G - Kn * 2.f, Dh - Kn * 2.f); }   // açık temada seçili düğme dolu yeşil görünsün
 		if (Yy + Dh > U0 && Yy < U1) Y(E, X + G * 0.5f, Yy + (Dh - Yuk(Ob, true)) * 0.5f, Ob, bAktif ? Beyaz : FLinearColor(0.6f, 0.65f, 0.63f), true, true, G - 16.f * S);
 		const float A = FMath::Max(Yy, U0), B = FMath::Min(Yy + Dh, U1);
 		if (bAktif && B - A > Dh * 0.4f) { O->DugmeR.Add(FBox2D(FVector2D(X, A), FVector2D(X + G, B))); O->DugmeId.Add(Id); }
