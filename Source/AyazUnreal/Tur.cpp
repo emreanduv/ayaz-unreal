@@ -2776,6 +2776,14 @@ void ATurOyun::KvVincKamera(const FVector& P, const FVector& Vinc, float Uz)
 {
 	// Klasik montaj kamerası: yük ile istif yerini birlikte kadraja alır, taşıma hattına dik yandan, yavaşça salınır
 	static const bool bHalF = bOto && (FParse::Param(FCommandLine::Get(), TEXT("KvHalatFoto")) || FParse::Param(FCommandLine::Get(), TEXT("KvIsciFoto")));   // deneme: kamera görevlinin yanında (KvHalatTick)
+	if (KvDroneKam && bKvEkipFoto)
+	{
+		// deneme karesi (k28i): kule tabanındaki montaj ekibi ve işaretçi, saha girişinden yarım kuleye bakış
+		const FVector2D D = H->SekiF, Rt(-D.Y, D.X), C = H->KvHedef + D * 26.f + Rt * 1.f, Hd = H->KvHedef + D * 44.f + Rt * 6.f;
+		const FVector Cp(C.X * 100.f, C.Y * 100.f, (H->Z(C) + 3.2f) * 100.f), Hp(Hd.X * 100.f, Hd.Y * 100.f, (H->Z(Hd) + 1.6f) * 100.f);
+		KvDroneKam->SetActorLocationAndRotation(Cp, (Hp - Cp).Rotation());
+		return;
+	}
 	if (KvDroneKam && !bHalF)
 	{
 		const FVector Mr((P.X + KvInB.X) * 0.5f, (P.Y + KvInB.Y) * 0.5f, FMath::Max(P.Z, KvInB.Z) * 0.55f + FMath::Min(P.Z, KvInB.Z) * 0.45f);
@@ -5427,8 +5435,8 @@ void ATurOyun::Tick(float Dt)
 			case 59: UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 indirme: vinc %d, gazsiz ilerleme %.3f (0 olmali), dugme TESLIM %d"), bKvIndir ? 1 : 0, KvIndirP, KvTeslimDugme() ? 1 : 0); Foto(TEXT("k28e_indirme_bas")); KvRuz = 7.f; if (APlayerController* Pk = GetWorld()->GetFirstPlayerController()) Pk->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W, IE_Pressed, 1.f)); break;
 			case 60: Foto(TEXT("k28f_indirme_havada")); KvRuz = 14.4f; KvDeneP = KvIndirP; break;
 			case 61: UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 indirme sert ruzgar: %.1f m/s, ilerleme %.3f -> %.3f (ayni olmali), durdu %d, hasar %.2f"), KvRuz, KvDeneP, KvIndirP, bKvIndirDur ? 1 : 0, KvHasar); Foto(TEXT("k28g_indirme_ruzgar")); KvRuz = 6.f; break;
-			case 62: Foto(TEXT("k28h_indirme_inis")); break;
-			case 63: UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 indirme sonu: ilerleme %.2f, vinc %d, faz %d"), KvIndirP, bKvIndir ? 1 : 0, (int32)Faz); break;
+			case 62: Foto(TEXT("k28h_indirme_inis")); FotoSonra([this]() { bKvEkipFoto = true; }); break;
+			case 63: Foto(TEXT("k28i_saha_ekibi")); FotoSonra([this]() { bKvEkipFoto = false; }); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 indirme sonu: ilerleme %.2f, vinc %d, faz %d"), KvIndirP, bKvIndir ? 1 : 0, (int32)Faz); break;
 			case 64: if (APlayerController* Pk = GetWorld()->GetFirstPlayerController()) Pk->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W, IE_Released, 1.f)); break;
 			case 65: Foto(TEXT("k28_sefer1_sonuc")); UE_LOG(LogTemp, Warning, TEXT("KERVAN sefer1 sonuc: faz %d (3 olmali), sonuc %d, teslim suresi %.1f sn, drone %d"), (int32)Faz, Sonuc, KvTeslimSure, bKvDrone ? 1 : 0); break;
 			// yük hasarı (Klasik driveLogic): yol dışı ve sabit engel; ardından gecikmeli, cezalı, hasarlı teslim raporu ve kaydın geri okunması
