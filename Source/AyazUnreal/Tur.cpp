@@ -3126,7 +3126,7 @@ void ATurOyun::Basla()
 			if (KvSeferN > 0) UE_LOG(LogTemp, Warning, TEXT("KERVAN sure: sefer %d %s, yasal hizda %.0f sn, Klasik formulu %.0f, sinir %.0f"), KvSeferN, *KvIs, KvYasalSure(), H->DugS.Num() ? KvRapor::SureSiniri(H->DugS.Last(), FTCHARToUTF8(*KvIs).Get(), 0, !KvDeneme()) : 0., KvSureSinir);
 			 for (FTurSurucu& Tf : Trafikler) { Tf.bKaza = false; Tf.KazaT = 0.f; Tf.bFren = Tf.bKorna = false; KvTrafikKapat(Tf); } KvTrT = 3.f; KvDoganN = KvAktifEnCok = KvAyniN = 0; /* Klasik resetGame: TRAF.forEach(c.on = false), G.trT = 3 */ KvKornaN = 0; KvTitreN = 0; KvEdsN = 0; KvAsimT = KvUyariT = KvLatS = KvKonf = KvKonfV = KvToastT = 0.f; KvSonS = -1.f;
 			for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
-			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = EskortBS = -1.f; bKvVardi = false; KvTeslimSure = -1.f; KvDroneSifirla();
+			KanatHasar = 0; HasarBekle = 0.f; TelBekle.Reset(); KvVirS = -1e9f; TelGenel = 3.f; bTelSantiye = bTelTeslim = false; Altyazi.Reset(); EskortS = EskortBS = -1.f; bKvVardi = false; KvTeslimSure = -1.f; KvDroneSifirla();
 			// yük: Kariyer'de seferin yükü (KvSeferBaslat), Serbest'te tır kanat taşır; Kariyer'de yük spanzetle bağlanmadan yola çıkılmaz
 			if (KvSeferN <= 0) KvIs = TEXT("kanat");
 			bKvBagli = KvSeferN <= 0; KvBagliUyariT = 0.f;
@@ -3863,10 +3863,15 @@ void ATurOyun::KervanTir(float Dt)
 	if (KmS > KvLimit + 6) KvHizSn += Dt; else KvHizSn = 0.f;
 	if (KvHizSn >= 4.f && TelsizSoyle(TEXT("hiz"), 80.f)) KvHizSn = 0.f;
 	{
-		auto Yon = [&](float Sx) { FVector2D D; RotaNokta(Sx, &D); return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); };
-		const float Don = FMath::Abs(FMath::FindDeltaAngleDegrees(Yon(Sp + 240.f), Yon(Sp + 340.f)));
-		if (Don > 40.f) TelsizSoyle(TEXT("darviraj"), 45.f);
-		else if (Don > 20.f) TelsizSoyle(TEXT("viraj"), 45.f);
+		// Klasik telsiz.js: 150-330 m önde, 60 m'de 0,7 radyandan (40°) çok dönüş viraj; ağır yükte 1,25'i (72°) geçerse dar viraj. Aynı viraj 200 m içinde yeniden söylenmez.
+		auto Yon = [&](float Sx) { const FVector2D D = RotaNokta(Sx + 6.6f) - RotaNokta(Sx); return FMath::RadiansToDegrees(FMath::Atan2(D.Y, D.X)); };
+		float Don = 0.f, DonS = -1e9f;
+		for (float m = 150.f; m <= 330.f && Sp + m + 67.f < H->DugS.Last(); m += 15.f) { const float d = FMath::Abs(FMath::FindDeltaAngleDegrees(Yon(Sp + m), Yon(Sp + m + 60.f))); if (d > Don) { Don = d; DonS = Sp + m; } }
+		if (Don > 40.1f && FMath::Abs(DonS - KvVirS) > 200.f)
+		{
+			const FTCHARToUTF8 Tip(*KvIs); const bool bDar = KvRapor::Agir(Tip.Get()) && Don > 71.6f;
+			if (TelsizSoyle(bDar ? TEXT("darviraj") : TEXT("viraj"), bDar ? 60.f : 75.f)) { KvVirS = DonS; if (bOto) UE_LOG(LogTemp, Warning, TEXT("KERVAN telsiz viraj: tir S %.0f, viraj S %.0f, %.0f derece, dar %d"), Sp, DonS, Don, bDar ? 1 : 0); }
+		}
 		const float Za = H->Z(RotaNokta(Sp + 60.f)), Zb = H->Z(RotaNokta(Sp + 260.f));
 		if ((Zb - Za) / 200.f > 0.045f) TelsizSoyle(TEXT("yokus"), 90.f);
 		else if ((Zb - Za) / 200.f < -0.045f) TelsizSoyle(TEXT("inis"), 90.f);
