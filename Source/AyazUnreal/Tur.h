@@ -458,6 +458,10 @@ public:
 	// Liman çıkışı (KervanLiman.cpp). KvPst: 0 serbest, 1 kapiBekle (belge yok), 2 kapi (belge var), 3 yolda (Klasik G.pst)
 	uint8 KvPst = 0; bool bKvKapiAcik = false, bKvBelge = false; float KvKolA = 0.f, KvKapiUyT = 0.f; int32 KvKapiDurN = 0;
 	void KvKapiSifirla(); void KvKapiKol(float Dt); void KvKapiTick(float Dt, float& Gaz, bool& bEl); float KvKapiKalan(float Sp) const;
+	// güzergâhı drone ile keşfet (KervanKesif.cpp)
+	struct FKvKesif { int32 Tur = 0; float S = 0.f, Z = 0.f; FVector2D P = FVector2D::ZeroVector; bool bSes = false; };   // 0 viraj, 1 köy, 2 saha
+	TArray<FKvKesif> KvKes; bool bKvKesif = false, bKvKesOk = false; float KvKesT = 0.f;
+	void KvKesifNoktalar(); void KvKesifBasla(); void KvKesifTick(float Dt); void KvKesifBitir(); FString KvKesifAd(int32 Tur) const; static FLinearColor KvKesifRenk(int32 Tur);
 	void KvBelgeAc(); void KvBelgeOde(); void KvBelgeSatir(TArray<FString>& Sart, TArray<TPair<FString, double>>& Bedel) const;
 	void KvKuleGoster();
 	void KvMontajBasla();
@@ -567,6 +571,7 @@ private:
 	void D(ATurOyun* O, int32 Id, float X, float Yy, float W, float H, const FString& Etiket, bool bSecili, float Olcek);
 	float KariyerKarti(ATurOyun* O, float X, float Yy, float Gen);
 	void MolaPaneli(ATurOyun* O, float W, float Hh);
+	void KesifPaneli(class ATurOyun* O, float W, float Hh); void KesifIsaret(FVector2D K, int32 Tur);   // KervanKesif.cpp
 	void BelgePaneli(ATurOyun* O, float W, float Hh);   // Klasik #docs: Sefer Evrakı
 	void RaporPaneli(ATurOyun* O, float W, float Hh);   // Klasik #over: Sefer Raporu
 	void Yildiz(float X, float Yy, float R, bool bDolu);
