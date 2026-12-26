@@ -70,6 +70,41 @@ void ATurArac::TepeYak(bool bIlk)
 	for (int32 i = 0; i < Tepe.Num(); ++i) if (Tepe[i]) Tepe[i]->SetVisibility((i % 2 == 0) == bIlk);
 }
 
+void ATurOyun::KvDilYaz()
+{
+	for (ATurArac* A : { EskortA, EskortB }) if (A) A->RefakatDil(bTr);
+	if (H) for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
+}
+
+float ATurOyun::KvBekleYeri(float Nom, bool bSon) const
+{
+	// Klasik ESC2 yolun 9 m sağında bekler; orada direk, levha ya da ağaç varsa en yakın boş yere kayar.
+	// Başta şeride çıkış (14 m ileri), sonda şeritten sağa kayış da boş olmalı.
+	auto Sag = [](const FVector2D& D) { return FVector2D(-D.Y, D.X); };
+	auto Bos = [&](float S, float Of)
+	{
+		FVector2D D; const FVector2D P = RotaNokta(S, &D) + Sag(D) * Of;
+		for (const FTurEngel& E : H->Engel)
+		{
+			const FVector2D Q = E.C - P; if (Q.SizeSquared() > FMath::Square(8.f + FMath::Max(E.HD, E.HE) * 1.5f)) continue;
+			const float R = E.HE < 0.f ? E.HD : FMath::Max(E.HD, E.HE);   // dikdörtgende kaba pay
+			if (FMath::Abs(FVector2D::DotProduct(Q, D)) < 5.f + R && FMath::Abs(FVector2D::DotProduct(Q, Sag(D))) < 1.7f + R) return false;
+		}
+		return true;
+	};
+	auto Uygun = [&](float S)
+	{
+		if (bSon) { for (float Of = 2.3f; Of <= 9.01f; Of += 1.34f) if (!Bos(S, Of)) return false; return true; }
+		for (float d = 0.f; d <= 14.f; d += 2.f) if (!Bos(S + d, FMath::Max(2.3f, 9.f - d * 0.5f))) return false;
+		return true;
+	};
+	for (float k = 0.f; k <= 60.f; k += 2.f) for (float Yn : { 1.f, -1.f }) if (Uygun(Nom + k * Yn))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("KERVAN refakat bekleme: %s S %.0f -> %.0f"), bSon ? TEXT("son") : TEXT("bas"), Nom, Nom + k * Yn); return Nom + k * Yn;
+	}
+	UE_LOG(LogTemp, Warning, TEXT("KERVAN refakat bekleme: S %.0f cevresinde bos yer yok"), Nom); return Nom;
+}
+
 // Deneme (-KvRefakatFoto): öndeki ve arkadaki kamyonetin önden ve arkadan kareleri
 void ATurOyun::KvRefakatFoto(float Dt)
 {

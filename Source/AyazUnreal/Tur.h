@@ -298,7 +298,8 @@ public:
 	UPROPERTY() ATurArac* Dorse = nullptr;
 	UPROPERTY() ATurArac* EskortA = nullptr;
 	UPROPERTY() ATurArac* EskortB = nullptr;                    // arkadaki refakat (Klasik ESC2: kanat ve kule)
-	void KvRefakatFoto(float Dt);
+	void KvRefakatFoto(float Dt); void KvDilYaz();   // dünyadaki yazılar: refakat levhası, EDS
+	float KvBekleYeri(float Nom, bool bSon) const; float KvBekS[2] = { 101.f, 101.f };   // arkadaki kamyonetin rota başı ve sonu bekleme yeri
 	FVector2D KvEskortBP = FVector2D(-1e6f, -1e6f); float KvEskortBYaw = 0.f, EskortBS = -1.f, EskortBOf = 2.3f;
 	FVector2D KvEskortP = FVector2D::ZeroVector; float KvEskortYaw = 0.f;   // eskortun düzlem konumu (trafik ondan geçmesin)
 	float DorseTh = 0.f, DorseSteer = 0.f, EskortS = -1.f, HasarBekle = 0.f, TelGenel = 0.f, AltyaziT = 0.f;
