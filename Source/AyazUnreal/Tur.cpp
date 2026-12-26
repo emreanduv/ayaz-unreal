@@ -2254,13 +2254,15 @@ void ATurOyun::BeginPlay()
 		DorseKule = Yap(14, FLinearColor::White, FString());   // Kariyer kule seferi (Klasik: 11 m uzamış dorse + kule segmenti)
 		for (ATurArac* Dr : { DorseKasa, DorseKule }) { Dr->SetActorHiddenInGame(true); Dr->SetActorLocation(FVector(0, 0, -5000.f)); }
 		Dorse = DorseKanat;
-		EskortA = Gercek(9, 7);
-		if (!EskortA) EskortA = Yap(9, FLinearColor(0.85f, 0.85f, 0.82f), TEXT("10 ES 1923"));
-		EskortLamba = EskortA->Par(G->Cube, FVector(-0.4f, 0, 1.98f), FVector(0.3f, 1.2f, 0.12f), FRotator::ZeroRotator, G->Mat(FLinearColor(1.f, 0.55f, 0.05f), 1, 0.4f, 30.f));
-		// arkadaki ikinci refakat (Klasik ESC2): yalnız uzun yükte, kanat ve kulede
-		EskortB = Gercek(9, 7);
-		if (!EskortB) EskortB = Yap(9, FLinearColor(0.85f, 0.85f, 0.82f), TEXT("10 ES 1923"));
-		EskortLambaB = EskortB->Par(G->Cube, FVector(-0.4f, 0, 1.98f), FVector(0.3f, 1.2f, 0.12f), FRotator::ZeroRotator, G->Mat(FLinearColor(1.f, 0.55f, 0.05f), 1, 0.4f, 30.f));
+		UStaticMesh* PikapM = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/Araba/SM_araba_refakat.SM_araba_refakat"));   // beyaz pikap
+		auto Refakat = [&]()
+		{
+			ATurArac* A = Wd->SpawnActor<ATurArac>(FVector::ZeroVector, FRotator::ZeroRotator, SP); Tumu.Add(A);
+			if (PikapM) A->KurGercek(9, PikapM); else if (GercekAraba.IsValidIndex(6)) A->KurGercek(9, GercekAraba[6]); else A->Kur(G, 9, FLinearColor(0.88f, 0.88f, 0.85f), TEXT("10 ES 1923"));
+			A->RefakatKur(G); A->RefakatDil(bTr); return A;
+		};
+		EskortA = Refakat();
+		EskortB = Refakat();   // arkadaki ikinci refakat (Klasik ESC2): yalnız uzun yükte, kanat ve kulede
 		EskortB->SetActorHiddenInGame(true);
 		EskortA->SetActorHiddenInGame(true); Dorse->SetActorHiddenInGame(true);
 		{ UMaterialInterface* SnMt = G->Mat(FLinearColor(1.f, 0.37f, 0.01f), 1, 0.5f, 14.f); for (ATurArac* A : Garaj) if (A) A->SinyalKur(G->Cube, SnMt); DorseKanat->SinyalKur(G->Cube, SnMt); DorseKasa->SinyalKur(G->Cube, SnMt); DorseKule->SinyalKur(G->Cube, SnMt); }
@@ -3220,6 +3222,7 @@ void ATurOyun::Bas(int32 Id)
 	case 104: case 105: case 106: case 107: case 108: YaziB = Id - 104; AyarKaydet(); break;   // Yazı boyutu
 	case 97: case 98:
 		bTr = Id == 97; Kaydet();
+		for (ATurArac* A : { EskortA, EskortB }) if (A) A->RefakatDil(bTr);
 		if (H) for (UTextRenderComponent* Tx : H->KvEdsYazi) if (Tx) Tx->SetText(FText::FromString(T(TEXT("EDS · Hız kontrolü"), TEXT("Speed camera"))));
 		break;
 	default: break;
@@ -3679,6 +3682,7 @@ void ATurOyun::KvLifter(float Dt)
 void ATurOyun::KervanTir(float Dt)
 {
 	if (!Dorse || !EskortA || !H->DugS.Num()) return;
+	KvRefakatFoto(Dt);
 	const bool bTir = Arac == 2;
 	Dorse->SetActorHiddenInGame(!bTir);
 	const bool bEskort = bTir && KvAgirYuk();   // Klasik: eskort yalnız ağır ve geniş yükte (HEAVY); kasa seferinde yok
@@ -3815,9 +3819,9 @@ void ATurOyun::KervanTir(float Dt)
 		FVector2D Bd; const FVector2D Bp = RotaNokta(EskortBS, &Bd) + Sag(Bd) * EskortBOf;
 		KvEskortBP = Bp; KvEskortBYaw = FMath::RadiansToDegrees(FMath::Atan2(Bd.Y, Bd.X) + (FMath::Abs(Ad) > 1e-3f ? FMath::Atan2(Yn, FMath::Abs(Ad)) : 0.f));
 		EskortB->SetActorLocationAndRotation(H->W(Bp), H->Duz(Bp, KvEskortBYaw));
-		if (EskortLambaB) EskortLambaB->SetVisibility(FMath::FloorToInt(GetWorld()->GetTimeSeconds() * 3.f + 0.5f) % 2 == 0);
+		EskortB->TepeYak(FMath::Sin(GetWorld()->GetTimeSeconds() * 9.f + 1.f) > 0.f);
 	}
-	if (EskortLamba) EskortLamba->SetVisibility(FMath::FloorToInt(GetWorld()->GetTimeSeconds() * 3.f) % 2 == 0);
+	EskortA->TepeYak(FMath::Sin(GetWorld()->GetTimeSeconds() * 9.f) > 0.f);   // Klasik sin(9t)
 	if (FVector2D::Distance(Ben.P, Ep) < 5.f) { Ben.V *= 0.5f; Sarsinti = FMath::Max(Sarsinti, 0.4f); }
 	// ---- telsiz: yolun gerçek durumuna bağlı (önde viraj, yokuş/iniş, karşı araç, hız, şantiye, teslim)
 	// hız aşımı (Klasik telsiz.js: curLimit + 6 üstünde 4 sn → refakat "hiz", bekleme 80 sn; eskortlu seferde merkez konuşmaz)
