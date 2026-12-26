@@ -104,7 +104,7 @@ void ATurHarita::KurKervan(ACity* InG)
 	for (int32 k = 0; k < MkNI * MkNJ; ++k) Maske[k] = ArzZ[k] > -0.5f ? 1 : 0;
 
 	// ---- yol: gerçek rota tek zincir, iki şeritli. Rota verisi 40 m aralıklı; Klasik'teki gibi sık noktalı tek eğriye çevrilir
-	// (Catmull-Rom, ≈10 m). Çizilen yol, trafik, şerit desteği, uyarılar ve yol sınırı aynı zinciri kullanır: ayrı çizgi kullanınca
+	// (Catmull-Rom, düzde ≈10 m, virajda düğüm başına en çok 4° dönecek kadar sık, en sık Klasik'in 2,2 m aralığı). Çizilen yol, trafik, şerit desteği, uyarılar ve yol sınırı aynı zinciri kullanır: ayrı çizgi kullanınca
 	// virajda destek aracı orta çizgide, trafik kenar çizgisinin dışında gidiyordu.
 	const int32 NVeri = (int32)UE_ARRAY_COUNT(GKvYol) / 3;
 	auto Vr = [&](int32 i) { i = FMath::Clamp(i, 0, NVeri - 1); return FVector2D(GKvYol[i * 3], GKvYol[i * 3 + 1]); };
@@ -113,11 +113,19 @@ void ATurHarita::KurKervan(ACity* InG)
 	{
 		KvVeriDug.Add(Dug.Num());
 		const FVector2D P0 = Vr(i - 1), P1 = Vr(i), P2 = Vr(i + 1), P3 = Vr(i + 2);
-		const int32 Adim = i + 1 < NVeri ? FMath::Max(1, FMath::RoundToInt(FVector2D::Distance(P1, P2) / 10.f)) : 1;
+		auto Egri = [&](float t) { const float t2 = t * t, t3 = t2 * t; return (P1 * 2.f + (P2 - P0) * t + (P0 * 2.f - P1 * 5.f + P2 * 4.f - P3) * t2 + (P1 * 3.f - P0 - P2 * 3.f + P3) * t3) * 0.5f; };
+		int32 Adim = 1;
+		if (i + 1 < NVeri)
+		{
+			float Don = 0.f; FVector2D Y0 = Egri(0.05f) - P1;   // bu aralıkta yolun toplam dönüşü
+			for (int32 k = 1; k < 20; ++k) { const FVector2D Y1 = Egri((k + 1) * 0.05f) - Egri(k * 0.05f); Don += FMath::Abs(FMath::Atan2(FVector2D::CrossProduct(Y0, Y1), FVector2D::DotProduct(Y0, Y1))); Y0 = Y1; }
+			const float Uz = FVector2D::Distance(P1, P2);
+			Adim = FMath::Max3(1, FMath::RoundToInt(Uz / 10.f), FMath::Min(FMath::CeilToInt(FMath::RadiansToDegrees(Don) / 4.f), FMath::CeilToInt(Uz / 2.2f)));
+		}
 		for (int32 k = 0; k < Adim; ++k)
 		{
-			const float t = (float)k / Adim, t2 = t * t, t3 = t2 * t;
-			Dug.Add({ (P1 * 2.f + (P2 - P0) * t + (P0 * 2.f - P1 * 5.f + P2 * 4.f - P3) * t2 + (P1 * 3.f - P0 - P2 * 3.f + P3) * t3) * 0.5f, FString() });
+			const float t = (float)k / Adim;
+			Dug.Add({ Egri(t), FString() });
 			DugZ.Add(FMath::Lerp(GKvYol[i * 3 + 2], GKvYol[FMath::Min(i + 1, NVeri - 1) * 3 + 2], t));
 		}
 	}
@@ -299,11 +307,12 @@ void ATurHarita::KurKervan(ACity* InG)
 			++(bInce ? Pafta : Kose);
 		}
 
-	// ---- yol yüzeyi: yol zinciri (yumuşatılmış, ≈10 m), banket + asfalt + kenar/orta çizgiler
+	// ---- yol yüzeyi: yol zinciri (yumuşatılmış; virajda sık), banket + asfalt + kenar/orta çizgiler
 	TArray<FVector2D> Ek, Sg;
 	for (const FTurDugum& Dn : Dug) Ek.Add(Dn.P);
 	for (int32 i = 0; i < Ek.Num(); ++i) Sg.Add(Sag((Ek[FMath::Min(i + 1, Ek.Num() - 1)] - Ek[FMath::Max(i - 1, 0)]).GetSafeNormal()));
 	TArray<float> Ez; for (const FVector2D& P : Ek) Ez.Add(Z(P));
+	TArray<float> Es; for (int32 i = 0; i < Ek.Num(); ++i) Es.Add(i ? Es.Last() + FVector2D::Distance(Ek[i - 1], Ek[i]) : 0.f);   // yol boyu
 	// görünen (yumuşatılmış) yol eksenine uzaklık
 	auto EkUzak = [&Ek](const FVector2D& P)
 	{
@@ -322,7 +331,7 @@ void ATurHarita::KurKervan(ACity* InG)
 				for (float O : { O0, O1 })
 				{
 					const FVector2D P = Ek[i] + Sg[i] * O;
-					V.Add(FVector(P.X * 100.f, P.Y * 100.f, (Ez[i] + Zo) * 100.f)); N.Add(FVector::UpVector); UV.Add(FVector2D(i, O));
+					V.Add(FVector(P.X * 100.f, P.Y * 100.f, (Ez[i] + Zo) * 100.f)); N.Add(FVector::UpVector); UV.Add(FVector2D(Es[i] * 0.1f, O));   // düğüm aralığından bağımsız (10 m = 1)
 				}
 			UKismetProceduralMeshLibrary::CreateGridMeshTriangles(e - b + 1, 2, false, Tr);
 			UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);
@@ -340,17 +349,21 @@ void ATurHarita::KurKervan(ACity* InG)
 	{
 		// orta çizgi: 4 m çizgi, 6 m boşluk (devlet yolu kesik çizgisi)
 		TArray<FVector> V; TArray<FVector> N; TArray<FVector2D> UV; TArray<FLinearColor> Cl; TArray<FProcMeshTangent> Tg; TArray<int32> Tr;
-		for (int32 i = 0; i + 1 < Ek.Num(); ++i)
+		// yol boyunca ölçülür; virajda düğümleri izler
+		for (float S0 = 0.f; S0 + 4.f < Es.Last(); S0 += 10.f)
 		{
-			const FVector2D Pp[2] = { Ek[i], FMath::Lerp(Ek[i], Ek[i + 1], 0.4f) };
-			const float Zp[2] = { Ez[i] + 0.09f, FMath::Lerp(Ez[i], Ez[i + 1], 0.4f) + 0.09f };
-			const int32 B0 = V.Num();
-			for (int32 u = 0; u < 2; ++u) for (float O : { -0.07f, 0.07f })
+			const int32 B0 = V.Num(); int32 Nn = 0;
+			int32 i = FMath::Clamp((int32)Algo::UpperBound(Es, S0) - 1, 0, Ek.Num() - 2);
+			for (float Sx = S0; ; )
 			{
-				const FVector2D Q = Pp[u] + Sg[i] * O;
-				V.Add(FVector(Q.X * 100.f, Q.Y * 100.f, Zp[u] * 100.f)); N.Add(FVector::UpVector); UV.Add(FVector2D::ZeroVector);
+				const float t = FMath::Clamp((Sx - Es[i]) / FMath::Max(0.01f, Es[i + 1] - Es[i]), 0.f, 1.f), Zp = FMath::Lerp(Ez[i], Ez[i + 1], t) + 0.09f;
+				const FVector2D P = FMath::Lerp(Ek[i], Ek[i + 1], t), Yn = FMath::Lerp(Sg[i], Sg[i + 1], t).GetSafeNormal();
+				for (float O : { -0.07f, 0.07f }) { V.Add(FVector((P.X + Yn.X * O) * 100.f, (P.Y + Yn.Y * O) * 100.f, Zp * 100.f)); N.Add(FVector::UpVector); UV.Add(FVector2D::ZeroVector); }
+				++Nn;
+				if (Sx >= S0 + 4.f) break;
+				if (Es[i + 1] < S0 + 4.f && i + 2 < Ek.Num()) Sx = Es[++i]; else Sx = S0 + 4.f;
 			}
-			TArray<int32> T4; UKismetProceduralMeshLibrary::CreateGridMeshTriangles(2, 2, false, T4);
+			TArray<int32> T4; UKismetProceduralMeshLibrary::CreateGridMeshTriangles(Nn, 2, false, T4);
 			for (int32 t : T4) Tr.Add(B0 + t);
 		}
 		UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(this);
@@ -362,9 +375,10 @@ void ATurHarita::KurKervan(ACity* InG)
 	// ---- yol donatısı: elektrik direkleri (ahşap, travers), beyaz-siyah yol kenar dikmeleri, kilometre taşları
 	const FLinearColor Ahsap(0.36f, 0.27f, 0.19f);
 	float Km = 0.f, SonKm = -1.f;
-	for (int32 i = 0; i < Ek.Num(); i += 5)
+	for (int32 i = 0; i < Ek.Num(); ++i)
 	{
-		if (i) Km += FVector2D::Distance(Ek[i - 5], Ek[i]);
+		if (i && Es[i] - Km < 47.f) continue;   // ≈50 m'de bir (düğüm aralığı virajda sık)
+		Km = Es[i];
 		const FVector2D F = Sag(Sg[i]) * -1.f;   // ileri
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
 		{
