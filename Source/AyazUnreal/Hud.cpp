@@ -232,6 +232,14 @@ void AAyazHUD::DrawHUD()
 		const FString L2 = GM->T(TEXT("FREN"), TEXT("BRAKE")), L3 = GM->T(TEXT("GAZ"), TEXT("GAS")), L4 = GM->T(TEXT("EL FRENİ"), TEXT("HANDBRAKE"));
 		for (int32 k = 0; k < 6; ++k)
 		{
+			if (k < 2 && GM->TekerVar())
+			{
+				if (k) continue;
+				GM->Teker.Ciz(Canvas, H);
+				const FVector2D Ot = FDireksiyon::R(H).GetCenter();
+				Txt(TEXT("1923"), Ot.X, Ot.Y - 16.f * S, 0.75f, FLinearColor::FromSRGBColor(FColor(243, 211, 90)), true);
+				continue;
+			}
 			const FBox2D R = AAyazGameMode::TouchRect(k, W, H);
 			const FVector2D Sz = R.GetSize();
 			DrawRect(FLinearColor(0.02f, 0.025f, 0.035f, 0.8f), R.Min.X, R.Min.Y, Sz.X, Sz.Y);

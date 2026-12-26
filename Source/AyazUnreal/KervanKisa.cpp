@@ -11,7 +11,7 @@
 
 namespace
 {
-	constexpr float GBas = 1800.f, GSon = 5500.f, GEnAz = 2500.f, GDirEn = 135.f;   // Klasik BAS_M, SON_M, EN_AZ, MAX
+	constexpr float GBas = 1800.f, GSon = 5500.f, GEnAz = 2500.f;   // Klasik BAS_M, SON_M, EN_AZ
 	FVector2D SagK(const FVector2D& D) { return FVector2D(-D.Y, D.X); }
 }
 
@@ -51,27 +51,7 @@ void ATurOyun::KvKisaGec()
 	UE_LOG(LogTemp, Warning, TEXT("KERVAN kisa: aktarma bitti S %.0f, motorin %.1f L, sure %.1f"), RotaS(Ben.P), KvLitre, Sure);
 }
 
-FBox2D ATurOyun::DireksiyonR(float Hv) { const float S = Hv / 1080.f, B = 377.f * S, M = 28.f * S; return FBox2D(FVector2D(M, Hv - M - B), FVector2D(M + B, Hv - M)); }   // Klasik 136 px (yatay telefon)
 bool ATurOyun::KvTekerVar() const { return bDokunmatik && KvDirTip == 1 && Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone && !bKvIndir; }
-
-void ATurOyun::KvTekerDokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv)
-{
-	// parmakla döndürülür (±135°)
-	const FBox2D R = DireksiyonR(Hv); const FVector2D O = R.GetCenter();
-	const float A = FMath::RadiansToDegrees(FMath::Atan2(P.Y - O.Y, P.X - O.X));
-	if (bYeni) { if (KvDirPar < 0 && R.IsInside(P)) { KvDirPar = Parmak; KvDirSon = A; } return; }
-	if (Parmak != KvDirPar) return;
-	KvDirAci = FMath::Clamp(KvDirAci + FRotator::NormalizeAxis(A - KvDirSon), -GDirEn, GDirEn); KvDirSon = A;
-}
-
-float ATurOyun::KvTekerTick(float Dt, const bool* Basili)
-{
-	// bırakınca 0,26 sn'de ortalanır (Klasik a0·(1−k)²)
-	if (!KvTekerVar()) { KvDirAci = 0.f; KvDirPar = -1; return 0.f; }
-	if (KvDirPar >= 0 && !Basili[KvDirPar]) { KvDirPar = -1; KvDirBas = KvDirAci; KvDirBirT = 0.f; }
-	if (KvDirPar < 0 && KvDirAci != 0.f) { KvDirBirT += Dt; const float K = FMath::Min(1.f, KvDirBirT / 0.26f); KvDirAci = K >= 1.f ? 0.f : KvDirBas * FMath::Square(1.f - K); }
-	return KvDirAci / GDirEn;
-}
 
 // -KvDirDene (autoshot ile): gerçek dokunuş olaylarıyla iki parmak sınaması. Her satırın sonunda 1 olmalı.
 void ATurOyun::DirDene(float Dt)
@@ -80,7 +60,7 @@ void ATurOyun::DirDene(float Dt)
 	APlayerController* PC = GetWorld()->GetFirstPlayerController(); FVector2D Vp(1280, 720); if (GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
 	auto Dk = [PC](int32 Pr, ETouchType::Type Tp, const FVector2D& P) { PC->InputTouch(FTouchId(FInputDeviceId::CreateFromInternalId(0), (ETouchIndex::Type)Pr), Tp, P, 1.f, FPlatformTime::Cycles64()); };
 	auto Yaz = [](const TCHAR* A, bool b) { Sn += FString::Printf(TEXT(" %s %d"), A, b ? 1 : 0); };
-	const FBox2D R = DireksiyonR(Vp.Y); const FVector2D O = R.GetCenter(); const float Yc = R.GetSize().X * 0.45f;
+	const FBox2D R = FDireksiyon::R(Vp.Y); const FVector2D O = R.GetCenter(); const float Yc = R.GetSize().X * 0.45f;
 	auto Nk = [&](float A, float K) { return O + FVector2D(FMath::Cos(FMath::DegreesToRadians(A)), FMath::Sin(FMath::DegreesToRadians(A))) * Yc * K; };
 	const FVector2D Gz = DokunR(3, Vp.X, Vp.Y).GetCenter(), Fr = DokunR(2, Vp.X, Vp.Y).GetCenter();
 	auto Donus = [this]() { return FMath::FindDeltaAngleDegrees(Y0, Ben.Yaw); };
@@ -94,12 +74,12 @@ void ATurOyun::DirDene(float Dt)
 	case 3: if (Gec(3.f)) { Yaz(TEXT("gaz"), Ben.Hiz > 3.f); Dk(0, ETouchType::Began, Nk(-90.f, 1.f)); Y0 = Ben.Yaw; H0 = Ben.Hiz; } break;
 	case 4: Dk(0, ETouchType::Moved, Nk(-90.f + FMath::Min(1.f, T / 0.3f) * 67.5f, 1.f + FMath::Min(1.f, T / 0.3f) * 1.6f));   // simidin dışına kayarak çevirir
 		if (T >= 0.5f && T - Dt < 0.5f) Foto(TEXT("d2_parmak_disarida"));
-		if (Gec(0.8f)) { Yaz(TEXT("disarida_tutar"), FMath::IsNearlyEqual(KvDirAci, 67.5f, 1.f)); Yaz(TEXT("saga_doner"), Donus() > 2.f); Yaz(TEXT("gaz_surer"), Ben.Hiz > H0); H0 = Ben.Hiz; YOk = Donus(); } break;
-	case 5: Dk(0, ETouchType::Moved, Fr); if (Gec(0.3f)) { Yaz(TEXT("tutan_parmak_frene_basmaz"), !bKvDokunFren && bKvDokunGaz); Yaz(TEXT("en_cok_135"), FMath::Abs(KvDirAci) <= 135.f); Dk(0, ETouchType::Ended, Fr); } break;
-	case 6: if (Gec(0.45f)) { Yaz(TEXT("birakinca_ortalanir"), KvDirAci == 0.f && KvDirPar < 0); Dk(2, ETouchType::Began, Fr); Dk(1, ETouchType::Ended, Gz); H0 = Ben.Hiz; } break;
+		if (Gec(0.8f)) { Yaz(TEXT("disarida_tutar"), FMath::IsNearlyEqual(KvTeker.Aci, 67.5f, 1.f)); Yaz(TEXT("saga_doner"), Donus() > 2.f); Yaz(TEXT("gaz_surer"), Ben.Hiz > H0); H0 = Ben.Hiz; YOk = Donus(); } break;
+	case 5: Dk(0, ETouchType::Moved, Fr); if (Gec(0.3f)) { Yaz(TEXT("tutan_parmak_frene_basmaz"), !bKvDokunFren && bKvDokunGaz); Yaz(TEXT("en_cok_135"), FMath::Abs(KvTeker.Aci) <= 135.f); Dk(0, ETouchType::Ended, Fr); } break;
+	case 6: if (Gec(0.45f)) { Yaz(TEXT("birakinca_ortalanir"), KvTeker.Aci == 0.f && KvTeker.Par < 0); Dk(2, ETouchType::Began, Fr); Dk(1, ETouchType::Ended, Gz); H0 = Ben.Hiz; } break;
 	case 7: if (Gec(0.8f)) { Yaz(TEXT("fren"), Ben.Hiz < H0 - 1.f); Dk(2, ETouchType::Ended, Fr); Dk(0, ETouchType::Began, Nk(-90.f, 1.f)); } break;
-	case 8: Dk(0, ETouchType::Moved, Nk(-90.f - FMath::Min(1.f, T / 0.2f) * 60.f, 1.f)); if (Gec(0.4f)) { Yaz(TEXT("sola"), FMath::IsNearlyEqual(KvDirAci, -60.f, 1.f)); MolaAc(); } break;
-	case 9: if (Gec(0.3f)) { Yaz(TEXT("molada_birakir"), KvDirPar < 0 && KvDirAci == 0.f); Dk(0, ETouchType::Ended, O); Bas(80); KvDirTip = 0; Dk(1, ETouchType::Began, Gz); } break;
+	case 8: Dk(0, ETouchType::Moved, Nk(-90.f - FMath::Min(1.f, T / 0.2f) * 60.f, 1.f)); if (Gec(0.4f)) { Yaz(TEXT("sola"), FMath::IsNearlyEqual(KvTeker.Aci, -60.f, 1.f)); MolaAc(); } break;
+	case 9: if (Gec(0.3f)) { Yaz(TEXT("molada_birakir"), KvTeker.Par < 0 && KvTeker.Aci == 0.f); Dk(0, ETouchType::Ended, O); Bas(80); KvDirTip = 0; Dk(1, ETouchType::Began, Gz); } break;
 	case 10: if (Gec(1.5f)) { Y0 = Ben.Yaw; Foto(TEXT("d3_oklar")); Dk(0, ETouchType::Began, DokunR(1, Vp.X, Vp.Y).GetCenter()); } break;
 	case 11: if (Gec(0.8f)) { Yaz(TEXT("oklar_calisir"), Donus() > 2.f && !KvTekerVar()); Dk(0, ETouchType::Ended, O); Dk(1, ETouchType::Ended, Gz); KvDirTip = 1; Menuye(); Bas(90); } break;
 	case 12: if (Gec(0.4f)) { AyKay = AyKayMax * 0.6f; } break;
@@ -110,30 +90,8 @@ void ATurOyun::DirDene(float Dt)
 
 void ATurHUD::DireksiyonCiz(ATurOyun* O, float Hh)
 {
-	// Klasik SVG'si (100×100): lastik çember, iki ince halka, üç kol, göbek, üstte sarı işaret, ortada 1923
-	const FBox2D R = ATurOyun::DireksiyonR(Hh); const FVector2D C = R.GetCenter(); const float U = R.GetSize().X / 100.f, A = FMath::DegreesToRadians(O->KvDirAci);
-	auto N = [&](float X, float Yy) { const FVector2D P(X - 50.f, Yy - 50.f); return C + FVector2D(P.X * FMath::Cos(A) - P.Y * FMath::Sin(A), P.X * FMath::Sin(A) + P.Y * FMath::Cos(A)) * U; };
-	const FLinearColor Koyu(0.012f, 0.022f, 0.015f, 0.8f), Ince = FLinearColor::FromSRGBColor(FColor(160, 200, 170, 150)), Sari = FLinearColor::FromSRGBColor(FColor(242, 182, 50));
-	auto Halka = [&](float R0, float R1, const FLinearColor& Rk)
-	{
-		for (int32 k = 0; k < 64; ++k)
-		{
-			const float A0 = k * UE_TWO_PI / 64.f, A1 = (k + 1) * UE_TWO_PI / 64.f; const FVector2D V0(FMath::Cos(A0), FMath::Sin(A0)), V1(FMath::Cos(A1), FMath::Sin(A1));
-			for (int32 j = 0; j < 2; ++j)
-			{
-				FCanvasTriangleItem Tr(C + V0 * R0 * U, C + (j ? V1 * R1 : V0 * R1) * U, C + (j ? V1 * R0 : V1 * R1) * U, GWhiteTexture); Tr.SetColor(Rk); Tr.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(Tr);
-			}
-		}
-	};
-	auto Dort = [&](FVector2D P, FVector2D Q, float Kal, const FLinearColor& Rk)
-	{
-		const FVector2D Yn = (Q - P).GetSafeNormal(), Dk(-Yn.Y * Kal * 0.5f, Yn.X * Kal * 0.5f);
-		for (int32 j = 0; j < 2; ++j) { FCanvasTriangleItem Tr(P + Dk, j ? Q - Dk : Q + Dk, j ? P - Dk : Q - Dk, GWhiteTexture); Tr.SetColor(Rk); Tr.BlendMode = SE_BLEND_Translucent; Canvas->DrawItem(Tr); }
-	};
-	Halka(39.5f, 50.f, Koyu); Halka(49.2f, 50.f, Ince); Halka(39.f, 40.f, Ince);
-	Dort(N(50, 50), N(12, 56), 9.f * U, Koyu); Dort(N(50, 50), N(88, 56), 9.f * U, Koyu); Dort(N(50, 50), N(50, 89), 9.f * U, Koyu);
-	Dort(N(50, 2), N(50, 11), 8.f * U, Sari);
-	Halka(0.f, 13.f, FLinearColor(0.03f, 0.05f, 0.036f, 1.f)); Halka(12.2f, 13.f, Ince);
+	O->KvTeker.Ciz(Canvas, Hh);
+	const FBox2D R = FDireksiyon::R(Hh); const FVector2D C = R.GetCenter(); const float U = R.GetSize().X / 100.f;
 	Y(TEXT("1923"), C.X, C.Y - Yuk(0.5f, true) * 0.5f, 0.5f, FLinearColor::FromSRGBColor(FColor(243, 211, 90)), true, true, 22.f * U);
 }
 

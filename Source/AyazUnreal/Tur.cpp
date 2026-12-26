@@ -5051,7 +5051,7 @@ void ATurOyun::Tick(float Dt)
 			if (!OncekiDokun[t])
 			{
 				DokunDugme[t] = false; DokunX[t] = Tx; DokunTop[t] = 0.f;
-				if (KvTekerVar()) KvTekerDokun(t, P, true, VP.Y);
+				if (KvTekerVar()) KvTeker.Dokun(t, P, true, VP.Y);
 				if (Mola == 2) { AyBekId = -1; AyTop = 0.f; for (int32 i = 0; i < DugmeR.Num(); ++i) if (DugmeR[i].IsInside(P)) { AyBekId = DugmeId[i]; break; } DokunDugme[t] = true; }
 				else for (int32 i = 0; i < DugmeR.Num(); ++i) if (DugmeR[i].IsInside(P)) { Bas(DugmeId[i]); DokunDugme[t] = true; break; }
 				if (Faz == ETurFaz::Oyun && Mola == 0 && (DokunR(5, VP.X, VP.Y).IsInside(P) || DokunR(6, VP.X, VP.Y).IsInside(P))) DokunDugme[t] = true;
@@ -5069,8 +5069,8 @@ void ATurOyun::Tick(float Dt)
 			DokunY[t] = Ty;
 			if (Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone)
 			{
-				if (KvTekerVar()) KvTekerDokun(t, P, false, VP.Y); else { TL |= DokunR(0, VP.X, VP.Y).IsInside(P); TR |= DokunR(1, VP.X, VP.Y).IsInside(P); }
-				if (t != KvDirPar) { TBr |= DokunR(2, VP.X, VP.Y).IsInside(P); TG |= DokunR(3, VP.X, VP.Y).IsInside(P); TE |= DokunR(4, VP.X, VP.Y).IsInside(P); }   // direksiyonu tutan parmak pedala kaysa da basmaz (Klasik setPointerCapture)
+				if (KvTekerVar()) KvTeker.Dokun(t, P, false, VP.Y); else { TL |= DokunR(0, VP.X, VP.Y).IsInside(P); TR |= DokunR(1, VP.X, VP.Y).IsInside(P); }
+				if (t != KvTeker.Par) { TBr |= DokunR(2, VP.X, VP.Y).IsInside(P); TG |= DokunR(3, VP.X, VP.Y).IsInside(P); TE |= DokunR(4, VP.X, VP.Y).IsInside(P); }   // direksiyonu tutan parmak pedala kaysa da basmaz (Klasik setPointerCapture)
 			}
 		}
 		else if (OncekiDokun[t] && bDroneGirdi && !DokunDugme[t])
@@ -5082,7 +5082,7 @@ void ATurOyun::Tick(float Dt)
 		OncekiDokun[t] = bP;
 	}
 
-	const float TekerD = KvTekerTick(Dt, OncekiDokun); bKvDokunGaz = TG; bKvDokunFren = TBr;
+	const float TekerD = KvTeker.Tick(Dt, OncekiDokun, KvTekerVar()); bKvDokunGaz = TG; bKvDokunFren = TBr;
 	float Gaz = 0.f, Dir = 0.f; bool bEl = false;
 	auto YardimTus = [&]()
 	{
@@ -5319,12 +5319,12 @@ void ATurOyun::Tick(float Dt)
 				}
 				{
 					// dokunmatik direksiyon: çevirince sağa, ±135°'de durur, bırakınca 0,26 sn'de ortalanır, simidin dışından tutulmaz
-					const bool D0 = bDokunmatik; const int32 T0 = KvDirTip; bDokunmatik = true; KvDirTip = 1; KvDirAci = 0.f; KvDirPar = -1; bool Pr[16] = {}; Pr[0] = true;
-					const FBox2D Rt = DireksiyonR(1080.f); const FVector2D Or = Rt.GetCenter(); auto Nk = [&](float A) { return Or + FVector2D(FMath::Cos(FMath::DegreesToRadians(A)), FMath::Sin(FMath::DegreesToRadians(A))) * 150.f; };
-					KvTekerDokun(0, FVector2D(1200.f, 500.f), true, 1080.f); Yaz(TEXT("simit_disi"), KvDirPar < 0);
-					KvTekerDokun(0, Nk(-90.f), true, 1080.f); for (float A = -90.f; A <= -22.5f; A += 7.5f) KvTekerDokun(0, Nk(A), false, 1080.f); Yaz(TEXT("simit_yarim"), FMath::IsNearlyEqual(KvTekerTick(0.03f, Pr), 0.5f, 0.02f));
-					for (float A = -22.5f; A <= 170.f; A += 7.5f) KvTekerDokun(0, Nk(A), false, 1080.f); Yaz(TEXT("simit_sinir"), KvTekerTick(0.03f, Pr) == 1.f);
-					Pr[0] = false; const float O1 = KvTekerTick(0.13f, Pr), O2 = KvTekerTick(0.14f, Pr); Yaz(TEXT("simit_ortalanir"), O1 > 0.f && O1 < 1.f && O2 == 0.f); bDokunmatik = D0; KvDirTip = T0;
+					const bool D0 = bDokunmatik; const int32 T0 = KvDirTip; bDokunmatik = true; KvDirTip = 1; KvTeker.Aci = 0.f; KvTeker.Par = -1; bool Pr[16] = {}; Pr[0] = true;
+					const FBox2D Rt = FDireksiyon::R(1080.f); const FVector2D Or = Rt.GetCenter(); auto Nk = [&](float A) { return Or + FVector2D(FMath::Cos(FMath::DegreesToRadians(A)), FMath::Sin(FMath::DegreesToRadians(A))) * 150.f; };
+					KvTeker.Dokun(0, FVector2D(1200.f, 500.f), true, 1080.f); Yaz(TEXT("simit_disi"), KvTeker.Par < 0);
+					KvTeker.Dokun(0, Nk(-90.f), true, 1080.f); for (float A = -90.f; A <= -22.5f; A += 7.5f) KvTeker.Dokun(0, Nk(A), false, 1080.f); Yaz(TEXT("simit_yarim"), FMath::IsNearlyEqual(KvTeker.Tick(0.03f, Pr, true), 0.5f, 0.02f));
+					for (float A = -22.5f; A <= 170.f; A += 7.5f) KvTeker.Dokun(0, Nk(A), false, 1080.f); Yaz(TEXT("simit_sinir"), KvTeker.Tick(0.03f, Pr, true) == 1.f);
+					Pr[0] = false; const float O1 = KvTeker.Tick(0.13f, Pr, true), O2 = KvTeker.Tick(0.14f, Pr, true); Yaz(TEXT("simit_ortalanir"), O1 > 0.f && O1 < 1.f && O2 == 0.f); bDokunmatik = D0; KvDirTip = T0;
 				}
 				Bas(112); KvLimit = 30; Gz = 1.f; Dr = 0.f; KvDestek(0.03f, Gz, Dr, bE); Yaz(TEXT("limit_gazi_keser"), bKvLimitle && Gz == 0.f);
 				bKvSerit = bKvLimitle = false; AyarYukle(); Yaz(TEXT("kayit"), bKvSerit && bKvLimitle);
@@ -6754,7 +6754,7 @@ void ATurHUD::DrawHUD()
 		for (int32 k = 0; k < 3; ++k)
 		{
 			// direksiyonda düğmeler simidin sağında alt alta durur (Klasik body.dirTeker #adas); dar ekranda (iPad) simidin üstünde
-			const FBox2D Tk = ATurOyun::DireksiyonR(Hh); const bool bTk = O->KvTekerVar(), bYan = bTk && Tk.Max.X + 24.f * S + Dw < W * 0.5f - 250.f * S;
+			const FBox2D Tk = FDireksiyon::R(Hh); const bool bTk = O->KvTekerVar(), bYan = bTk && Tk.Max.X + 24.f * S + Dw < W * 0.5f - 250.f * S;
 			const float X = bYan ? Tk.Max.X + 24.f * S : 40.f * S, Yy = (bYan ? Hh - 28.f * S : bTk ? Tk.Min.Y - 24.f * S : Alt) - (3 - k) * Dh - (2 - k) * Ar, Cy = Yy + Dh * 0.5f;
 			const FLinearColor Yes = FLinearColor::FromSRGBColor(FColor(143, 240, 164)), Sr = FLinearColor::FromSRGBColor(FColor(255, 207, 107));
 			const FLinearColor Rn = !bAc[k] ? FLinearColor(0.35f, 0.4f, 0.38f) : (k == 0 && O->bKvSeritBekle) ? Sr : Yes;
