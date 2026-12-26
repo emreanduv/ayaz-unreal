@@ -169,6 +169,7 @@ public:
 	UPROPERTY() TArray<UStaticMeshComponent*> Dortlu;
 	int32 SinyalYan = 0;   // 1 sol, 2 sağ, 3 dörtlü
 	void DortluKur(UStaticMesh* Kup, UMaterialInterface* Mt);
+	UPROPERTY() TArray<UStaticMeshComponent*> Lamba; void LambaKur(class ACity* G);   // far ve stop camları (gün batımı ve gece)
 	void DortluYak(bool bYan);
 	void SinyalKur(UStaticMesh* Kup, UMaterialInterface* Mt);   // oyuncunun aracı ve dorseleri
 	void SinyalYak(int32 Yan);
