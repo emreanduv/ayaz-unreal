@@ -444,6 +444,11 @@ public:
 	float KvIndirP = 0.f, KvIndirT = 0.f, KvIndirSonT = -1.f, KvRuz = 7.f, KvRuzT = 0.f, KvInYaw0 = 0.f, KvInYaw1 = 0.f, KvInH = 0.f;
 	FVector KvInA = FVector::ZeroVector, KvInB = FVector::ZeroVector;
 	int32 KvIndirDurN = 0; bool KvDeneOp = false; float KvDeneP = 0.f;   // CI
+	// kısa sefer, dokunmatik direksiyon, tema (KervanKisa.cpp, KervanAyar.cpp)
+	int32 KvBoy = 0, KvDirTip = 0, KvTema = 2;   // 0 Kısa / 1 Tam; 0 Oklar / 1 Direksiyon; 0 Sistem / 1 Aydınlık / 2 Koyu (Klasik varsayılanları)
+	bool bKvKisaOk = false, bKvKisaH = false; float KvKisaA = 0.f, KvKisaT = 0.f, KvDirAci = 0.f, KvDirSon = 0.f, KvDirBas = 0.f, KvDirBirT = 0.f; int32 KvDirPar = -1;
+	bool KvKisaPencere(float& A, float& B) const; void KvKisaTick(); void KvKisaGec(); bool KvTemaAcik() const;
+	static FBox2D DireksiyonR(float Hv); bool KvTekerVar() const; void KvTekerDokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv); float KvTekerTick(float Dt, const bool* Basili);
 	float KvTrT = 3.f;   // Klasik G.trT: sıradaki trafik doğumuna kalan süre (sefer başında 3 sn)
 	int32 KvDoganN = 0, KvAktifEnCok = 0, KvAyniN = 0;   // CI: doğan araç, aynı anda en çok yoldaki, aynı yönde doğan (0 olmalı)
 	float KvTrDis[2] = { 0.f, 0.f }, KvTrDisS[2] = { 0.f, 0.f }, KvTrIc = 1e9f, KvTrIcS = 0.f; int32 KvTrOrn = 0, KvTrDisarda = 0, KvTrOrta = 0;   // otomatik sınama: karşı aracın yoldaki yeri
@@ -579,6 +584,8 @@ private:
 	void DrawText(const FString& Str, FLinearColor C, float X, float Yy, UFont* F, float Olcek);
 	void DrawRect(FLinearColor C, float X, float Yy, float W, float H);
 	void DrawLine(float X0, float Y0, float X1, float Y1, FLinearColor C, float Kal = 0.f);
+	bool bAcik = false; FLinearColor Tema(FLinearColor C, bool bYazi, bool bTam = false) const;   // Aydınlık tema: panel renkleri çizerken çevrilir (KervanAyar.cpp)
+	void DireksiyonCiz(class ATurOyun* O, float Hh); void KisaPaneli(class ATurOyun* O, float W, float Hh);   // KervanKisa.cpp
 	float Boy(float Ol) const;                                   // kod boyu → yazı boyutu ayarı ve taban
 	float Yuk(float Ol, bool bBuyuk = false) const;              // satır yüksekliği (px)
 	float Gn(const FString& Str, float Ol, bool bBuyuk = false) const;
