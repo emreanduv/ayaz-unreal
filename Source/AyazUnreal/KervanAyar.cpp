@@ -89,7 +89,7 @@ bool ATurOyun::AyarBas(int32 Id)
 void ATurOyun::VeriSil()
 {
 	// Klasik eraseData: kazanç, seferler ve ayarlar silinir. Dil ve öbür bölümün (İstanbul Turu) kayıtları kalır.
-	KvBitti.Reset(); KvPara = 0; KvKm = 0.f; KvMontK = 0; for (float& E : KvEnIyi) E = 0.f;
+	KvBitti.Reset(); KvPara = 0; KvKm = 0.f; KvMontK = 0; KvEtutM = KvEtutB = 0; for (float& E : KvEnIyi) E = 0.f;
 	bSes = bTelsiz = bRadyo = bHis = bEfekt = true; YaziB = 0; FmSes = 1.f; GrafikB = 0; bKvSerit = bKvLimitle = bKvDestekIpucu = false;
 	IFileManager::Get().Delete(*KvKayitYolu()); IFileManager::Get().Delete(*FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")));
 	AyTaslak.Reset(); SesUygula(); GrafikUygula(); AyarKaydet();
