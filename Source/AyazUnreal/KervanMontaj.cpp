@@ -1,6 +1,10 @@
 // Kervan Yolu: kule segmentinin sahada dikilmesi (Klasik santiye.js kuleKur, montajBasla('kule'), mtAdim; saha vinci BOM_L 90 m).
 // Yarım kulenin üstüne en çok dört segment dikilir (Klasik SAVE.mont[bölge].k); dördü de dikiliyse yük istif yerine yatırılır (ind).
 #include "Tur.h"
+#include "KervanIsci.h"
+#include "Animation/AnimSequence.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "KervanVinc.h"
 #include "KervanHalat.h"
 #include "Camera/CameraActor.h"
@@ -62,9 +66,42 @@ void ATurOyun::KvSahaKur()
 	}
 	if (KvVincB) { KvVincB->SetActorHiddenInGame(!bKule); if (bKule) { KvVincB->Yonel(FVector(H->KuleP.X, H->KuleP.Y, 0.f) * 100.f, 0.f); KvVincB->Hal(); } }
 	if (KvVinc) KvVinc->SetActorHiddenInGame(bKule);
+	KvIsaretciKur(KvVinc, H->KvHedef); KvIsaretciKur(KvVincB, H->KuleP);
 	if (H->KvYakinT) H->KvYakinT->SetVisibility(!bKule, true);
 	H->VincEngel(bKule);
 	KvKuleGoster();
+}
+
+void ATurOyun::KvIsaretciKur(AKvVinc* V, const FVector2D& Bak)
+{
+	// Klasik saha.js: vincin önünde kırmızı baretli, telsizli işaretçi. Vinçle birlikte görünür ve gizlenir; yükün yoluna ve tıra girmez.
+	if (!V || !G || !H || V->Tags.Contains(TEXT("isaretci"))) return;
+	V->Tags.Add(TEXT("isaretci"));
+	const FVector Vk = V->GetActorLocation(); const FVector2D C(Vk.X / 100.f, Vk.Y / 100.f), D = (Bak - C).GetSafeNormal(); FVector2D Y(-D.Y, D.X);
+	if (FVector2D::DotProduct(Y, H->KvHedef - C) > 0.f) Y = -Y;   // tırın durduğu yerin öbür yanı
+	const FVector2D P = C + D * 5.5f + Y * 5.5f; float Tb = 0.f; FKvKiyafet K; K.Baret = FColor(0xd3, 0x26, 0x1d);
+	USkeletalMeshComponent* M = KvIsciKur(V, V->GetRootComponent(), G, K, Tb);
+	if (!M) return;
+	M->SetCachedMaxDrawDistance(16000.f); M->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	const FVector2D B = Bak - P;
+	M->SetWorldLocationAndRotation(FVector(P.X * 100.f, P.Y * 100.f, H->Z(P) * 100.f + Tb), FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(B.Y, B.X)) - 90.f, 0));
+	if (UAnimSequence* An = KvIsciHareket(TEXT("Idle_TalkingPhone_Loop"))) M->PlayAnimation(An, true);
+	M->TickAnimation(0.f, false); M->RefreshBoneTransforms();
+	if (M->GetBoneIndex(TEXT("middle_01_r")) != INDEX_NONE && M->GetBoneIndex(TEXT("Head")) != INDEX_NONE)
+	{
+		// telsiz: avuç ile kulak arasında, dik; gövde ve anten el kemiğine bağlı
+		const FVector El = M->GetSocketLocation(TEXT("middle_01_r")), Bs = M->GetSocketLocation(TEXT("Head")); const FVector Yn = FVector(Bs.X - El.X, Bs.Y - El.Y, 0.f).GetSafeNormal();
+		auto Tak = [&](const FVector& L, const FVector& Bo)
+		{
+			UStaticMeshComponent* T = NewObject<UStaticMeshComponent>(V);
+			T->SetStaticMesh(G->Cube); T->SetMaterial(0, G->Mat(FLinearColor(0.02f, 0.02f, 0.022f), 0, 0.5f)); T->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			T->SetupAttachment(V->GetRootComponent()); T->RegisterComponent();
+			T->SetWorldLocationAndRotation(L, Yn.Rotation()); T->SetWorldScale3D(Bo); T->AttachToComponent(M, FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_r"));
+		};
+		Tak(El + Yn * 3.5f + FVector(0, 0, -3.f), FVector(0.035f, 0.065f, 0.17f));
+		Tak(El + Yn * 3.5f + FVector(0, 0, 12.f), FVector(0.014f, 0.014f, 0.15f));
+	}
+	if (bOto) UE_LOG(LogTemp, Warning, TEXT("KERVAN tam isaretci: (%.1f, %.1f) zemin %.2f, vince %.1f m, tira %.1f m"), P.X, P.Y, H->Z(P), FVector2D::Distance(P, C), FVector2D::Distance(P, H->KvHedef));
 }
 
 void ATurOyun::KvKuleGoster()
@@ -228,6 +265,26 @@ void ATurOyun::KvHalatTick(const FVector& Uc, float Dt)
 			static float SonF = -1.f; if (K < SonF) SonF = -1.f; int32 i = 0;
 			for (float X : { 0.03f, 0.2f, 0.5f, 0.9f }) { ++i; if (SonF < X && K >= X) Foto(*FString::Printf(TEXT("halat_%d"), i)); }
 			SonF = K;
+		}
+		static const bool bI = FParse::Param(FCommandLine::Get(), TEXT("KvIsciFoto"));   // deneme: üç görevlinin yakın kareleri
+		if (bI && KvDroneKam)
+		{
+			auto Bul = [](AActor* A) -> USkeletalMeshComponent*
+			{
+				TInlineComponentArray<USkeletalMeshComponent*> L; if (A) A->GetComponents(L);
+				for (USkeletalMeshComponent* C : L) if (C->GetSkeletalMeshAsset() && C->GetSkeletalMeshAsset()->GetName() == TEXT("SK_Isci")) return C;
+				return nullptr;
+			};
+			const int32 Sira = FMath::Clamp((int32)(K * 5.f), 0, 4);
+			AActor* const Sh = Sira <= 1 ? (AActor*)KvHalatci : Sira == 2 ? (AActor*)(KvVincB && !KvVincB->IsHidden() ? KvVincB : KvVinc) : (AActor*)H;
+			if (USkeletalMeshComponent* C = Bul(Sh))
+			{
+				const FVector On = FRotator(0, C->GetComponentRotation().Yaw + 90.f, 0).Vector(), Yn(-On.Y, On.X, 0.f), L = C->GetComponentLocation();
+				const FVector Cp = L + On * (Sira == 1 || Sira == 4 ? -270.f : 270.f) + Yn * 130.f + FVector(0, 0, 150.f);
+				KvDroneKam->SetActorLocationAndRotation(Cp, (L + FVector(0, 0, 92.f) - Cp).Rotation());
+			}
+			static int32 SonI = -1; if (K < 0.05f) SonI = -1;
+			if (Sira > SonI && K * 5.f - Sira > 0.75f) { SonI = Sira; Foto(*FString::Printf(TEXT("isci_%d"), Sira)); }
 		}
 	}
 }

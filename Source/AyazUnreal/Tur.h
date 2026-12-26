@@ -467,7 +467,7 @@ public:
 	int32 KvMontK = 0;   // Marmara'da dikilen segment (Klasik SAVE.mont[bölge].k)
 	bool bKvMontaj = false; FTransform KvSegYer; FQuat KvSegQ0 = FQuat::Identity, KvSegQ1 = FQuat::Identity;
 	FVector KvKuleYer(int32 K) const;
-	void KvSahaKur();
+	void KvSahaKur(); void KvIsaretciKur(class AKvVinc* V, const FVector2D& Bak);
 	// Liman çıkışı (KervanLiman.cpp). KvPst: 0 serbest, 1 kapiBekle (belge yok), 2 kapi (belge var), 3 yolda (Klasik G.pst)
 	uint8 KvPst = 0; bool bKvKapiAcik = false, bKvBelge = false; float KvKolA = 0.f, KvKapiUyT = 0.f; int32 KvKapiDurN = 0;
 	void KvKapiSifirla(); void KvKapiKol(float Dt); void KvKapiTick(float Dt, float& Gaz, bool& bEl); float KvKapiKalan(float Sp) const;

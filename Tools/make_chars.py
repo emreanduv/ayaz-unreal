@@ -57,7 +57,7 @@ try:
     imp('Pistol_1.fbx', 'SM_Pistol', static=True, anims=False)
     imp('Shotgun_1.fbx', 'SM_Shotgun', static=True, anims=False)
     if sk:
-        for f, n in [('Male_Ranger.fbx', 'SK_Ranger'), ('Male_Peasant.fbx', 'SK_Peasant'), ('Hair_SimpleParted.fbx', 'SK_HairParted'),
+        for f, n in [('Male_Ranger.fbx', 'SK_Ranger'), ('Male_Peasant.fbx', 'SK_Peasant'), ('Isci.fbx', 'SK_Isci'), ('Hair_SimpleParted.fbx', 'SK_HairParted'),
                      ('Hair_Buzzed.fbx', 'SK_HairBuzzed'), ('Hair_Beard.fbx', 'SK_Beard'), ('Eyebrows_Regular.fbx', 'SK_Brows')]:
             try:
                 imp(f, n, skeleton=sk, mesh=True, anims=False)
