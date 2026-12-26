@@ -440,7 +440,7 @@ public:
 	FVector KvInA = FVector::ZeroVector, KvInB = FVector::ZeroVector;
 	int32 KvIndirDurN = 0; bool KvDeneOp = false; float KvDeneP = 0.f;   // CI
 	// kısa sefer, dokunmatik direksiyon, tema (KervanKisa.cpp, KervanAyar.cpp)
-	int32 KvBoy = 0, KvDirTip = 0, KvTema = 2;   // 0 Kısa / 1 Tam; 0 Oklar / 1 Direksiyon; 0 Sistem / 1 Aydınlık / 2 Koyu (Klasik varsayılanları)
+	int32 KvBoy = 2, KvDirTip = 2, KvTema = 0;   // 0 Kısa / 1 Tam / 2 Otomatik (Kısa); 0 Oklar / 1 Direksiyon / 2 Otomatik (dokunmatikte direksiyon); 0 Sistem / 1 Aydınlık / 2 Koyu (G163)
 	bool bKvKisaOk = false, bKvKisaH = false; float KvKisaA = 0.f, KvKisaT = 0.f, KvDirAci = 0.f, KvDirSon = 0.f, KvDirBas = 0.f, KvDirBirT = 0.f; int32 KvDirPar = -1;
 	bool KvKisaPencere(float& A, float& B) const; void KvKisaTick(); void KvKisaGec(); bool KvTemaAcik() const;
 	static FBox2D DireksiyonR(float Hv); bool KvTekerVar() const; void KvTekerDokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv); float KvTekerTick(float Dt, const bool* Basili);
