@@ -319,6 +319,7 @@ public:
 	// ekip ve servis aracı (Klasik acil.js): otomobil hız sınırları (trafficRules), EDS, ekipte yolcu konforu
 	void KervanOto(float Dt);
 	void KvTrafikKurali(float Dt);                                 // Klasik trafficRules: sınır levhası, aşım uyarısı, EDS (tır, ekip, servis)
+	double KvYasalSure() const;                             // rota boyunca parça uzunluğu / o yerdeki yük sınırı (sn)
 	int32 KvSinir(float Sp) const;                           // Klasik curLimit: baseLimit (30 / kent 50 / 80), Kariyer'de ağır yükte 30/50
 	float KvMHizT = 0.f, KvHizSn = 0.f, KvMerkezBek = 0.f;   // Klasik telsiz.js mHiz, hizSn ve merkez anonsları arası 45 sn
 	int32 KvLimit = 80; uint8 KvEdsBit = 0; int32 KvCeza = 0, KvTiket = 0;

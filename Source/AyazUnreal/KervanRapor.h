@@ -42,7 +42,12 @@ namespace KvRapor
 		return 12.5;
 	}
 	// resetGame deadline. BolgeEk: ege kanat +110, karlı bölge +90, trakya +40 (Modern'de şimdilik yalnız marmara: 0)
-	inline double SureSiniri(double YolM, const char* T, double BolgeEk = 0, bool bIthal = true) { return Yuvarla(YolM / OrtHiz(T) + 50 + (Ithal(T) && bIthal ? 60 : Agir(T) ? 25 : 10) + BolgeEk); }
+	// YasalSn: yük sınırında hiç durmadan rota süresi. Süre bunun 1,2 katından kısa olamaz (Klasik yasalSure, 26 Ara)
+	inline double SureSiniri(double YolM, const char* T, double BolgeEk = 0, bool bIthal = true, double YasalSn = 0)
+	{
+		const double K = Yuvarla(YolM / OrtHiz(T) + 50 + (Ithal(T) && bIthal ? 60 : Agir(T) ? 25 : 10) + BolgeEk), Y = Yuvarla(YasalSn * 1.2);
+		return K > Y ? K : Y;
+	}
 
 	// Motorin (yakitLogic): gerçek güzergâh km'si oyun yoluna oranlanır; gazda × 1,15, gazsız × 0,75
 	constexpr double DizelTl = 89.0;
