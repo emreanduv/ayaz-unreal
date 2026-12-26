@@ -36,8 +36,8 @@ int32 ATurOyun::AyarOku(int32 K) const
 	case Grafik: return GrafikB;
 	case His: return bHis ? 0 : 1;
 	case TemaS: return KvTema;
-	case DirTip: return KvDirTip;
-	case Uzun: return KvBoy;
+	case DirTip: return (KvDirTip + 1) % 3;   // ekranda Otomatik başta, kayıtta 2 (eski kayıtlardaki 0 ve 1 aynı kalır)
+	case Uzun: return (KvBoy + 1) % 3;
 	default: return 0;
 	}
 }
@@ -57,8 +57,8 @@ void ATurOyun::AyarYaz(int32 K, int32 V)
 	case Grafik: GrafikB = V; GrafikUygula(); break;
 	case His: Bas(V ? 96 : 95); break;
 	case TemaS: KvTema = V; break;
-	case DirTip: KvDirTip = V; if (V && Faz == ETurFaz::Oyun) KvToastGoster(T(TEXT("Direksiyonu parmağınla çevir, bırakınca ortalanır."), TEXT("Turn the wheel with your finger; let go and it centres.")), FLinearColor::FromSRGBColor(FColor(191, 228, 255)), 3.f); break;
-	case Uzun: KvBoy = V; break;
+	case DirTip: KvDirTip = (V + 2) % 3; if (KvTekerVar() || (KvDirTip != 0 && bDokunmatik && Faz == ETurFaz::Oyun)) KvToastGoster(T(TEXT("Direksiyonu parmağınla çevir, bırakınca ortalanır."), TEXT("Turn the wheel with your finger; let go and it centres.")), FLinearColor::FromSRGBColor(FColor(191, 228, 255)), 3.f); break;
+	case Uzun: KvBoy = (V + 2) % 3; break;
 	default: break;
 	}
 }
@@ -103,7 +103,7 @@ void ATurOyun::VeriSil()
 {
 	// Klasik eraseData: kazanç, seferler ve ayarlar silinir. Dil ve öbür bölümün (İstanbul Turu) kayıtları kalır.
 	KvBitti.Reset(); KvPara = 0; KvKm = 0.f; KvMontK = 0; KvEtutM = 0; bKvDs = false; for (float& E : KvEnIyi) E = 0.f;
-	bSes = bTelsiz = bRadyo = bHis = bEfekt = true; YaziB = 0; FmSes = 1.f; GrafikB = 0; KvTema = 2; KvDirTip = 0; KvBoy = bOto ? 1 : 0; bKvSerit = bKvLimitle = bKvDestekIpucu = false;
+	bSes = bTelsiz = bRadyo = bHis = bEfekt = true; YaziB = 0; FmSes = 1.f; GrafikB = 0; KvTema = 0; KvDirTip = 2; KvBoy = bOto ? 1 : 2; bKvSerit = bKvLimitle = bKvDestekIpucu = false;
 	IFileManager::Get().Delete(*KvKayitYolu()); IFileManager::Get().Delete(*FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")));
 	AyTaslak.Reset(); SesUygula(); GrafikUygula(); AyarKaydet();
 	Mola = 0; Menuye();
@@ -161,9 +161,13 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	const int32 Di = bT ? 0 : 1;
 	TArray<FAySatir> Oyun, Yard;
 	Oyun.Add({ Dil, TEXT("Dil · Language"), M(TEXT("Oyunun dili."), TEXT("The game language.")), { TEXT("Türkçe"), TEXT("English") } });
-	if (O->bKervan) Oyun.Add({ TemaS, M(TEXT("Tema"), TEXT("Theme")), M(TEXT("Menü ve panellerin rengi. Sistem telefonun koyu/aydınlık ayarına uyar."), TEXT("Colour of menus and panels. System follows your phone's dark/light setting.")), { M(TEXT("Sistem"), TEXT("System")), M(TEXT("Aydınlık"), TEXT("Light")), M(TEXT("Koyu"), TEXT("Dark")) } });
+	if (O->bKervan) Oyun.Add({ TemaS, M(TEXT("Tema"), TEXT("Theme")), M(TEXT("Menü ve panellerin rengi. Sistem telefonun koyu/aydınlık ayarına uyar."), TEXT("Colour of menus and panels. System follows your phone's dark/light setting.")), { FString::Printf(TEXT("%s (%s)"), *M(TEXT("Sistem"), TEXT("System")), *(Titresim::SistemAcik() ? M(TEXT("Aydınlık"), TEXT("Light")) : M(TEXT("Koyu"), TEXT("Dark")))), M(TEXT("Aydınlık"), TEXT("Light")), M(TEXT("Koyu"), TEXT("Dark")) } });
 	Oyun.Add({ Yazi, M(TEXT("Yazı boyutu"), TEXT("Text size")), M(TEXT("Otomatik telefonuna göre seçer. Yazılar küçük geliyorsa Büyük ya da Çok büyük yap."), TEXT("Auto picks for your device. If the text looks small, choose Large or Extra large.")),
 		{ FString::Printf(TEXT("%s (%s)"), Yb[0][Di], Yb[O->YaziOto()][Di]), Yb[1][Di], Yb[2][Di], Yb[3][Di], Yb[4][Di] } });
+	// G162 sırası: Dil, Tema, oyuna özel satırlar, sonra sesler ve Grafik
+	if (O->bKervan) Oyun.Add({ Uzun, M(TEXT("Sefer uzunluğu"), TEXT("Trip length")), M(TEXT("Kısa sefer yolun bir bölümünü atlar; Tam sefer bütün yolu sürer. Otomatik kısa seferi seçer."), TEXT("Short trip skips part of the road; Full trip drives all of it. Auto picks the short trip.")), { FString::Printf(TEXT("%s (%s)"), Yb[0][Di], *M(TEXT("Kısa"), TEXT("Short"))), M(TEXT("Kısa"), TEXT("Short")), M(TEXT("Tam"), TEXT("Full")) } });
+	if (O->bKervan) Oyun.Add({ DirTip, M(TEXT("Direksiyon"), TEXT("Steering")), M(TEXT("Otomatik dokunmatik ekranda direksiyonu, bilgisayarda okları seçer."), TEXT("Auto picks the wheel on touch screens and arrows on a computer.")), { FString::Printf(TEXT("%s (%s)"), Yb[0][Di], *(O->bDokunmatik ? M(TEXT("Direksiyon"), TEXT("Wheel")) : M(TEXT("Oklar"), TEXT("Arrows")))), M(TEXT("Oklar"), TEXT("Arrows")), M(TEXT("Direksiyon"), TEXT("Wheel")) } });
+	Oyun.Add({ His, M(TEXT("Sarsıntı ve titreşim"), TEXT("Shake and vibration")), M(TEXT("Çarpma ve bozuk yolda kamera sarsıntısı ve titreşim."), TEXT("Camera shake and vibration on impacts and rough roads.")), AcKap });
 	Oyun.Add({ Ses, M(TEXT("Ses"), TEXT("Sound")), M(TEXT("Oyunun bütün sesi. Kapalıyken müzik, motor ve telsiz susar."), TEXT("All game sound. When off, music, engine and radio are silent.")), AcKap });
 	Oyun.Add({ Muzik, M(TEXT("Müzik"), TEXT("Music")), M(TEXT("Oyunun müziği. Spotify ya da başka bir uygulamada müzik dinlerken kapat; efektler çalmaya devam eder."), TEXT("The game's music. Turn it off while listening to Spotify or another app; sound effects keep playing.")), AcKap });
 	Oyun.Add({ Efekt, M(TEXT("Ses efektleri"), TEXT("Sound effects")), M(TEXT("Dokunuş, ödül ve oyun içi sesler."), TEXT("Taps, rewards and in-game sounds.")), AcKap });
@@ -171,9 +175,6 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	if (O->bKervan) Oyun.Add({ Telsiz, M(TEXT("Telsiz anonsları (refakat, merkez)"), TEXT("Radio calls (escort, dispatch)")), M(TEXT("Refakat aracı ve merkezden kısa telsiz anonsları."), TEXT("Short radio calls from the escort car and dispatch.")), AcKap });
 	Oyun.Add({ Grafik, M(TEXT("Grafik"), TEXT("Graphics")), M(TEXT("Otomatik cihaza göre seçer, takılırsa bir kademe iner. Düşük pil ve ısı için hafif çizer; Yüksek en keskin görüntü."), TEXT("Auto picks for your device and steps down if it stutters. Low draws light for battery and heat; High is the sharpest picture.")),
 		{ FString::Printf(TEXT("%s (%s)"), Gb[0][Di], Gb[FMath::Clamp(O->GrOto, 1, 3)][Di]), Gb[1][Di], Gb[2][Di], Gb[3][Di] } });
-	if (O->bKervan) Oyun.Add({ DirTip, M(TEXT("Direksiyon"), TEXT("Steering")), M(TEXT("Ok tuşları ya da ekranda çevrilen direksiyon simidi."), TEXT("Arrow buttons or an on-screen steering wheel.")), { M(TEXT("Oklar"), TEXT("Arrows")), M(TEXT("Direksiyon"), TEXT("Wheel")) } });
-	Oyun.Add({ His, M(TEXT("Sarsıntı ve titreşim"), TEXT("Shake and vibration")), M(TEXT("Çarpma ve bozuk yolda kamera sarsıntısı ve titreşim."), TEXT("Camera shake and vibration on impacts and rough roads.")), AcKap });
-	if (O->bKervan) Oyun.Add({ Uzun, M(TEXT("Sefer uzunluğu"), TEXT("Trip length")), M(TEXT("Kısa sefer yolun bir bölümünü atlar; Tam sefer bütün yolu sürer."), TEXT("Short trip skips part of the road; Full trip drives all of it.")), { M(TEXT("Kısa"), TEXT("Short")), M(TEXT("Tam"), TEXT("Full")) } });
 	if (O->bKervan)
 	{
 		const bool bEmin = O->AySilT >= 0.0 && FPlatformTime::Seconds() - O->AySilT <= 4.0;
