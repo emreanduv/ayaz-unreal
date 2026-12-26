@@ -234,7 +234,15 @@ void ATurHarita::AgacBitir()
 		TArray<TUniquePtr<FOrgu>> Or; TArray<const FMeshDescription*> Ds;
 		for (int32 l = 0; l < 3; ++l) { Or.Add(MakeUnique<FOrgu>()); AgacOr(*Or.Last(), i / 2, i % 2, l, bMob); Ds.Add(&Or.Last()->D); Uc[l] = FMath::Max(Uc[l], Or.Last()->Ucgen); }
 		UStaticMesh* M = NewObject<UStaticMesh>(this);
-		M->GetStaticMaterials().Add(FStaticMaterial(Kb, TEXT("Kabuk"), TEXT("Kabuk"))); M->GetStaticMaterials().Add(FStaticMaterial(Yp, TEXT("Yaprak"), TEXT("Yaprak")));
+		auto MalzemeEkle = [M](UMaterialInterface* Mz, const TCHAR* Ad)
+		{
+			FStaticMaterial Q(Mz, FName(Ad));
+#if WITH_EDITORONLY_DATA
+			Q.ImportedMaterialSlotName = FName(Ad);   // yalnız editör derlemesinde var; telefonda yuva adı yeter
+#endif
+			M->GetStaticMaterials().Add(Q);
+		};
+		MalzemeEkle(Kb, TEXT("Kabuk")); MalzemeEkle(Yp, TEXT("Yaprak"));
 		UStaticMesh::FBuildMeshDescriptionsParams Pr; Pr.bBuildSimpleCollision = false; Pr.bFastBuild = true; Pr.bCommitMeshDescription = false; Pr.bMarkPackageDirty = false;
 		if (!M->BuildFromMeshDescriptions(Ds, Pr) || !M->GetRenderData()) { UE_LOG(LogTemp, Warning, TEXT("AGAC orgu kurulamadi: %d"), i); continue; }
 		const float Ek[3] = { 1.f, bMob ? 0.24f : 0.15f, bMob ? 0.085f : 0.05f };
