@@ -769,7 +769,7 @@ void AAyazGameMode::ArayuzGez(float Dt)
 		case 1: Press(FParse::Param(FCommandLine::Get(), TEXT("KvEn")) ? 2 : 1); Press(10); break;
 		case 2: Press(11); BestTime = 83.4f; break;
 		case 3: Press(12); break;
-		case 4: Press(20); break;
+		case 4: Press(20); ComicIdx = 1; ComicT = 3.f; break;
 		case 5: Mode = 0; StartRun(); Countdown = 0.f; break;
 		case 6: Mode = 1; StartRun(); break;
 		case 7: Countdown = 0.f; Heat = 0.5f; break;
@@ -777,7 +777,7 @@ void AAyazGameMode::ArayuzGez(float Dt)
 		case 9: Result = 2; break;
 		case 10: Result = 3; Mode = 0; break;
 		case 11: Mode = 2; City->BuildArena(); StartRun(); StageMsgT = 3.f; break;
-		case 12: Shells = 5; StageMsgT = 0.f; TeaMsgT = 3.f; break;
+		case 12: Shells = 5; StageMsgT = 3.f; TeaMsgT = 3.f; if (ShotgunPickup) ShotgunPickup->SetVisibility(true); break;
 		case 13: Shells = 0; ReloadT = 2.f; TeaMsgT = 0.f; break;
 		case 14: Result = 4; Phase = EAyazPhase::End; break;
 		case 15: Result = 5; break;

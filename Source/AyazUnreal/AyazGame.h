@@ -317,7 +317,12 @@ class AAyazHUD : public AHUD
 public:
 	virtual void DrawHUD() override;
 private:
-	void Txt(const FString& S, float X, float Y, float Scale, FLinearColor C, bool bCenter = false, bool bBig = true);
+	float Txt(const FString& S, float X, float Y, float Scale, FLinearColor C, bool bCenter = false, bool bBig = true);   // sonraki satırın yeri
+	float Par(const FString& Str, float X, float Y, float En, float Scale, FLinearColor C, bool bCenter);   // sarılmış yazı
+	void Etiket(const FString& Str, const FBox2D& R, float Scale, FLinearColor C);
+	float Olc(float Scale, bool bBig) const; float Yuk(float Scale, bool bBig) const; float Gn(const FString& Str, float Scale, bool bBig) const;
+	TArray<FString> Sar(const FString& Str, float En, float Scale, bool bBig) const;
+	float EnAz = 20.f;
 	void Btn(AAyazGameMode* GM, int32 Id, float X, float Y, float W, float H, const FString& Label, bool bSel, float Scale);
 	float S = 1.f;
 	float TB = 1.f;
