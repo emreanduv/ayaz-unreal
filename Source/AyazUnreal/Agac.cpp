@@ -77,7 +77,7 @@ namespace
 		for (int32 k = 0; k < 520; ++k)   // servi: yukarı bakan ince pullu sürgünler (doku ters: yukarı -Y)
 		{
 			const FVector2D K = Yer(205.f); const float Is = FMath::Lerp(0.5f, 1.2f, k / 520.f);
-			Dk.Yaprak(1, K, -HALF_PI + R.FRandRange(-0.45f, 0.45f), R.FRandRange(40.f, 80.f), R.FRandRange(6.f, 10.f), FLinearColor(0.035f, 0.075f, 0.028f) * Is, 0.6f);
+			Dk.Yaprak(1, K, -HALF_PI + R.FRandRange(-0.45f, 0.45f), R.FRandRange(40.f, 80.f), R.FRandRange(6.f, 10.f), FLinearColor(0.055f, 0.11f, 0.042f) * Is, 0.6f);
 		}
 		for (int32 k = 0; k < 46; ++k)   // çam: iğne demetleri
 		{
@@ -157,7 +157,7 @@ namespace
 			for (int32 k = 0; k < N; ++k)
 			{
 				const float T = (k + 0.5f) / N, A = k * 2.399f, Rr = Ge * FMath::Min(FMath::Sqrt(T * 7.f), 1.f) * FMath::Pow(1.f - T, 0.55f) + 0.05f;
-				const FVector Ds(FMath::Cos(A), FMath::Sin(A), 0.25f);
+				const FVector Ds(FMath::Cos(A), FMath::Sin(A), 0.7f);   // biraz yukarı: güneşe ters yüz gökten ışık alsın, simsiyah kalmasın
 				O.Kart(FVector(Ds.X * Rr * 0.75f, Ds.Y * Rr * 0.75f, 0.9f + T * (Hh - 1.4f)), Ds.GetSafeNormal(), 1.15f * FMath::Min(Buy, 1.75f) * (0.55f + 0.6f * (1.f - T)), 1.7f * FMath::Min(Buy, 1.9f), 0.f, 1, true, R);
 			}
 			return;
@@ -183,7 +183,7 @@ namespace
 		{
 			const FVector& C = Ob[k % Ob.Num()]; FVector D = R.GetUnitVector(); D = (D + (C - T.Or).GetSafeNormal() * 0.6f).GetSafeNormal();
 			const FVector P = Lod == 2 ? FMath::Lerp(T.Or, C, 0.75f) : C + FVector(D.X, D.Y, D.Z * (Tur == 2 ? 0.5f : 0.85f)) * T.ObR * R.FRandRange(0.45f, 1.f);
-			const FVector Ds = ((P - T.Or) / T.Yr + FVector(0, 0, 0.35f)).GetSafeNormal();
+			const FVector Ds = ((P - T.Or) / T.Yr + FVector(0, 0, 0.7f)).GetSafeNormal();
 			const float Bu = T.KartB * Buy * R.FRandRange(0.85f, 1.15f);
 			O.Kart(P, Ds, Bu, Tur == 2 ? Bu * 0.8f : Bu, R.FRandRange(0.f, 6.283f), T.Karo, false, R);
 		}
