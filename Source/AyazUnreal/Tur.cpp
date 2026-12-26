@@ -2183,7 +2183,7 @@ ATurOyun::ATurOyun()
 	PrimaryActorTick.bCanEverTick = true;
 	DefaultPawnClass = nullptr;
 	HUDClass = ATurHUD::StaticClass();
-	bDokunmatik = PLATFORM_IOS || PLATFORM_ANDROID;
+	bDokunmatik = PLATFORM_IOS || PLATFORM_ANDROID; KvDirTip = bDokunmatik ? 1 : 0;
 }
 
 FBox2D ATurOyun::DokunR(int32 K, float Wv, float Hv)
@@ -2389,7 +2389,7 @@ void ATurOyun::BeginPlay()
 	KvLambaFoto = 0; if (bOto) FParse::Value(FCommandLine::Get(), TEXT("KvLambaFoto="), KvLambaFoto);   // 1 önden, 2 arkadan; lambalar sürekli yanık
 	bKvArayuz = bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvArayuz"));
 	bKvTam = bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvTam"));
-	if (bOto) { KvBoy = FParse::Param(FCommandLine::Get(), TEXT("KvKisa")) ? 0 : 1; KvTema = 2; KvDirTip = 0; FParse::Value(FCommandLine::Get(), TEXT("KvTema="), KvTema); FParse::Value(FCommandLine::Get(), TEXT("KvDirTip="), KvDirTip); }   // denetim bütün yolu sürer (Klasik navigator.webdriver)
+	if (bOto) { KvBoy = FParse::Param(FCommandLine::Get(), TEXT("KvKisa")) ? 0 : 1; KvTema = 2; KvDirTip = bDokunmatik ? 1 : 0; FParse::Value(FCommandLine::Get(), TEXT("KvTema="), KvTema); FParse::Value(FCommandLine::Get(), TEXT("KvDirTip="), KvDirTip); }   // denetim bütün yolu sürer (Klasik navigator.webdriver)
 	if (bOto && (FotoDizin == TEXT("saved") || FotoDizin.IsEmpty())) FotoDizin = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AutoShots")));
 	if (bOto && bKervan && FParse::Param(FCommandLine::Get(), TEXT("KvDevam"))) KervanYukle();   // deneme: önceki denemenin kaydıyla sürer
 	{
@@ -3314,7 +3314,7 @@ void ATurOyun::AyarYukle()
 	if (P.Num() > 5) YaziB = FMath::Clamp(FCString::Atoi(*P[5]), 0, 4);   // eski kayıtta yok: Otomatik
 	if (P.Num() > 8) { bKvSerit = P[6] == TEXT("1"); bKvLimitle = P[7] == TEXT("1"); bKvDestekIpucu = P[8] == TEXT("1"); }   // Klasik SAVE.adas; eski kayıtta kapalı
 	if (P.Num() > 11) { bEfekt = P[9] != TEXT("0"); FmSes = FMath::Clamp(FCString::Atof(*P[10]), 0.f, 1.f); GrafikB = FMath::Clamp(FCString::Atoi(*P[11]), 0, 3); }   // eski kayıtta açık, tam ses, Otomatik
-	if (P.Num() > 14) { KvTema = FMath::Clamp(FCString::Atoi(*P[12]), 0, 2); KvDirTip = P[13] == TEXT("1"); KvBoy = P[14] == TEXT("1"); }   // eski kayıtta Koyu, Oklar, Kısa
+	if (P.Num() > 14) { KvTema = FMath::Clamp(FCString::Atoi(*P[12]), 0, 2); KvDirTip = P[13] == TEXT("1"); KvBoy = P[14] == TEXT("1"); }   // eski kayıtta Koyu, Kısa; dokunmatikte Direksiyon, bilgisayarda Oklar
 }
 
 void ATurOyun::EndPlay(const EEndPlayReason::Type Neden)
@@ -5070,7 +5070,7 @@ void ATurOyun::Tick(float Dt)
 			if (Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone)
 			{
 				if (KvTekerVar()) KvTekerDokun(t, P, false, VP.Y); else { TL |= DokunR(0, VP.X, VP.Y).IsInside(P); TR |= DokunR(1, VP.X, VP.Y).IsInside(P); }
-				TBr |= DokunR(2, VP.X, VP.Y).IsInside(P); TG |= DokunR(3, VP.X, VP.Y).IsInside(P); TE |= DokunR(4, VP.X, VP.Y).IsInside(P);
+				if (t != KvDirPar) { TBr |= DokunR(2, VP.X, VP.Y).IsInside(P); TG |= DokunR(3, VP.X, VP.Y).IsInside(P); TE |= DokunR(4, VP.X, VP.Y).IsInside(P); }   // direksiyonu tutan parmak pedala kaysa da basmaz (Klasik setPointerCapture)
 			}
 		}
 		else if (OncekiDokun[t] && bDroneGirdi && !DokunDugme[t])
@@ -5082,7 +5082,7 @@ void ATurOyun::Tick(float Dt)
 		OncekiDokun[t] = bP;
 	}
 
-	const float TekerD = KvTekerTick(Dt, OncekiDokun);
+	const float TekerD = KvTekerTick(Dt, OncekiDokun); bKvDokunGaz = TG; bKvDokunFren = TBr;
 	float Gaz = 0.f, Dir = 0.f; bool bEl = false;
 	auto YardimTus = [&]()
 	{
@@ -5193,7 +5193,9 @@ void ATurOyun::Tick(float Dt)
 		const int32 Nd = H->Dug.Num();
 		auto SonD = [this, Nd](int32 n) { return H->KvVeriDug.Num() ? H->KvDug(H->KvVeriDug.Num() - n) : Nd - n; };   // sondan n. veri düğümü (40 m)
 		static const float KzOn[] = { 0.8f, 1.2f, 1.7f, 2.1f };
-		if (bTan) TanTick(Dt);
+		static const bool bDirDn = FParse::Param(FCommandLine::Get(), TEXT("KvDirDene"));
+		if (bDirDn) DirDene(Dt);
+		else if (bTan) TanTick(Dt);
 		else if (bKervan && KvOtoOn < 4 && OtoT >= KzOn[KvOtoOn])
 		{
 			switch (KvOtoOn)

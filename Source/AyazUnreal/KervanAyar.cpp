@@ -103,7 +103,7 @@ void ATurOyun::VeriSil()
 {
 	// Klasik eraseData: kazanç, seferler ve ayarlar silinir. Dil ve öbür bölümün (İstanbul Turu) kayıtları kalır.
 	KvBitti.Reset(); KvPara = 0; KvKm = 0.f; KvMontK = 0; KvEtutM = 0; bKvDs = false; for (float& E : KvEnIyi) E = 0.f;
-	bSes = bTelsiz = bRadyo = bHis = bEfekt = true; YaziB = 0; FmSes = 1.f; GrafikB = 0; KvTema = 2; KvDirTip = 0; KvBoy = bOto ? 1 : 0; bKvSerit = bKvLimitle = bKvDestekIpucu = false;
+	bSes = bTelsiz = bRadyo = bHis = bEfekt = true; YaziB = 0; FmSes = 1.f; GrafikB = 0; KvTema = 2; KvDirTip = bDokunmatik ? 1 : 0; KvBoy = bOto ? 1 : 0; bKvSerit = bKvLimitle = bKvDestekIpucu = false;
 	IFileManager::Get().Delete(*KvKayitYolu()); IFileManager::Get().Delete(*FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")));
 	AyTaslak.Reset(); SesUygula(); GrafikUygula(); AyarKaydet();
 	Mola = 0; Menuye();
@@ -171,7 +171,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	if (O->bKervan) Oyun.Add({ Telsiz, M(TEXT("Telsiz anonsları (refakat, merkez)"), TEXT("Radio calls (escort, dispatch)")), M(TEXT("Refakat aracı ve merkezden kısa telsiz anonsları."), TEXT("Short radio calls from the escort car and dispatch.")), AcKap });
 	Oyun.Add({ Grafik, M(TEXT("Grafik"), TEXT("Graphics")), M(TEXT("Otomatik cihaza göre seçer, takılırsa bir kademe iner. Düşük pil ve ısı için hafif çizer; Yüksek en keskin görüntü."), TEXT("Auto picks for your device and steps down if it stutters. Low draws light for battery and heat; High is the sharpest picture.")),
 		{ FString::Printf(TEXT("%s (%s)"), Gb[0][Di], Gb[FMath::Clamp(O->GrOto, 1, 3)][Di]), Gb[1][Di], Gb[2][Di], Gb[3][Di] } });
-	if (O->bKervan) Oyun.Add({ DirTip, M(TEXT("Direksiyon"), TEXT("Steering")), M(TEXT("Ok tuşları ya da ekranda çevrilen direksiyon simidi."), TEXT("Arrow buttons or an on-screen steering wheel.")), { M(TEXT("Oklar"), TEXT("Arrows")), M(TEXT("Direksiyon"), TEXT("Wheel")) } });
+	Oyun.Add({ DirTip, M(TEXT("Direksiyon"), TEXT("Steering")), M(TEXT("Ok tuşları ya da ekranda çevrilen direksiyon simidi."), TEXT("Arrow buttons or an on-screen steering wheel.")), { M(TEXT("Oklar"), TEXT("Arrows")), M(TEXT("Direksiyon"), TEXT("Wheel")) } });
 	Oyun.Add({ His, M(TEXT("Sarsıntı ve titreşim"), TEXT("Shake and vibration")), M(TEXT("Çarpma ve bozuk yolda kamera sarsıntısı ve titreşim."), TEXT("Camera shake and vibration on impacts and rough roads.")), AcKap });
 	if (O->bKervan) Oyun.Add({ Uzun, M(TEXT("Sefer uzunluğu"), TEXT("Trip length")), M(TEXT("Kısa sefer yolun bir bölümünü atlar; Tam sefer bütün yolu sürer."), TEXT("Short trip skips part of the road; Full trip drives all of it.")), { M(TEXT("Kısa"), TEXT("Short")), M(TEXT("Tam"), TEXT("Full")) } });
 	if (O->bKervan)
