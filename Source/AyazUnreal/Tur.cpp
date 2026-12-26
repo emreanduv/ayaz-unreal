@@ -664,6 +664,7 @@ void ATurHarita::Cami(FVector2D C, float Kubbe, int32 Minare, float MinH, float 
 
 void ATurHarita::Agac(FVector2D P, int32 Tur)
 {
+	if (AgacKoy(P, Tur)) return;
 	// katmanlı taç: birbirine giren, renkleri hafif farklı yaprak kümeleri; düz "lolipop" yok
 	static const FLinearColor Yesil[] = { {1.0f, 1.0f, 0.95f}, {1.15f, 1.12f, 1.0f}, {1.3f, 1.25f, 1.05f}, {0.85f, 0.9f, 0.85f} };   // yaprak dokusu (T_yaprak) üstüne ton farkı
 	const FLinearColor Kabuk(0.30f, 0.24f, 0.18f);
@@ -1082,6 +1083,7 @@ void ATurHarita::GokKur()
 
 void ATurHarita::Kur(ACity* InG)
 {
+	AgacVar();
 	G = InG;
 	G->bHier = true;   // büyük gerçek harita: kümeli kırpma
 	const double KurBas = FPlatformTime::Seconds();
@@ -1271,14 +1273,14 @@ void ATurHarita::Kur(ACity* InG)
 		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(GOsmAgac) / 3; ++i)
 		{
 			const FVector2D P(GOsmAgac[i * 3], GOsmAgac[i * 3 + 1]);
-			Agac(P, (int32)GOsmAgac[i * 3 + 2]);
+			Agac(P, (int32)GOsmAgac[i * 3 + 2]); AgacP.Add(P);
 			EngelDaire(P, 0.45f);
 		}
 		// park, mezarlık ve koru ağaçları (telefonda daha az)
 		for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(GOsmParkAgac) / 3 && (!bMob || i < 1400); ++i)
 		{
 			const FVector2D P(GOsmParkAgac[i * 3], GOsmParkAgac[i * 3 + 1]);
-			Agac(P, (int32)GOsmParkAgac[i * 3 + 2]);
+			Agac(P, (int32)GOsmParkAgac[i * 3 + 2]); AgacP.Add(P);
 			EngelDaire(P, 0.45f);
 		}
 		// ---- şehir donatısı: yaya geçitleri, trafik ışıkları, sokak lambaları
@@ -1375,6 +1377,7 @@ void ATurHarita::Kur(ACity* InG)
 		UE_LOG(LogTemp, Log, TEXT("PANO %s: %s (%.0f, %.0f)"), *ACity::Urun(Pi), bAcik ? TEXT("onu acik") : TEXT("acik yer yok, eski yerinde"), C.X, C.Y);
 		G->Board(FVector(C.X, C.Y, 0.f), FMath::RadiansToDegrees(FMath::Atan2(Yuz.Y, Yuz.X)), ACity::Urun(Pi++));
 	}
+	AgacBitir();
 	UE_LOG(LogTemp, Log, TEXT("PANO: yer arama %.1f ms"), (FPlatformTime::Seconds() - PanoBas) * 1000.);
 	LambaMat = Cast<UMaterialInstanceDynamic>(G->Mat(FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f));
 	// performans: uzaktaki parçalar kümeler hâlinde çizilmez (kubbe/minare silüeti hariç);
@@ -5196,6 +5199,12 @@ void ATurOyun::Tick(float Dt)
 	{
 		OtoT += Dt;
 		if (OtoT > 5.f) ++OtoKare;
+		if (static const bool bAgacOlc = FParse::Param(FCommandLine::Get(), TEXT("KvAgacOlc")); bAgacOlc && !bKervan)
+		{
+			if (OtoT < 3.f) return;
+			if (static bool bBas = false; !bBas) { bBas = true; Bas(1); Mod = 0; Basla(); }
+			AgacOlc(); return;
+		}
 		// bir önceki karede çekilen fotoğraf çizildi: ertelenen kamera/sahne değişimi şimdi
 		if (FotoSonraIs && GFrameCounter > FotoSonraKare) { TFunction<void()> Is = MoveTemp(FotoSonraIs); FotoSonraIs.Reset(); Is(); }
 		auto FotoSonra = [this](TFunction<void()> Is) { FotoSonraIs = MoveTemp(Is); FotoSonraKare = GFrameCounter; };

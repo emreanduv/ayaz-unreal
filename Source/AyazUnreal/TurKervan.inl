@@ -92,7 +92,7 @@ void ATurHarita::KurKervan(ACity* InG)
 {
 	G = InG;
 	G->bHier = true;
-	bKervan = true;
+	bKervan = true; AgacVar();
 	const double KurBas = FPlatformTime::Seconds();
 	const bool bMob = PLATFORM_IOS || PLATFORM_ANDROID;
 	// ---- arazi ızgarası
@@ -805,6 +805,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		Tx->SetWorldSize(34.f); Tx->SetTextRenderColor(FColor::Black);
 	}
 	G->ZOfs = 0.f;
+	AgacBitir();
 	LambaMat = Cast<UMaterialInstanceDynamic>(G->Mat(FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f));
 	// performans (İstanbul ile aynı kural): uzak parçalar kırpılır, yassılar gölgesiz; türbinler ve kuleler her yerden görünür
 	// -KvYolDenet: asfaltın (ve kenar çizgisinin) üstünde duran nesneleri sayar; araç yüksekliğinde (0,2–4,5 m) olanlar kusurdur
