@@ -17,7 +17,7 @@ namespace
 
 bool ATurOyun::KvKisaPencere(float& A, float& B) const
 {
-	if (!bKervan || KvSeferN <= 0 || Arac != 2 || KvBoy != 0 || !H || H->DugS.Num() < 2) return false;
+	if (!bKervan || KvSeferN <= 0 || Arac != 2 || KvBoy == 1 || !H || H->DugS.Num() < 2) return false;
 	const float Son = H->DugS.Last(); if (Son - H->KvBasS - GBas - GSon < GEnAz) return false;
 	A = H->KvBasS + GBas; B = Son - GSon; return true;
 }
@@ -52,7 +52,7 @@ void ATurOyun::KvKisaGec()
 }
 
 FBox2D ATurOyun::DireksiyonR(float Hv) { const float S = Hv / 1080.f, B = 377.f * S, M = 28.f * S; return FBox2D(FVector2D(M, Hv - M - B), FVector2D(M + B, Hv - M)); }   // Klasik 136 px (yatay telefon)
-bool ATurOyun::KvTekerVar() const { return bKervan && bDokunmatik && KvDirTip == 1 && Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone && !bKvIndir; }
+bool ATurOyun::KvTekerVar() const { return bKervan && bDokunmatik && KvDirTip != 0 && Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone && !bKvIndir; }
 
 void ATurOyun::KvTekerDokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv)
 {
