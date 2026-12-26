@@ -2,6 +2,7 @@
 #include "AyazGame.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "ProceduralMeshComponent.h"
 
 UStaticMeshComponent* AKvVinc::Par(UStaticMesh* M, USceneComponent* P, FVector L, FVector Sz, FRotator R, UMaterialInterface* Mt, bool bGolge)
 {
@@ -26,9 +27,10 @@ void AKvVinc::Kur(ACity* G, const FTransform& Yer, float BomM, bool bLiman)
 	auto Dugum = [&](USceneComponent* P, FVector L) { USceneComponent* S = NewObject<USceneComponent>(this); if (P) S->SetupAttachment(P); S->RegisterComponent(); S->SetRelativeLocation(L * 100.f); return S; };
 	Kok = NewObject<USceneComponent>(this); SetRootComponent(Kok); Kok->RegisterComponent(); SetActorTransform(Yer);
 	auto M = [&](uint8 R, uint8 Gr, uint8 B, float Pr) { return G->Mat(FLinearColor::FromSRGBColor(FColor(R, Gr, B)), 0, Pr); };
-	UMaterialInterface* Sari = bLiman ? M(0xc7, 0x36, 0x2b, 0.45f) : M(0xe0, 0xa8, 0x1c, 0.45f);    // gövde rengi (liman vinci kırmızı)
-	UMaterialInterface* SariK = bLiman ? M(0x8f, 0x24, 0x1c, 0.5f) : M(0xa8, 0x7a, 0x12, 0.5f);   // koyu tonu
-	UMaterialInterface* Ikaz = M(0xe0, 0xa8, 0x1c, 0.45f);                                          // korkuluk, ikaz şeridi, kanca bloğu, kiriş: hep sarı
+	UMaterialInterface* Sari = bLiman ? M(0xc7, 0x36, 0x2b, 0.45f) : M(0xf0, 0xb2, 0x1b, 0.45f);    // Klasik MAT.yellow (liman vinci kırmızı)
+	UMaterialInterface* SariK = bLiman ? M(0x8f, 0x24, 0x1c, 0.5f) : M(0xc8, 0x8a, 0x10, 0.5f);   // MAT.yellowD
+	UMaterialInterface* Ikaz = M(0xf0, 0xb2, 0x1b, 0.45f);                                          // korkuluk: liman vincinde de sarı
+	UMaterialInterface* KancaM = M(0xe0, 0xb2, 0x1c, 0.5f);                                         // kanca bloğu ve kaldırma kirişi
 	UMaterialInterface* Koyu = M(0x2a, 0x2d, 0x30, 0.75f); UMaterialInterface* Pabuc = M(0x3b, 0x3f, 0x42, 0.7f); UMaterialInterface* Agirlik = M(0x4a, 0x4d, 0x50, 0.8f);
 	UMaterialInterface* Cam = G->Mat(FLinearColor(0.03f, 0.05f, 0.07f), 0, 0.05f, 0.6f); UMaterialInterface* Celik = M(0x9a, 0x9d, 0xa0, 0.35f);
 	UMaterialInterface* Tel = M(0x1a, 0x1a, 0x1a, 0.6f); UMaterialInterface* Kirmizi = M(0xd3, 0x26, 0x1d, 0.4f);
@@ -56,12 +58,49 @@ void AKvVinc::Kur(ACity* G, const FTransform& Yer, float BomM, bool bLiman)
 		for (float X : { -2.6f, -0.6f, 1.4f }) Par(Kup, Ust, FVector(X, s * 2.7f, 3.05f), FVector(0.06f, 0.06f, 0.9f), R0, Ikaz, false);
 		Par(Kup, Ust, FVector(-0.6f, s * 2.7f, 3.5f), FVector(4.2f, 0.06f, 0.06f), R0, Ikaz, false);
 	}
-	Par(Kup, Ust, FVector(1.6f, -2.2f, 2.6f), FVector(2.6f, 2.2f, 2.6f), R0, SariK);
-	Par(Kup, Ust, FVector(1.7f, -2.2f, 3.0f), FVector(2.45f, 2.26f, 1.2f), R0, Cam, false);
-	Par(Kup, Ust, FVector(2.92f, -2.2f, 2.8f), FVector(0.06f, 1.9f, 1.5f), R0, Cam, false);
+	// kabin Klasik'te bom yönüne bakınca sağdadır (three.js z ekseni burada ters düşer)
+	Par(Kup, Ust, FVector(1.6f, 2.2f, 2.6f), FVector(2.6f, 2.2f, 2.6f), R0, SariK);
+	Par(Kup, Ust, FVector(1.7f, 2.2f, 3.0f), FVector(2.45f, 2.26f, 1.2f), R0, Cam, false);
+	Par(Kup, Ust, FVector(2.92f, 2.2f, 2.8f), FVector(0.06f, 1.9f, 1.5f), R0, Cam, false);
 	for (int32 k = 0; k < 5; ++k) Par(Kup, Ust, FVector(-3.8f, 0, 0.62f + k * 0.6f), FVector(2.4f, 5.f, 0.56f), R0, Agirlik);
-	Par(Kup, Ust, FVector(-5.01f, 0, 2.9f), FVector(0.03f, 4.8f, 0.4f), R0, Ikaz, false);
-	for (int32 k = -4; k <= 4; ++k) Par(Kup, Ust, FVector(-5.03f, k * 0.55f, 2.9f), FVector(0.03f, 0.2f, 0.46f), FRotator(0, 0, 35.f), Koyu, false);   // ikaz şeridi
+	// ikaz şeridi: Klasik'in 256x32 dokusu, 4,8 x 0,5 m; sarı zemin üstünde sağa yatık siyah bantlar (28 pikselde bir, 14 piksel, kenarda kırpılır)
+	{
+		UProceduralMeshComponent* Sr = NewObject<UProceduralMeshComponent>(this);
+		Sr->SetupAttachment(Ust); Sr->RegisterComponent(); Sr->SetCollisionEnabled(ECollisionEnabled::NoCollision); Sr->SetCastShadow(false);
+		auto Serit = [&](int32 No, const TArray<TArray<FVector2D>>& Cok, float X, UMaterialInterface* Mt)
+		{
+			TArray<FVector> V, N; TArray<int32> T;
+			for (const TArray<FVector2D>& C : Cok)
+			{
+				const int32 B = V.Num();
+				for (const FVector2D& P : C) { V.Add(FVector(X, -2.4f + P.X * 4.8f / 256.f, 2.65f + P.Y * 0.5f / 32.f) * 100.f); N.Add(FVector(-1, 0, 0)); }
+				for (int32 k = 1; k + 1 < C.Num(); ++k) T.Append({ B, B + k, B + k + 1, B, B + k + 1, B + k });   // iki yönlü: görünmeyen yüz zaten elenir
+			}
+			Sr->CreateMeshSection(No, V, T, N, TArray<FVector2D>(), TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+			Sr->SetMaterial(No, Mt);
+		};
+		TArray<TArray<FVector2D>> Zemin, Bant;
+		Zemin.Add({ FVector2D(0, 0), FVector2D(0, 32), FVector2D(256, 32), FVector2D(256, 0) });
+		for (int32 x = -32; x < 256; x += 28)
+		{
+			// yatık bandı [0,256] aralığına kırp (Sutherland-Hodgman, iki dik kenar)
+			TArray<FVector2D> C = { FVector2D(x, 0), FVector2D(x + 32, 32), FVector2D(x + 46, 32), FVector2D(x + 14, 0) };
+			for (int32 Kn = 0; Kn < 2; ++Kn)
+			{
+				auto Uz = [Kn](const FVector2D& P) { return Kn ? 256.0 - P.X : P.X; };
+				TArray<FVector2D> Y;
+				for (int32 k = 0; k < C.Num(); ++k)
+				{
+					const FVector2D A = C[k], B = C[(k + 1) % C.Num()]; const double a = Uz(A), b = Uz(B);
+					if (a >= 0) Y.Add(A);
+					if ((a > 0 && b < 0) || (a < 0 && b > 0)) Y.Add(A + (B - A) * (a / (a - b)));
+				}
+				C = Y;
+			}
+			if (C.Num() > 2) Bant.Add(C);
+		}
+		Serit(0, Zemin, -5.02f, M(0xf2, 0xc2, 0x1b, 0.6f)); Serit(1, Bant, -5.04f, M(0x11, 0x11, 0x11, 0.6f));
+	}
 	// kafes bom: dört köşe borusu, bağlar ve çaprazlar; ayak ve baş daralır
 	BomK = Dugum(Ust, FVector(2.4f, 0, 2.4f));
 	const float Bw = 0.75f, Z0 = 2.f, Z1 = Bom - 2.f;
@@ -101,12 +140,13 @@ void AKvVinc::Kur(ACity* G, const FTransform& Yer, float BomM, bool bLiman)
 	for (int32 k = 0; k < 3; ++k) Halat.Add(Par(Sil, Kok, FVector::ZeroVector, FVector(0.07f, 0.07f, 1.f), R0, Tel, false));
 	// kanca bloğu
 	KancaK = Dugum(Kok, FVector::ZeroVector);
-	Par(Kup, KancaK, FVector(0, 0, 0.8f), FVector(0.9f, 0.55f, 1.2f), R0, Ikaz);
+	Par(Kup, KancaK, FVector(0, 0, 0.8f), FVector(0.9f, 0.55f, 1.2f), R0, KancaM);
+	for (float X : { -0.22f, 0.f, 0.22f }) Par(Sil, KancaK, FVector(X, 0.3f, 1.05f), FVector(0.56f, 0.56f, 0.1f), Yan, Koyu, false);   // makaralar
 	for (int32 s = -1; s <= 1; s += 2) Par(Kup, KancaK, FVector(s * 0.47f, 0, 0.8f), FVector(0.06f, 0.5f, 1.f), R0, Kirmizi);
 	Par(Sil, KancaK, FVector(0, 0, 0.1f), FVector(0.16f, 0.16f, 0.3f), R0, Celik);
 	Par(Kup, KancaK, FVector(0.14f, 0, -0.1f), FVector(0.1f, 0.1f, 0.3f), FRotator(20.f, 0, 0), Celik); Par(Kup, KancaK, FVector(0.f, 0, -0.24f), FVector(0.34f, 0.1f, 0.1f), R0, Celik);
 	// kaldırma kirişi ve sapanlar
-	Kiris = Par(Kup, Kok, FVector::ZeroVector, FVector(7.6f, 0.4f, 0.4f), R0, Ikaz);
+	Kiris = Par(Kup, Kok, FVector::ZeroVector, FVector(7.6f, 0.4f, 0.4f), R0, KancaM);
 	for (int32 k = 0; k < 14; ++k) Sapan.Add(Par(Sil, Kok, FVector::ZeroVector, FVector(0.07f, 0.07f, 1.f), R0, Tel, false));
 	Hal();
 }
