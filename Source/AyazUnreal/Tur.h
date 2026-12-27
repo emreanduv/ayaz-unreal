@@ -512,6 +512,7 @@ public:
 	// güzergâh etüdü (KervanEtut.cpp)
 	struct FKvYolEngel { int32 Tip = 0, Id = 0, Ic = 1; float S = 0.f, Alt = 0.f; bool bGizli = false, bSec = true, bVur = false, bAcil = false; TArray<TWeakObjectPtr<UPrimitiveComponent>> Kotu, Iyi; TWeakObjectPtr<UPrimitiveComponent> Yazi; };
 	TArray<FKvYolEngel> KvEt; uint32 KvEtutM = 0;   // düzenlenen engeller (kalıcı, kayıtta "e:")
+	float KvEtKay = 0.f, KvEtKayMax = 0.f; bool KvEtutAcikP() const { return bKvEtutP && bKvBelge && Mola == 0; } bool KvEtutKaydir(float Dt); bool KvEtutDokunDene(float Dt);   // etüt listesi kayar
 	bool bKvEtutP = false, bKvEtFoto = false, bKvEtF = false; bool KvEtutFoto(float Dt); double KvEtutTl = 0, KvAcilTl = 0; int32 KvAcilI = -1, KvEtutVurN = 0, KvEtutDurN = 0; float KvAcilT = 0.f;
 	// güzergâh deneme sürüşü (Klasik santiye.js, DSN 200000)
 	static constexpr int32 KvDsN = 200000; bool bKvDs = false; uint32 KvDsIs = 0, KvDsKac = 0; float KvDsIpT = -1.f;   // bKvDs: bölgede yapıldı (kayıtta "d:1")
@@ -586,6 +587,7 @@ public:
 	bool bDokunmatik = false;
 	bool OncekiDokun[5] = { false, false, false, false, false };
 	static FBox2D DokunR(int32 K, float W, float H);
+	static FVector2D GuvenliPx(double Genislik); void IstMenuGez(float Dt);   // çentik payı, piksel (sol, sağ)
 
 	FString FotoDizin, FotoAd;
 	bool bOto = false;
@@ -611,7 +613,7 @@ class ATurHUD : public AHUD
 {
 	GENERATED_BODY()
 public:
-	virtual void DrawHUD() override;
+	virtual void DrawHUD() override; void Ekran(); FVector Izdusum(const FVector& Dunya) const; float GuvSol = 0.f, GuvTam = 0.f;   // Ekran: güvenli alanın içi (x 0 = soldaki çentik payının bittiği yer)
 private:
 	// AHUD'un aynı adlı işlevlerini gölgeler: net yazı tipi, çizmeden ölçme (bOlcum)
 	void GetTextSize(const FString& Str, float& W, float& H, UFont* F, float Olcek) const;

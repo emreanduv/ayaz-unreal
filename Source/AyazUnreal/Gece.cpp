@@ -68,6 +68,16 @@ void ATurOyun::GeceFoto(float Dt)
 	static float T = 0.f; static int32 Adim = 0; T += Dt;
 	struct FK { float Yer; int32 Sa; }; static const FK K[] = { { 0.06f, 2 }, { 0.28f, 2 }, { 0.52f, 2 }, { 0.8f, 2 }, { 0.28f, 1 }, { 0.28f, 0 } };
 	const int32 N = UE_ARRAY_COUNT(K), i = Adim / 3;
+	if (static const bool bLm = FParse::Param(FCommandLine::Get(), TEXT("KvLambaMola")); bLm && Adim >= 1)
+	{
+		// lambalı yolda 150 m öteye geçer, eski lambalar kısılmaya başlayınca molayı açar: molada yarı yanık lamba kalmamalı
+		static float Lt = 0.f; static int32 Ls = 0, On = 0; Lt += Dt;
+		auto Yarim = [this]() { int32 Y = 0; for (int32 l = 0; l < H->LambaGuc.Num(); ++l) Y += H->LambaSon[l] && H->LambaGuc[l] > 0.f; return Y; };
+		if (Ls == 0 && Lt > 3.f) { const float Ya = FMath::DegreesToRadians(Ben.Yaw); Ben.P += FVector2D(FMath::Cos(Ya), FMath::Sin(Ya)) * 150.f; KameraOtur(); Ls = 1; Lt = 0.f; }
+		else if (Ls == 1 && (Yarim() > 0 || Lt > 2.f)) { On = Yarim(); Mola = 1; Ls = 2; Lt = 0.f; }
+		else if (Ls == 2 && Lt > 1.5f) { UE_LOG(LogTemp, Warning, TEXT("LAMBAMOLA mola acilirken sonmekte olan %d, 1,5 sn sonra %d (0 olmali)"), On, Yarim()); FPlatformMisc::RequestExit(false, TEXT("lambamola")); }
+		return;
+	}
 	if (i >= N) { if (T > 1.f) FPlatformMisc::RequestExit(false, TEXT("gecefoto")); return; }
 	if (Adim % 3 == 0)
 	{

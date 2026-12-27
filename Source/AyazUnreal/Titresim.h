@@ -11,6 +11,7 @@ namespace Titresim
 	void Titret(int32 Ms, APlayerController* PC);
 	// Cihazın "Hareketi azalt" ayarı (iOS UIAccessibilityIsReduceMotionEnabled; 2 sn'de bir ana iş parçacığında okunur).
 	int32 YaziTercihi();   // telefonun yazı boyutu (iOS Dynamic Type): -1 küçük, 0 olağan, 1 büyük, 2 erişilebilirlik
+	FVector2D GuvenliPay();   // çentik payı: ekran genişliğinin solda ve sağda düğme konmayacak oranı (iPhone'un kendi güvenli alanı; çevrilince yenilenir)
 	bool HareketAzalt();
 	bool SistemAcik();   // cihazın açık/koyu görünümü (Ayarlar › Tema › Sistem); 2 sn'de bir okunur
 	FString Surum();     // uygulamanın sürümü (iOS paketi; yoksa proje ayarı)

@@ -119,7 +119,7 @@ void ATurHUD::KesifPaneli(ATurOyun* O, float W, float Hh)
 	{
 		const FVector Wp(N->P.X, N->P.Y, N->Z + 14.f);
 		if (FVector::DotProduct(Wp - Cam, Bk) < 5.f) continue;
-		const FVector E = Canvas->Project(Wp * 100.f); const FString Ad = O->KvKesifAd(N->Tur); const float Gw = Gn(Ad, 0.8f, true) + 44.f * S;
+		const FVector E = Izdusum(Wp * 100.f); const FString Ad = O->KvKesifAd(N->Tur); const float Gw = Gn(Ad, 0.8f, true) + 44.f * S;
 		const FBox2D K(FVector2D(E.X - Gw * 0.5f, E.Y - Bh * 0.5f), FVector2D(E.X + Gw * 0.5f, E.Y + Bh * 0.5f));
 		if (K.Max.X < 0.f || K.Min.X > W || K.Max.Y < 0.f || K.Min.Y > Hh || Dolu.ContainsByPredicate([&](const FBox2D& Q) { return Q.Intersect(K); })) continue;
 		Dolu.Add(K);

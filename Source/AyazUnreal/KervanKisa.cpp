@@ -54,12 +54,39 @@ void ATurOyun::KvKisaGec()
 
 bool ATurOyun::KvTekerVar() const { return bDokunmatik && KvDirTip != 0 && Faz == ETurFaz::Oyun && Mola == 0 && !bKvDrone && !bKvIndir; }
 
+// -KvIstMenu (autoshot, -istanbul ile): İstanbul Turu'nun menüsünü, yarış listesini, molayı ve bitiş kartlarını iki dilde gezer; dokunma alanlarını BoyBak ölçer
+void ATurOyun::IstMenuGez(float Dt)
+{
+	static int32 Ad = -8, Dl = 0; static float T = 0.f; OtoAdim = 0; OtoT = 0.f; if ((T += Dt) < 0.35f) return; T = 0.f;
+	auto Cek = [this](const TCHAR* A) { Foto(*FString::Printf(TEXT("i%d%s_%s"), YaziB, bTr ? TEXT("tr") : TEXT("en"), A)); };
+	switch (Ad++)
+	{
+	case 0: bTr = Dl == 0; Menuye(); for (int32 p = 0; p < 4; ++p) EnIyi[p] = EnIyiZ[p] = 95.f + p; Mod = 0; break;
+	case 1: Cek(TEXT("m0_serbest")); break;
+	case 2: Mod = 1; break;
+	case 3: Cek(TEXT("m1_yaris")); break;
+	case 4: Mod = 2; break;
+	case 5: Cek(TEXT("m2_sureli")); break;
+	case 6: Mod = 0; Basla(); break;
+	case 7: Cek(TEXT("m3_surus")); break;
+	case 8: MolaAc(); break;
+	case 9: Cek(TEXT("m4_mola")); break;
+	case 10: Mola = 0; Faz = ETurFaz::Son; Mod = 1; Sonuc = 1; Kirma = 2; Sure = 90.f; break;
+	case 11: Cek(TEXT("m5_bitti")); break;
+	case 12: Sonuc = 4; break;
+	case 13: Cek(TEXT("m6_sure_doldu")); break;
+	case 14: if (++Dl < 2) Ad = 0; break;
+	case 15: UE_LOG(LogTemp, Warning, TEXT("ISTMENU bitti")); FPlatformMisc::RequestExit(false, TEXT("istmenu")); break;
+	}
+}
+
 // -KvDirDene (autoshot ile): gerçek dokunuş olaylarıyla iki parmak sınaması. Her satırın sonunda 1 olmalı.
 void ATurOyun::DirDene(float Dt)
 {
 	static int32 Ad = 0; static float T = 0.f, Y0 = 0.f, H0 = 0.f, YOk = 0.f; static FString Sn;
 	APlayerController* PC = GetWorld()->GetFirstPlayerController(); FVector2D Vp(1280, 720); if (GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
-	auto Dk = [PC](int32 Pr, ETouchType::Type Tp, const FVector2D& P) { PC->InputTouch(FTouchId(FInputDeviceId::CreateFromInternalId(0), (ETouchIndex::Type)Pr), Tp, P, 1.f, FPlatformTime::Cycles64()); };
+	const FVector2D Guv = GuvenliPx(Vp.X); Vp.X -= Guv.X + Guv.Y;
+	auto Dk = [PC, Guv](int32 Pr, ETouchType::Type Tp, const FVector2D& P) { PC->InputTouch(FTouchId(FInputDeviceId::CreateFromInternalId(0), (ETouchIndex::Type)Pr), Tp, P + FVector2D(Guv.X, 0.), 1.f, FPlatformTime::Cycles64()); };
 	auto Yaz = [](const TCHAR* A, bool b) { Sn += FString::Printf(TEXT(" %s %d"), A, b ? 1 : 0); };
 	const FBox2D R = FDireksiyon::R(Vp.Y, Vp.X); const FVector2D O = R.GetCenter(); const float Yc = R.GetSize().X * 0.45f;
 	auto Nk = [&](float A, float K) { return O + FVector2D(FMath::Cos(FMath::DegreesToRadians(A)), FMath::Sin(FMath::DegreesToRadians(A))) * Yc * K; };

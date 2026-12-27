@@ -3,6 +3,8 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include <atomic>
 #if PLATFORM_WINDOWS
 #include "Windows/WindowsHWrapper.h"   // HKEY_CURRENT_USER
@@ -49,6 +51,34 @@ void Titresim::Titret(int32 Ms, APlayerController* PC)
 	}
 #endif
 	UE_LOG(LogTemp, Log, TEXT("KERVAN titresim %d ms"), Ms);
+}
+
+FVector2D Titresim::GuvenliPay()
+{
+#if PLATFORM_IOS
+	static std::atomic<float> Sol{ 0.f }, Sag{ 0.f }; static double Tz = -10.0;
+	if (const double N = FPlatformTime::Seconds(); N - Tz > 0.5)
+	{
+		Tz = N;
+		dispatch_async(dispatch_get_main_queue(), ^{
+			for (UIScene* Sh in [UIApplication sharedApplication].connectedScenes)
+			{
+				if (![Sh isKindOfClass:[UIWindowScene class]]) continue;
+				for (UIWindow* Pn in ((UIWindowScene*)Sh).windows)
+				{
+					const CGFloat G = Pn.bounds.size.width; if (G < 1.0 || G < Pn.bounds.size.height) continue;   // yalnız yatay ekran
+					Sol = (float)(Pn.safeAreaInsets.left / G); Sag = (float)(Pn.safeAreaInsets.right / G); return;
+				}
+			}
+		});
+	}
+	return FVector2D(FMath::Clamp(Sol.load(), 0.f, 0.12f), FMath::Clamp(Sag.load(), 0.f, 0.12f));
+#else
+	// deneme: -KvCentik=sol,sag (375 nokta yüksek ekranda nokta); -KvCentikDon ile telefon üç saniyede bir öbür yana çevrilir
+	static const FVector2D P = []() { FString D, A, B; if (FParse::Value(FCommandLine::Get(), TEXT("KvCentik="), D, false) && D.Split(TEXT(","), &A, &B)) return FVector2D(FCString::Atof(*A), FCString::Atof(*B)) / 812.0; return FVector2D::ZeroVector; }();
+	static const bool bDon = FParse::Param(FCommandLine::Get(), TEXT("KvCentikDon"));
+	return bDon && ((int32)(FPlatformTime::Seconds() / 3.0) & 1) ? FVector2D(P.Y, P.X) : P;
+#endif
 }
 
 bool Titresim::HareketAzalt()
