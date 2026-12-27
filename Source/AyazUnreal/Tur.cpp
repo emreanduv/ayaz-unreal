@@ -7051,6 +7051,7 @@ void ATurHUD::DokunBuyut(ATurOyun* O, float W, float Hh)
 		const TArray<FBox2D> R = O->DugmeR; const double Son = e ? Hh : W;
 		for (int32 i = 0; i < R.Num(); ++i)
 		{
+			if ((O->Mola == 2 || O->KvEtutAcikP()) && O->AyKesik.Contains(O->DugmeId[i])) continue;   // kayan listede yarısı örtülü düğme yalnız görünen kısmından basılır: başlığa ve alt çubuğa taşmaz
 			const double Ek = N - (R[i].Max[e] - R[i].Min[e]); if (Ek <= 0.0) continue;
 			double On = R[i].Min[e], Ar = Son - R[i].Max[e];
 			for (int32 j = 0; j < R.Num(); ++j)
@@ -7069,6 +7070,7 @@ void ATurHUD::BoyBak(ATurOyun* O, float W, float Hh)
 	// deneme: menülerde de sürüşte de her dokunma alanı en küçük telefonda (375 nokta) en az 44 nokta
 	if (!O->bOto || !O->bDokunmatik) return;
 	for (int32 i = 0; i < O->DugmeR.Num(); ++i) if (O->DugmeR[i].Min.X < -0.5 || O->DugmeR[i].Max.X > W + 0.5) UE_LOG(LogTemp, Warning, TEXT("YAZI SORUN: dugme %d guvenli alanin disinda"), O->DugmeId[i]);
+	if (O->Mola == 2 && !O->bAySoru) for (int32 i = 0; i < O->DugmeR.Num(); ++i) if (const int32 Id = O->DugmeId[i]; Id != 91 && Id != 401 && Id != 402 && (O->DugmeR[i].Min.Y < O->AyUst - 0.5f || O->DugmeR[i].Max.Y > O->AyAlt + 0.5f)) { ++O->AyTasan; UE_LOG(LogTemp, Warning, TEXT("YAZI SORUN: ayar dugmesi %d listeden tasiyor"), Id); }
 	static TMap<int32, float> EnK;   // her ekranın (faz, mola) en küçüğü
 	for (int32 i = 0; i < O->DugmeR.Num(); ++i)
 	{

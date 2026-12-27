@@ -355,7 +355,7 @@ public:
 	bool bEfekt = true; float FmSes = 1.f; int32 GrafikB = 0;   // Ses efektleri; FM düzeyi; Grafik 0 Otomatik, 1 Düşük, 2 Orta, 3 Yüksek
 	bool Efk() const { return bSes && bEfekt; }                 // Klasik window.EFK
 	// Ayarlar'da klavye ve kolla gezme: satırlar (içerik koordinatında üst, alt; başlık ve alt çubukta alt = 0), odaktaki düğme
-	struct FAyOge { TArray<int32> Id; float Y0 = 0.f, Y1 = 0.f; int32 Sec = 0; }; TArray<FAyOge> AyOge; TSet<int32> AyKesik;   /* kayan listede yarısı görünen düğmeler (boy denemesi saymaz) */ int32 AyOdak = -1, AyOdakE = -1; float AyGor = 0.f;
+	struct FAyOge { TArray<int32> Id; float Y0 = 0.f, Y1 = 0.f; int32 Sec = 0; }; TArray<FAyOge> AyOge; TSet<int32> AyKesik;   /* kayan listede yarısı görünen düğmeler (boy denemesi saymaz) */ int32 AyOdak = -1, AyOdakE = -1; float AyGor = 0.f, AyUst = 0.f, AyAlt = 0.f; int32 AyTasan = 0;   /* listenin ekrandaki üstü ve altı; dışına taşan düğme sayısı (deneme) */
 	void AyarGez(int32 Dx, int32 Dy); void TusDene();
 	void DugmeDene(); FString KvZor; TArray<FString> KvDeneMetin() const;   // -KvDugmeDene: her düğme yazısı, dil ve yazı boyunda çakışma denetimi
 	float KvVirajBak(float Sp, float Sonra, float& DonS, float& Bit, float& Bas, float& Ilk) const; int32 KvVirajKarar(float Sp, float& VirS, bool bAgir, bool bMesgul, float& Don, float& DonS) const;   // 0 sus, 1 viraj, 2 dar viraj   // 150-330 m önde başlayan ilk virajın en keskin 60 m'si (derece), yeri ve bittiği yer; Sonra'ya kadarki yol söylenmiştir

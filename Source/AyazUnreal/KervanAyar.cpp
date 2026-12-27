@@ -247,7 +247,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	Oyun.Add({ DirTip, M(TEXT("Direksiyon"), TEXT("Steering")), M(TEXT("Otomatik dokunmatik ekranda direksiyonu, bilgisayarda okları seçer."), TEXT("Auto picks the wheel on touch screens and arrows on a computer.")), { FString::Printf(TEXT("%s (%s)"), Yb[0][Di], *(O->bDokunmatik ? M(TEXT("Direksiyon"), TEXT("Wheel")) : M(TEXT("Oklar"), TEXT("Arrows")))), M(TEXT("Oklar"), TEXT("Arrows")), M(TEXT("Direksiyon"), TEXT("Wheel")) } });
 	Oyun.Add({ His, M(TEXT("Sarsıntı ve titreşim"), TEXT("Shake and vibration")), M(TEXT("Çarpma ve bozuk yolda kamera sarsıntısı ve titreşim."), TEXT("Camera shake and vibration on impacts and rough roads.")), AcKap });
 	Oyun.Add({ Ses, M(TEXT("Ses"), TEXT("Sound")), M(TEXT("Oyunun bütün sesi. Kapalıyken müzik, motor ve telsiz susar."), TEXT("All game sound. When off, music, engine and radio are silent.")), AcKap });
-	Oyun.Add({ Muzik, M(TEXT("Müzik"), TEXT("Music")), M(TEXT("Oyunun müziği. Spotify ya da başka bir uygulamada müzik dinlerken kapat; efektler çalmaya devam eder."), TEXT("The game's music. Turn it off while listening to Spotify or another app; sound effects keep playing.")), AcKap });
+	Oyun.Add({ Muzik, M(TEXT("Müzik"), TEXT("Music")), M(TEXT("Oyunun müziği. Başka bir uygulamada müzik dinlerken kapat; efektler çalmaya devam eder."), TEXT("The game's music. Turn it off while another app plays your music; sound effects keep playing.")), AcKap });
 	Oyun.Add({ Efekt, M(TEXT("Ses efektleri"), TEXT("Sound effects")), M(TEXT("Dokunuş, ödül ve oyun içi sesler."), TEXT("Taps, rewards and in-game sounds.")), AcKap });
 	if (O->bRadyoVar) Oyun.Add({ Fm, M(TEXT("Mr. Anduv! FM (radyo)"), TEXT("Mr. Anduv! FM (radio)")), M(TEXT("Mr. Anduv! FM radyosunun ses düzeyi."), TEXT("Volume of the Mr. Anduv! FM radio.")), { TEXT("%30"), TEXT("%55"), TEXT("%80"), TEXT("%100") } });
 	if (O->bKervan) Oyun.Add({ Telsiz, M(TEXT("Telsiz anonsları (refakat, merkez)"), TEXT("Radio calls (escort, dispatch)")), M(TEXT("Refakat aracı ve merkezden kısa telsiz anonsları."), TEXT("Short radio calls from the escort car and dispatch.")), AcKap });
@@ -271,20 +271,22 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	const float Bh = FMath::Max(FMath::Max(Yuk(1.1f, true), Dh) + 28.f * S, DokunBoy()), Ah = FMath::Max(Dh + 28.f * S, DokunBoy()), Cy0 = Bh, Cy1 = Hh - Ah;
 	DrawRect(Zemin, Px, 0, Pw, Hh);
 	TArray<ATurOyun::FAyOge> Og; Og.AddDefaulted_GetRef().Id = { 91 };
+	// listedeki düğme kendi başına 44 nokta: başlığa ya da alt çubuğa dayanan satır oraya doğru büyüyemez
+	const float Ld = FMath::Max(Dh, DokunBoy()); float Db = Dh;
 	auto Hap = [&](int32 Id, float X, float Yy, float G, const FString& E, bool bSec, bool bAktif, const FLinearColor& Rk, float U0, float U1)
 	{
 		const float Kn = 3.f * S;
-		if (bAktif && Id == O->AyOdak && Yy + Dh > U0 && Yy < U1)   // klavye/kol odağı: düğmenin çevresinde kalın çerçeve
+		if (bAktif && Id == O->AyOdak && Yy + Db > U0 && Yy < U1)   // klavye/kol odağı: düğmenin çevresinde kalın çerçeve
 		{
 			TGuardValue<bool> Tg(bAcik, false); const float Ck = 5.f * S; const FLinearColor Cr = Tg.GetOriginalValue() ? FLinearColor::FromSRGBColor(FColor(0x1d, 0x2e, 0x23)) : FLinearColor(1.f, 1.f, 1.f, 1.f);
-			DrawRect(Cr, X - Ck, Yy - Ck, G + Ck * 2.f, Dh + Ck * 2.f);
+			DrawRect(Cr, X - Ck, Yy - Ck, G + Ck * 2.f, Db + Ck * 2.f);
 		}
-		DrawRect(bSec ? Rk : FLinearColor(1.f, 1.f, 1.f, bAktif ? 0.28f : 0.12f), X, Yy, G, Dh);
-		DrawRect(bSec ? (Rk.R > Rk.G ? FLinearColor(0.16f, 0.03f, 0.03f, 1.f) : FLinearColor(0.03f, 0.13f, 0.06f, 1.f)) : FLinearColor(0.07f, 0.1f, 0.11f, 1.f), X + Kn, Yy + Kn, G - Kn * 2.f, Dh - Kn * 2.f);
-		if (bAcik && bSec) { TGuardValue<bool> Tg(bAcik, false); DrawRect(FLinearColor::FromSRGBColor(Rk.R > Rk.G ? FColor(244, 205, 198) : FColor(186, 222, 188)), X + Kn, Yy + Kn, G - Kn * 2.f, Dh - Kn * 2.f); }   // açık temada seçili düğme dolu yeşil görünsün
-		if (Yy + Dh > U0 && Yy < U1) Y(E, X + G * 0.5f, Yy + (Dh - Yuk(Ob, true)) * 0.5f, Ob, bAktif ? Beyaz : FLinearColor(0.6f, 0.65f, 0.63f), true, true, G - 16.f * S);
-		const float A = FMath::Max(Yy, U0), B = FMath::Min(Yy + Dh, U1);
-		if (bAktif && B - A > Dh * 0.4f) { if (B - A < Dh - 0.5f) O->AyKesik.Add(Id); O->DugmeR.Add(FBox2D(FVector2D(X, A), FVector2D(X + G, B))); O->DugmeId.Add(Id); }
+		DrawRect(bSec ? Rk : FLinearColor(1.f, 1.f, 1.f, bAktif ? 0.28f : 0.12f), X, Yy, G, Db);
+		DrawRect(bSec ? (Rk.R > Rk.G ? FLinearColor(0.16f, 0.03f, 0.03f, 1.f) : FLinearColor(0.03f, 0.13f, 0.06f, 1.f)) : FLinearColor(0.07f, 0.1f, 0.11f, 1.f), X + Kn, Yy + Kn, G - Kn * 2.f, Db - Kn * 2.f);
+		if (bAcik && bSec) { TGuardValue<bool> Tg(bAcik, false); DrawRect(FLinearColor::FromSRGBColor(Rk.R > Rk.G ? FColor(244, 205, 198) : FColor(186, 222, 188)), X + Kn, Yy + Kn, G - Kn * 2.f, Db - Kn * 2.f); }   // açık temada seçili düğme dolu yeşil görünsün
+		if (Yy + Db > U0 && Yy < U1) Y(E, X + G * 0.5f, Yy + (Db - Yuk(Ob, true)) * 0.5f, Ob, bAktif ? Beyaz : FLinearColor(0.6f, 0.65f, 0.63f), true, true, G - 16.f * S);
+		const float A = FMath::Max(Yy, U0), B = FMath::Min(Yy + Db, U1);
+		if (bAktif && B - A > Db * 0.4f) { if (B - A < Db - 0.5f) O->AyKesik.Add(Id); O->DugmeR.Add(FBox2D(FVector2D(X, A), FVector2D(X + G, B))); O->DugmeId.Add(Id); }
 	};
 	float Yk = Cy0 + 6.f * S - O->AyKay; const float Bas0 = Yk;
 	auto Grup = [&](const FString& Ad, const TArray<FAySatir>& L)
@@ -302,8 +304,8 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 			const TArray<FString> Bs = Sar(R.Bas, Tg, Ob, true), Ac = Sar(R.Acik, Tg, Oa);
 			const float Yz = Bs.Num() * Yuk(Ob, true) + Ac.Num() * Yuk(Oa);
 			// haplar sığmazsa alt satıra kırılır
-			TArray<FVector2D> Yer; float Hx = bYan ? X0 + Iw - Top : X0, Hy = bYan ? 0.f : Yz + 8.f * S; for (float g : G) { if (!bYan && Yer.Num() && Hx + g > X0 + Iw) { Hx = X0; Hy += FMath::Max(Dh + Gp, DokunBoy()); } Yer.Add(FVector2D(Hx, Hy)); Hx += g + Gp; }
-			const float Rh = FMath::Max((bYan ? FMath::Max(Yz, Dh) : Hy + Dh) + 22.f * S, DokunBoy());
+			TArray<FVector2D> Yer; float Hx = bYan ? X0 + Iw - Top : X0, Hy = bYan ? 0.f : Yz + 8.f * S; for (float g : G) { if (!bYan && Yer.Num() && Hx + g > X0 + Iw) { Hx = X0; Hy += FMath::Max(Ld + Gp, DokunBoy()); } Yer.Add(FVector2D(Hx, Hy)); Hx += g + Gp; }
+			const float Rh = FMath::Max((bYan ? FMath::Max(Yz, Ld) : Hy + Ld) + (bDokun && bYan ? 12.f : 22.f) * S, DokunBoy());
 			{
 				ATurOyun::FAyOge& Oe = Og.AddDefaulted_GetRef(); Oe.Y0 = Yk - Bas0; Oe.Y1 = Yk - Bas0 + Rh; Oe.Sec = bEylem ? 0 : FMath::Clamp(Sc, 0, R.Sec.Num() - 1);
 				for (int32 k = 0; k < R.Sec.Num(); ++k) Oe.Id.Add(bEylem ? -R.K : 200 + R.K * 10 + k);
@@ -316,14 +318,16 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 				for (const FString& Q : Bs) { if (Ty + Yuk(Ob, true) > Cy0 && Ty < Cy1) Y(Q, X0, Ty, Ob, Beyaz, false, true, Tg); Ty += Yuk(Ob, true); }
 				for (const FString& Q : Ac) { if (Ty + Yuk(Oa) > Cy0 && Ty < Cy1) Y(Q, X0, Ty, Oa, Sol, false, false, Tg); Ty += Yuk(Oa); }
 				for (int32 k = 0; k < R.Sec.Num(); ++k)
-					Hap(bEylem ? -R.K : 200 + R.K * 10 + k, Yer[k].X, Yk + (bYan ? (Rh - Dh) * 0.5f : 10.f * S + Yer[k].Y), G[k], R.Sec[k], bEylem ? R.K == -406 : k == Sc, true, bEylem ? Kirmizi : Yesil, Cy0, Cy1);
+					Hap(bEylem ? -R.K : 200 + R.K * 10 + k, Yer[k].X, Yk + (bYan ? (Rh - Ld) * 0.5f : 10.f * S + Yer[k].Y), G[k], R.Sec[k], bEylem ? R.K == -406 : k == Sc, true, bEylem ? Kirmizi : Yesil, Cy0, Cy1);
 			}
 			Yk += Rh;
 		}
 		Yk += 14.f * S;
 	};
+	Db = Ld;
 	Grup(M(TEXT("Oyun"), TEXT("Game")), Oyun);
 	Grup(M(TEXT("Yardım ve destek"), TEXT("Help and support")), Yard);
+	Db = Dh;
 	if (Yk + Yuk(Oa) > Cy0 && Yk < Cy1) Y(M(TEXT("Bir Mr. Anduv! yapımıdır."), TEXT("A Mr. Anduv! production.")) + TEXT("  ·  ") + M(TEXT("Sürüm "), TEXT("Version ")) + Titresim::Surum(), Px + Pw * 0.5f, Yk, Oa, Beyaz, true, false);
 	Yk += Yuk(Oa) + 14.f * S;
 	const float Boy1 = Yk - Bas0 + 6.f * S, Ch = Cy1 - Cy0;
@@ -345,7 +349,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	Y(Dr, X0, Cy1 + (Ah - Yuk(Ob)) * 0.5f, Ob, N ? FLinearColor(1.f, 0.62f, 0.3f) : O->AySonuc > 0.f ? Yesil : Sol, false, false, Bx - Gp * 2.f - Vzg - X0);
 	if (N > 0) { ATurOyun::FAyOge& Oe = Og.AddDefaulted_GetRef(); Oe.Id = { 401, 402 }; Oe.Sec = 1; }
 	if (O->bAySoru) { Og.Reset(); ATurOyun::FAyOge& Oe = Og.AddDefaulted_GetRef(); Oe.Id = { 403, 404 }; Oe.Sec = 1; }
-	O->AyOge = Og; O->AyGor = Ch - 12.f * S;
+	O->AyOge = Og; O->AyGor = Ch - 12.f * S; O->AyUst = Cy0; O->AyAlt = Cy1;
 	if (!O->bAySoru) return;
 	// kaydetmeden çıkış sorusu: Kaydet öne seçili; Esc soruyu kapatır, Ayarlar'da kalınır
 	O->DugmeR.Reset(); O->DugmeId.Reset();

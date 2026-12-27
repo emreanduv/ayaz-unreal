@@ -25,6 +25,9 @@ for lg in ('tr', 'en'):
 ui = {k: [s(C['tr'][k]), s(C['en'][k])] for k in ('free','career','start','sub','freeDesc','total','km','done','fullT')}
 # Nasıl Oynanır (Klasik openHelp: HELP kartları + KEYS satırları; Tools/kervan_yardim.js)
 Y = json.load(open(os.path.join(K, 'Data/kervan/yardim.json'), encoding='utf-8'))
+# oyun içinde başka uygulamanın adı geçmez; Klasik'ten yeniden okununca geri gelirse burada durur
+for _ad in ('Spotify', 'YouTube', 'Apple Music'):
+    assert _ad not in json.dumps(Y, ensure_ascii=False), 'yardim.json: uygulama adı var: ' + _ad
 yard = []
 for d, lg in enumerate(('tr', 'en')):
     for a, b in Y[lg]['ipucu']: yard.append('{%d,0,%d,%d}' % (d, s(a), s(b)))
