@@ -425,6 +425,34 @@ bool ATurOyun::KvEtutKaydir(float Dt)
 	KvEtKay = FMath::Clamp(KvEtKay + Dy, 0.f, KvEtKayMax); return false;
 }
 
+bool ATurOyun::KvDroneDokunDene(float Dt)
+{
+	// -KvDroneDokun (yalnız deneme): drone işaretlerine, ekranda ÇİZİLDİKLERİ yerden gerçek dokunma olayıyla basar; çizilen yer ile dokunulan yer ayrılırsa (çentik payı) tarama artmaz
+	static const bool bVar = FParse::Param(FCommandLine::Get(), TEXT("KvDroneDokun")); static int32 K = 0, Hd = -1, Tut = 0, Iska = 0, Once = 0; static FVector2D P;
+	if (!bVar) return true;
+	if (KvTaranan >= KvIsaret.Num() || Tut + Iska > 40) { static bool bY = false; if (!bY) { bY = true; UE_LOG(LogTemp, Warning, TEXT("DRONEDOKUN bitti: %d/%d tarandi, tutan %d, iska %d (0 olmali)"), KvTaranan, KvIsaret.Num(), Tut, Iska); } return true; }
+	APlayerController* PC = GetWorld()->GetFirstPlayerController(); FVector2D Vp(1280, 720); if (GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
+	const FVector2D Gp = GuvenliPx(Vp.X);
+	auto Dk = [&](ETouchType::Type T) { PC->InputTouch(FInputDeviceId::CreateFromInternalId(0), (uint32)ETouchIndex::Touch1, T, P, T == ETouchType::Ended ? 0.f : 1.f, 0u, (uint64)0); };
+	if (K == 0)
+	{
+		Hd = -1;
+		for (int32 i = 0; i < KvIsaret.Num() && Hd < 0; ++i)
+		{
+			if (KvIsaret[i].bTarandi || !KvIsaretCiz.IsValidIndex(i)) continue;
+			const FVector2D A = KvIsaretCiz[i]; bool bBos = A.X > 8.f && A.X < Vp.X - Gp.X - Gp.Y - 8.f && A.Y > Vp.Y * 0.2f && A.Y < Vp.Y - 8.f;
+			for (const FBox2D& Q : DugmeR) bBos &= !Q.IsInside(A);
+			if (bBos) { Hd = i; P = A + FVector2D(Gp.X, 0.); }
+		}
+		if (Hd < 0) return false;   // görünür işaret yok: drone dönerken beklenir
+		Once = KvTaranan; Dk(ETouchType::Began); K = 1; return false;
+	}
+	++K;
+	if (K == 3) Dk(ETouchType::Ended);
+	else if (K == 6) { if (KvTaranan == Once + 1) ++Tut; else { ++Iska; UE_LOG(LogTemp, Warning, TEXT("DRONEDOKUN iska: isaret %d, cizim %.0f,%.0f"), Hd, P.X, P.Y); } if (Tut == 2) Foto(TEXT("drone_dokunus")); K = 0; }
+	return false;
+}
+
 bool ATurOyun::KvEtutDokunDene(float Dt)
 {
 	// -KvEtutDokun (yalnız deneme): gerçek dokunma olaylarıyla sürükler ve dokunur; sürüklemek kaydırır ama seçimi değiştirmez, dokunmak yalnız o satırı değiştirir

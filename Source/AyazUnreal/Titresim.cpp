@@ -21,6 +21,7 @@
 
 namespace
 {
+	std::atomic<float> GAltPay{ 0.f };
 	std::atomic<bool> GHareketAz{ false };
 	double GHareketAzT = -10.0;
 	std::atomic<int32> GYaziBoy{ 0 };
@@ -67,7 +68,7 @@ FVector2D Titresim::GuvenliPay()
 				for (UIWindow* Pn in ((UIWindowScene*)Sh).windows)
 				{
 					const CGFloat G = Pn.bounds.size.width; if (G < 1.0 || G < Pn.bounds.size.height) continue;   // yalnız yatay ekran
-					Sol = (float)(Pn.safeAreaInsets.left / G); Sag = (float)(Pn.safeAreaInsets.right / G); return;
+					Sol = (float)(Pn.safeAreaInsets.left / G); Sag = (float)(Pn.safeAreaInsets.right / G); GAltPay = (float)(Pn.safeAreaInsets.bottom / Pn.bounds.size.height); return;
 				}
 			}
 		});
@@ -78,6 +79,17 @@ FVector2D Titresim::GuvenliPay()
 	static const FVector2D P = []() { FString D, A, B; if (FParse::Value(FCommandLine::Get(), TEXT("KvCentik="), D, false) && D.Split(TEXT(","), &A, &B)) return FVector2D(FCString::Atof(*A), FCString::Atof(*B)) / 812.0; return FVector2D::ZeroVector; }();
 	static const bool bDon = FParse::Param(FCommandLine::Get(), TEXT("KvCentikDon"));
 	return bDon && ((int32)(FPlatformTime::Seconds() / 3.0) & 1) ? FVector2D(P.Y, P.X) : P;
+#endif
+}
+
+float Titresim::AltPay()
+{
+#if PLATFORM_IOS
+	GuvenliPay();   // payları yeniler
+	return FMath::Clamp(GAltPay.load(), 0.f, 0.1f);
+#else
+	static const float P = []() { float A = 0.f; FParse::Value(FCommandLine::Get(), TEXT("KvAltPay="), A); return A / 375.f; }();   // deneme: -KvAltPay=21 (375 nokta yüksek ekranda nokta)
+	return P;
 #endif
 }
 

@@ -1,4 +1,5 @@
 #include "Direksiyon.h"
+#include "Titresim.h"
 #include "Misc/Parse.h"
 #include "Misc/CommandLine.h"
 #include "HAL/FileManager.h"
@@ -22,7 +23,8 @@ FString FDireksiyon::AyarYolu()
 	return Yol;
 }
 
-FBox2D FDireksiyon::R(float Hv, float Wv) { const float S = Olcek(Hv, Wv), B = 377.f * S, M = 28.f * S; return FBox2D(FVector2D(M, Hv - M - B), FVector2D(M + B, Hv - M)); }   // Klasik 136 px (yatay telefon)
+float FDireksiyon::AltBosluk(float Hv, float Wv, float Birim) { const float P = Titresim::AltPay(), M = Birim * Olcek(Hv, Wv); return P > 0.f ? FMath::Max(M, Hv * (P + 2.f / 375.f)) : M; }
+FBox2D FDireksiyon::R(float Hv, float Wv) { const float S = Olcek(Hv, Wv), M = 28.f * S, Bs = AltBosluk(Hv, Wv, 28.f), B = 377.f * S - (Bs - M) * 0.5f, Al = Hv - Bs; return FBox2D(FVector2D(M, Al - B), FVector2D(M + B, Al)); }   // Klasik 136 px (yatay telefon)
 
 void FDireksiyon::Dokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv, float Wv)
 {
