@@ -119,7 +119,7 @@ void ATurHUD::KesifPaneli(ATurOyun* O, float W, float Hh)
 	{
 		const FVector Wp(N->P.X, N->P.Y, N->Z + 14.f);
 		if (FVector::DotProduct(Wp - Cam, Bk) < 5.f) continue;
-		const FVector E = Canvas->Project(Wp * 100.f); const FString Ad = O->KvKesifAd(N->Tur); const float Gw = Gn(Ad, 0.8f, true) + 44.f * S;
+		const FVector E = Izdusum(Wp * 100.f); const FString Ad = O->KvKesifAd(N->Tur); const float Gw = Gn(Ad, 0.8f, true) + 44.f * S;
 		const FBox2D K(FVector2D(E.X - Gw * 0.5f, E.Y - Bh * 0.5f), FVector2D(E.X + Gw * 0.5f, E.Y + Bh * 0.5f));
 		if (K.Max.X < 0.f || K.Min.X > W || K.Max.Y < 0.f || K.Min.Y > Hh || Dolu.ContainsByPredicate([&](const FBox2D& Q) { return Q.Intersect(K); })) continue;
 		Dolu.Add(K);
@@ -128,7 +128,7 @@ void ATurHUD::KesifPaneli(ATurOyun* O, float W, float Hh)
 		Y(Ad, K.Min.X + 28.f * S, K.Min.Y + (Bh - Lh) * 0.5f, 0.8f, FLinearColor::White, false, true);
 	}
 	const FString At = O->T(TEXT("Atla"), TEXT("Skip")); const float Dw = FMath::Max(220.f * S, Gn(At, 0.9f, true) + 90.f * S), Dh = DugY(74.f, 0.9f);
-	D(O, 117, W - Dw - (O->bDokunmatik ? 70.f : 30.f) * S, Hh - Dh - (O->bDokunmatik ? 50.f : 30.f) * S, Dw, Dh, At, false, 0.9f);
+	D(O, 117, W - Dw - (O->bDokunmatik ? 70.f : 30.f) * S, Hh - Dh - FDireksiyon::AltBosluk(Hh, W, O->bDokunmatik ? 50.f : 30.f), Dw, Dh, At, false, 0.9f);
 }
 
 void ATurHUD::KesifIsaret(FVector2D K, int32 Tur)

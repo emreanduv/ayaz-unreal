@@ -433,10 +433,13 @@ void AAyazGameMode::BeginPlay()
 	int32 AutoMode = 1;
 	FParse::Value(FCommandLine::Get(), TEXT("automode="), AutoMode);
 	if (bAuto) Mode = AutoMode;
+	bAyArayuz = bAuto && FParse::Param(FCommandLine::Get(), TEXT("AyazArayuz"));
+	if (bAuto && FParse::Param(FCommandLine::Get(), TEXT("KvDokun"))) bTouchUI = true;   // deneme: telefon düzeni
 	if (bAuto && (ShotDir == TEXT("saved") || ShotDir.IsEmpty())) ShotDir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AutoShots")));
 	if (bAuto) UE_LOG(LogTemp, Log, TEXT("AYAZ autoshot dir %s"), *ShotDir);
 	PlaceAtStart();
 	Phase = EAyazPhase::Lang;
+	DirTip = FDireksiyon::AyarTip();
 
 	if (YaziTaraVar())   // yazı kontrastı taraması (Issue #16): bölüm hep gece, tek ışık; antrepo da kurulur
 	{
@@ -712,6 +715,79 @@ void AAyazGameMode::Shot(const TCHAR* Name)
 {
 	FScreenshotRequest::RequestScreenshot(FPaths::Combine(ShotDir, FString(Name) + TEXT(".png")), true, false);
 	UE_LOG(LogTemp, Log, TEXT("AYAZ shot %s"), Name);
+	ShotAd = Name;
+}
+
+// -KvDirDene (autoshot ile): iki arabalı bölümde gerçek dokunuş olayları; ardından yaya bölümünün çubuğu. -KvOklar: Ayarlar'da Oklar seçiliyken. Hepsi 1 olmalı.
+void AAyazGameMode::DirDene(float Dt)
+{
+	static int32 Ad = 0; static float T = 0.f, Y0 = 0.f, H0 = 0.f; static FString Sn;
+	static const bool bOk = FParse::Param(FCommandLine::Get(), TEXT("KvOklar"));
+	APlayerController* PC = GetWorld()->GetFirstPlayerController(); FVector2D Vp(1280, 720); if (GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Vp);
+	auto Dk = [PC](int32 Pr, ETouchType::Type Tp, const FVector2D& P) { PC->InputTouch(FTouchId(FInputDeviceId::CreateFromInternalId(0), (ETouchIndex::Type)Pr), Tp, P, 1.f, FPlatformTime::Cycles64()); };
+	auto Yaz = [](const TCHAR* A, bool b) { Sn += FString::Printf(TEXT(" %s %d"), A, b ? 1 : 0); };
+	auto Dgm = [this](int32 Id) { for (int32 i = 0; i < BtnIds.Num(); ++i) if (BtnIds[i] == Id) return BtnRects[i].GetCenter(); return FVector2D::ZeroVector; };
+	const FBox2D R = FDireksiyon::R(Vp.Y); const FVector2D O = R.GetCenter();
+	auto Nk = [&](float A, float K) { return O + FVector2D(FMath::Cos(FMath::DegreesToRadians(A)), FMath::Sin(FMath::DegreesToRadians(A))) * R.GetSize().X * 0.45f * K; };
+	const FVector2D Gz = TouchRect(3, Vp.X, Vp.Y).GetCenter(), Fr = TouchRect(2, Vp.X, Vp.Y).GetCenter(), Cb = TouchRect2(0, Vp.X, Vp.Y).GetCenter();
+	auto Donus = [this]() { return FMath::FindDeltaAngleDegrees(Y0, Yaw); };
+	T += Dt; Heat = 0.f;   // kovalamacada deneme yarıda kesilmesin
+	auto Gec = [&](float S) { if (T < S) return false; T = 0.f; ++Ad; return true; };
+	switch (Ad)
+	{
+	case 0: if (Gec(1.f)) { Press(1); Mode = 0; } break;
+	case 1: if (Gec(0.3f)) Dk(0, ETouchType::Began, Dgm(20)); break;   // BAŞLA'ya parmakla
+	case 2: if (Gec(0.3f)) { Yaz(TEXT("basla"), Phase == EAyazPhase::Play); Yaz(TEXT("basla_parmagi_tutmaz"), Teker.Par < 0); Yaz(TEXT("tur"), TekerVar() != bOk); Dk(0, ETouchType::Ended, Dgm(20)); Countdown = 0.f; } break;
+	case 3: if (Gec(0.2f)) Dk(1, ETouchType::Began, Gz); break;
+	case 4: if (Gec(1.5f)) { Yaz(TEXT("gaz"), Fs > 3.f); Dk(0, ETouchType::Began, bOk ? TouchRect(1, Vp.X, Vp.Y).GetCenter() : Nk(-90.f, 1.f)); Y0 = Yaw; H0 = Fs; } break;
+	case 5:
+		if (bOk) { if (Gec(0.5f)) { Yaz(TEXT("sag_ok"), Donus() > 2.f); Shot(TEXT("y1_oklar")); Dk(0, ETouchType::Ended, O); Dk(1, ETouchType::Ended, Gz); Ad = 11; } break; }
+		Dk(0, ETouchType::Moved, Nk(-90.f + FMath::Min(1.f, T / 0.3f) * 67.5f, 1.f + FMath::Min(1.f, T / 0.3f) * 1.6f));   // simidin dışına kayarak
+		if (T >= 0.4f && T - Dt < 0.4f) Shot(Mode ? TEXT("y2_kovala") : TEXT("y1_serbest"));
+		if (Gec(0.5f)) { Yaz(TEXT("disarida_tutar"), FMath::IsNearlyEqual(Teker.Aci, 67.5f, 1.f)); Yaz(TEXT("saga"), Donus() > 2.f); Yaz(TEXT("gaz_surer"), bTestGaz); } break;
+	case 6: Dk(0, ETouchType::Moved, Fr); if (Gec(0.3f)) { Yaz(TEXT("tutan_parmak_frene_basmaz"), !bTestFren && bTestGaz); Yaz(TEXT("en_cok_135"), FMath::Abs(Teker.Aci) <= 135.f); Dk(0, ETouchType::Ended, Fr); } break;
+	case 7: if (Gec(0.45f)) { Yaz(TEXT("ortalanir"), Teker.Aci == 0.f && Teker.Par < 0); Dk(1, ETouchType::Ended, Gz); Dk(2, ETouchType::Began, Fr); } break;
+	case 8: if (Gec(0.3f)) { Yaz(TEXT("fren"), bTestFren); Dk(2, ETouchType::Ended, Fr); Dk(0, ETouchType::Began, Nk(-90.f, 1.f)); } break;
+	case 9: Dk(0, ETouchType::Moved, Nk(-90.f - FMath::Min(1.f, T / 0.2f) * 60.f, 1.f)); if (Gec(0.4f)) { Yaz(TEXT("sola"), FMath::IsNearlyEqual(Teker.Aci, -60.f, 1.f)); Dk(1, ETouchType::Began, TouchRect(5, Vp.X, Vp.Y).GetCenter()); } break;
+	case 10: if (Gec(0.2f)) { Yaz(TEXT("menude_birakir"), Phase == EAyazPhase::Menu && Teker.Par < 0 && Teker.Aci == 0.f); Dk(0, ETouchType::Ended, O); Dk(1, ETouchType::Ended, O); if (Mode == 0) { Sn += TEXT(" | kovalamaca:"); Mode = 1; Ad = 1; } } break;
+	case 11: if (Gec(0.3f)) { Sn += TEXT(" | yaya:"); Mode = 2; City->BuildArena(); StartRun(); } break;
+	case 12: if (Gec(1.f)) { Yaz(TEXT("direksiyon_yok"), !TekerVar()); Dk(0, ETouchType::Began, Cb); } break;
+	case 13: Dk(0, ETouchType::Moved, Cb + FVector2D(0.f, -100.f * Vp.Y / 1080.f)); if (T >= 0.3f && T - Dt < 0.3f) Shot(TEXT("y3_yaya")); if (Gec(0.5f)) { Yaz(TEXT("sol_cubuk"), StickV.Y < -0.5f && Teker.Par < 0); Dk(0, ETouchType::Ended, Cb); } break;
+	case 14: if (Gec(0.3f)) { UE_LOG(LogTemp, Warning, TEXT("DIRDENE ayaz%s, kayitli ayar %d:%s"), bOk ? TEXT(" oklar") : TEXT(""), DirTip, *Sn); FPlatformMisc::RequestExit(false); } break;
+	}
+}
+
+// -AyazArayuz (autoshot ile): bütün ekranları yarım saniyede bir gezer; durumlar elle kurulur
+void AAyazGameMode::ArayuzGez(float Dt)
+{
+	static const TCHAR* Ad[] = { TEXT("z00_dil"), TEXT("z01_serbest"), TEXT("z02_kovala"), TEXT("z03_antrepo"), TEXT("z04_cizgi"), TEXT("z05_sahil"), TEXT("z06_gerisayim"), TEXT("z07_kovalamaca"),
+		TEXT("z08_son_kurtuldun"), TEXT("z09_son_yakalandin"), TEXT("z10_son_kabatas"), TEXT("z11_antrepo_1"), TEXT("z12_antrepo_pompali"), TEXT("z13_antrepo_sarjor"), TEXT("z14_son_temiz"), TEXT("z15_son_vuruldun") };
+	auto Kur = [this](int32 K)
+	{
+		switch (K)
+		{
+		case 1: Press(FParse::Param(FCommandLine::Get(), TEXT("KvEn")) ? 2 : 1); Press(10); break;
+		case 2: Press(11); BestTime = 83.4f; break;
+		case 3: Press(12); break;
+		case 4: Press(20); ComicIdx = 1; ComicT = 3.f; break;
+		case 5: Mode = 0; StartRun(); Countdown = 0.f; break;
+		case 6: Mode = 1; StartRun(); break;
+		case 7: Countdown = 0.f; Heat = 0.5f; break;
+		case 8: Result = 1; Phase = EAyazPhase::End; break;
+		case 9: Result = 2; break;
+		case 10: Result = 3; Mode = 0; break;
+		case 11: Mode = 2; City->BuildArena(); StartRun(); StageMsgT = 3.f; break;
+		case 12: Shells = 5; StageMsgT = 3.f; TeaMsgT = 3.f; if (ShotgunPickup) ShotgunPickup->SetVisibility(true); break;
+		case 13: Shells = 0; ReloadT = 2.f; TeaMsgT = 0.f; break;
+		case 14: Result = 4; Phase = EAyazPhase::End; break;
+		case 15: Result = 5; break;
+		}
+	};
+	const float Bir = 1.2f; const int32 K0 = FMath::FloorToInt(AutoT / Bir); const float F0 = FMath::Fmod(AutoT, Bir);
+	AutoT += Dt;
+	const int32 K1 = FMath::FloorToInt(AutoT / Bir); const float F1 = FMath::Fmod(AutoT, Bir);
+	if (K1 != K0) { if (K1 >= UE_ARRAY_COUNT(Ad)) { FPlatformMisc::RequestExit(false, TEXT("autoshot")); return; } Kur(K1); }
+	else if (F0 < 0.9f && F1 >= 0.9f && K1 < UE_ARRAY_COUNT(Ad)) Shot(Ad[K1]);
 }
 
 void AAyazGameMode::Tick(float Dt)
@@ -748,22 +824,28 @@ void AAyazGameMode::Tick(float Dt)
 			const FVector2D P(Tx, Ty);
 			if (!PrevTouch[t])
 			{
-				for (int32 i = 0; i < BtnRects.Num(); ++i) if (BtnRects[i].IsInside(P)) { Press(BtnIds[i]); break; }
+				bool bDg = false;
+				for (int32 i = 0; i < BtnRects.Num(); ++i) if (BtnRects[i].IsInside(P)) { Press(BtnIds[i]); bDg = true; break; }
+				if (!bDg && TekerVar()) Teker.Dokun(t, P, true, VP.Y);   // BAŞLA direksiyonun üstüne düşer: o dokunuş direksiyonu tutmaz
 				if (Phase == EAyazPhase::Play && TouchRect(5, VP.X, VP.Y).IsInside(P)) ToMenu();
 			}
 			if (Phase == EAyazPhase::Play && Mode != 2)
 			{
-				TL |= TouchRect(0, VP.X, VP.Y).IsInside(P);
-				TR |= TouchRect(1, VP.X, VP.Y).IsInside(P);
-				TB |= TouchRect(2, VP.X, VP.Y).IsInside(P);
-				TG |= TouchRect(3, VP.X, VP.Y).IsInside(P);
-				TH |= TouchRect(4, VP.X, VP.Y).IsInside(P);
+				if (TekerVar()) Teker.Dokun(t, P, false, VP.Y);
+				else { TL |= TouchRect(0, VP.X, VP.Y).IsInside(P); TR |= TouchRect(1, VP.X, VP.Y).IsInside(P); }
+				if (t != Teker.Par)   // direksiyonu tutan parmak pedala kaysa da basmaz
+				{
+					TB |= TouchRect(2, VP.X, VP.Y).IsInside(P);
+					TG |= TouchRect(3, VP.X, VP.Y).IsInside(P);
+					TH |= TouchRect(4, VP.X, VP.Y).IsInside(P);
+				}
 			}
 		}
 		PrevTouch[t] = bP;
 	}
 
-	float Thr = 0.f, Steer = 0.f;
+	float Thr = 0.f, Steer = Teker.Tick(Dt, PrevTouch, TekerVar());
+	bTestGaz = TG; bTestFren = TB;
 	bool bHand = false;
 	switch (Phase)
 	{
@@ -855,7 +937,10 @@ void AAyazGameMode::Tick(float Dt)
 	}
 
 	// CI: scripted screenshot run
-	if (bAuto)
+	static const bool bDirDn = FParse::Param(FCommandLine::Get(), TEXT("KvDirDene"));
+	if (bAuto && bDirDn) DirDene(Dt);
+	else if (bAyArayuz) ArayuzGez(Dt);
+	else if (bAuto)
 	{
 		AutoT += Dt;
 		const float Marks[] = { 1.5f, 2.0f, 3.5f, 4.0f, 10.f, 16.f, 22.f, 28.f, 28.35f, 28.9f, 29.6f, 30.6f, 36.f };

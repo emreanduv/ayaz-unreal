@@ -37,6 +37,7 @@ float ATurHarita::Z(const FVector2D& P) const
 		if (D < En) { En = D; Zy = FMath::Lerp(DugZ[Yol[i].A], DugZ[Yol[i].B], T); HW = Yol[i].HW; }
 	}
 	float Za = Arazi(P);
+	if (bLiman && LimanIci(P)) Za = 3.f;   // liman betonu
 	if (SekiZ > -999.f)
 	{
 		const FVector2D Q = P - SekiC;
@@ -91,13 +92,15 @@ void ATurHarita::KurKervan(ACity* InG)
 {
 	G = InG;
 	G->bHier = true;
-	bKervan = true;
+	bKervan = true; AgacVar();
 	const double KurBas = FPlatformTime::Seconds();
 	const bool bMob = PLATFORM_IOS || PLATFORM_ANDROID;
 	// ---- arazi ızgarası
 	ArzX0 = GKvIzX0; ArzY0 = GKvIzY0; ArzH = GKvIzH; ArzNI = GKvIzNI; ArzNJ = GKvIzNJ;
 	ArzZ.SetNumUninitialized(ArzNI * ArzNJ);
 	for (int32 k = 0; k < ArzNI * ArzNJ; ++k) ArzZ[k] = GKvYuk[k] * 0.1f;
+	// liman sahası ve gerçek yola bağlantı yolu (Klasik BAG_U): arazi önce düzlenir
+	TArray<FVector> Bag; LimanHazirla(GKvYol, (int32)UE_ARRAY_COUNT(GKvYol) / 3, Bag); KvBasS = 37.4f;   // Klasik'te tır rota başından 17 adım (2,2 m) ileride başlar
 	// kara maskesi: deniz üstü değilse kara (her yere sürülür)
 	MkX0 = ArzX0 - ArzH * 0.5f; MkY0 = ArzY0 - ArzH * 0.5f; MkH = ArzH; MkNI = ArzNI; MkNJ = ArzNJ;
 	Maske.Init(0, MkNI * MkNJ);
@@ -107,15 +110,17 @@ void ATurHarita::KurKervan(ACity* InG)
 	// (Catmull-Rom, düzde ≈10 m, virajda düğüm başına en çok 4° dönecek kadar sık, en sık Klasik'in 2,2 m aralığı). Çizilen yol, trafik, şerit desteği, uyarılar ve yol sınırı aynı zinciri kullanır: ayrı çizgi kullanınca
 	// virajda destek aracı orta çizgide, trafik kenar çizgisinin dışında gidiyordu.
 	const int32 NVeri = (int32)UE_ARRAY_COUNT(GKvYol) / 3;
-	auto Vr = [&](int32 i) { i = FMath::Clamp(i, 0, NVeri - 1); return FVector2D(GKvYol[i * 3], GKvYol[i * 3 + 1]); };
+	const int32 NBag = Bag.Num(), NTum = NBag + NVeri;
+	auto Vr3 = [&](int32 i) { i = FMath::Clamp(i, 0, NTum - 1); return i < NBag ? Bag[i] : FVector(GKvYol[(i - NBag) * 3], GKvYol[(i - NBag) * 3 + 1], GKvYol[(i - NBag) * 3 + 2]); };
+	auto Vr = [&](int32 i) { return FVector2D(Vr3(i)); };
 	KvVeriDug.Reset();
-	for (int32 i = 0; i < NVeri; ++i)
+	for (int32 i = 0; i < NTum; ++i)
 	{
-		KvVeriDug.Add(Dug.Num());
+		if (i >= NBag) KvVeriDug.Add(Dug.Num());   // yalnız gerçek rotanın düğümleri
 		const FVector2D P0 = Vr(i - 1), P1 = Vr(i), P2 = Vr(i + 1), P3 = Vr(i + 2);
 		auto Egri = [&](float t) { const float t2 = t * t, t3 = t2 * t; return (P1 * 2.f + (P2 - P0) * t + (P0 * 2.f - P1 * 5.f + P2 * 4.f - P3) * t2 + (P1 * 3.f - P0 - P2 * 3.f + P3) * t3) * 0.5f; };
 		int32 Adim = 1;
-		if (i + 1 < NVeri)
+		if (i + 1 < NTum)
 		{
 			float Don = 0.f; FVector2D Y0 = Egri(0.05f) - P1;   // bu aralıkta yolun toplam dönüşü
 			for (int32 k = 1; k < 20; ++k) { const FVector2D Y1 = Egri((k + 1) * 0.05f) - Egri(k * 0.05f); Don += FMath::Abs(FMath::Atan2(FVector2D::CrossProduct(Y0, Y1), FVector2D::DotProduct(Y0, Y1))); Y0 = Y1; }
@@ -126,7 +131,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		{
 			const float t = (float)k / Adim;
 			Dug.Add({ Egri(t), FString() });
-			DugZ.Add(FMath::Lerp(GKvYol[i * 3 + 2], GKvYol[FMath::Min(i + 1, NVeri - 1) * 3 + 2], t));
+			DugZ.Add(FMath::Lerp((float)Vr3(i).Z, (float)Vr3(i + 1).Z, t));
 		}
 	}
 	const int32 NY = Dug.Num();
@@ -372,6 +377,79 @@ void ATurHarita::KurKervan(ACity* InG)
 		M->SetMaterial(0, Ak);
 	}
 
+	// ---- dorsenin süpürdüğü alan (Klasik js/supurme.js): tır iki yöne hesapla yürütülür, çekicinin ve üç dorse boyunun (kasa, kule, kanat) durduğu
+	// yerler yazılır; dikme, taş, levha, direk ve ağaç bu alanın Klasik payı (1,6 m) kadar dışına konur, sığmıyorsa konmaz.
+	struct FSup { FVector2D P, D; float B, Y; };   // orta, yön, yarı boy, yarı en
+	TMap<int64, TArray<FSup>> SupIz;
+	auto SupKutu = [](float X, float Y) { return (int64)FMath::FloorToInt(X / 10.f) * 1000003ll + FMath::FloorToInt(Y / 10.f); };
+	auto SupYaz = [&](const FVector2D& Kp, const FVector2D& D, float A, float B, float Y) { const FVector2D P = Kp + D * ((A + B) * 0.5f); SupIz.FindOrAdd(SupKutu(P.X, P.Y)).Add({ P, D, (B - A) * 0.5f, Y }); };
+	{
+		const float Son = Es.Last();
+		auto EkAt = [&](float Sx, FVector2D* Dy) { Sx = FMath::Clamp(Sx, 0.f, Son); const int32 i = FMath::Clamp((int32)Algo::UpperBound(Es, Sx) - 1, 0, Ek.Num() - 2); if (Dy) *Dy = (Ek[i + 1] - Ek[i]).GetSafeNormal(); return FMath::Lerp(Ek[i], Ek[i + 1], (Sx - Es[i]) / FMath::Max(0.01f, Es[i + 1] - Es[i])); };
+		const float Lb[3] = { 10.5f, 21.5f, 56.5f };
+		for (int32 y = -1; y <= 1; y += 2) for (int32 Surucu = 0; Surucu < 2; ++Surucu)   // 0: şerit çizgisini tam izler, 1: şerit takip gibi ilerideki noktaya bakar (KvDestek)
+		{
+			float Sn = y > 0 ? 1.f : Son - 1.f, Yan = 2.3f; FVector2D Dy;
+			auto Hedef = [&](float Sx, float Of) { FVector2D D; const FVector2D Q = EkAt(Sx, &D); return Q + Sag(D) * (Of * y); };
+			FVector2D P = Hedef(Sn, 2.3f); EkAt(Sn, &Dy); FVector2D F = Dy * (float)y, FdK = F; TArray<FVector2D> Iz; int32 Ik[3] = { 0, 0, 0 };
+			for (int32 Ad = 0; Ad < (int32)(Son * 1.3f); ++Ad)
+			{
+				if (Surucu == 0) { Sn += y; if (Sn < 1.f || Sn > Son - 1.f) break; const FVector2D Q = Hedef(Sn, 2.3f); F = (Hedef(Sn + y, 2.3f) - Q).GetSafeNormal(); P = Q; }
+				else
+				{
+					float En = 1e18f, Yeni = Sn; for (float q = -1.f; q <= 4.f; q += 0.5f) { const float D = FVector2D::DistSquared(EkAt(Sn + q * y, nullptr), P); if (D < En) { En = D; Yeni = Sn + q * y; } }
+					Sn = Yeni; if ((y > 0 ? Son - Sn : Sn) < 14.f) break;
+					FVector2D D0, D2, D3; EkAt(Sn + y * 5.f, &D0); EkAt(Sn + y * 25.f, &D2); EkAt(Sn - y * 14.f, &D3); D0 *= y; D2 *= y; D3 *= y;
+					const float Sola = -FMath::Min((float)FVector2D::DotProduct(D2, Sag(D0)), (float)FVector2D::DotProduct(D0, Sag(D3)));
+					Yan += ((Sola > 0.4f ? 4.2f : 2.3f) - Yan) * 0.3f;
+					const FVector2D R = Hedef(Sn + y * (Yan > 2.8f ? 8.f : 11.f), Yan) - P; const float L2 = FMath::Max(1.f, (float)R.SizeSquared());
+					const float Do = FMath::Clamp(2.f * (float)FVector2D::DotProduct(R, Sag(F)) / L2, -0.15f, 0.15f);
+					F = (F + Sag(F) * Do).GetSafeNormal(); P += F;
+				}
+				const FVector2D Kp = P - F * 1.5f; Iz.Add(Kp);
+				FdK = (Kp - (Iz.Num() > 1 ? Iz[Iz.Num() - 2] - FdK * 10.5f : Kp - FdK * 10.5f)).GetSafeNormal();   // kasa dorsesi: dingil bağlantının ardından sürüklenir
+				if (Ad & 1) continue;
+				SupYaz(Kp, F, -2.5f, 4.6f, 1.25f); SupYaz(Kp, FdK, -12.4f, 0.9f, 1.28f);
+				for (int32 u = 1; u < 3; ++u)   // uzayan dorse: boji şahmerdanın izini sürer, dorse ikisinin arasında katı kiriştir
+				{
+					if (FVector2D::DistSquared(Iz[0], Kp) < Lb[u] * Lb[u] && Ik[u] == 0) continue;
+					while (Ik[u] + 1 < Iz.Num() && FVector2D::DistSquared(Iz[Ik[u] + 1], Kp) >= Lb[u] * Lb[u]) ++Ik[u];
+					const FVector2D D = (Kp - Iz[Ik[u]]).GetSafeNormal();
+					if (FVector2D::DotProduct(D, F) < 0.32f) continue;   // makas sınırı (72°)
+					SupYaz(Kp, D, -12.4f, 0.9f, 1.28f); SupYaz(Kp, D, -Lb[u] - 2.3f, -Lb[u] + 2.3f, 1.28f);
+					for (float b = 12.4f; b < Lb[u] - 2.3f; b += 8.f) SupYaz(Kp, D, -FMath::Min(b + 8.f, Lb[u] - 2.3f), -b, 0.45f);
+				}
+			}
+		}
+	}
+	auto Supurulen = [&](const FVector2D& P, float Pay)
+	{
+		for (int32 a = -1; a <= 1; ++a) for (int32 b = -1; b <= 1; ++b)
+			if (const TArray<FSup>* L = SupIz.Find(SupKutu(P.X + a * 10.f, P.Y + b * 10.f)))
+				for (const FSup& Q : *L) { const FVector2D V = P - Q.P; if (FMath::Abs(FVector2D::DotProduct(V, Q.D)) < Q.B + Pay && FMath::Abs(FVector2D::DotProduct(V, Sag(Q.D))) < Q.Y + Pay) return true; }
+		return false;
+	};
+	const bool bSup = !FParse::Param(FCommandLine::Get(), TEXT("KvSupurYok"));   // deneme: kuralsız hâlin ölçümü
+	int32 SupKay = 0, SupYok = 0;
+	// nesnenin eksenden uzaklığı: sığan ilk yer; firketenin göbeğinde yolun öbür koluna yaklaşıyorsa -1
+	auto KenarYer = [&](int32 j, float s, float En, float Yari) -> float
+	{
+		if (!bSup) return En;
+		for (float o = En; o <= En + 8.f; o += 0.25f)
+		{
+			const FVector2D P = Ek[j] + Sg[j] * (s * o);
+			if (o > En && EkUzak(P) < o - 0.35f) break;
+			if (!Supurulen(P, 1.6f + Yari)) { if (o > En) ++SupKay; return o; }
+		}
+		++SupYok; return -1.f;
+	};
+	// levha atlanmaz: sığmıyorsa yol boyunca en yakın sığan yere kayar
+	auto LevhaYer = [&](int32& j, float En, float Yari) -> float
+	{
+		for (int32 k = 0; k < 60; ++k) for (int32 s = -1; s <= 1; s += 2) { const int32 q = FMath::Clamp(j + s * k, 0, Ek.Num() - 1); const float o = KenarYer(q, 1.f, En, Yari); if (o > 0.f) { j = q; return o; } }
+		return En;
+	};
+
 	// ---- yol donatısı: elektrik direkleri (ahşap, travers), beyaz-siyah yol kenar dikmeleri, kilometre taşları
 	const FLinearColor Ahsap(0.36f, 0.27f, 0.19f);
 	float Km = 0.f, SonKm = -1.f;
@@ -382,8 +460,9 @@ void ATurHarita::KurKervan(ACity* InG)
 		const FVector2D F = Sag(Sg[i]) * -1.f;   // ileri
 		const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
 		{
-			const FVector2D P = Ek[i] + Sg[i] * (HW + 4.5f);
-			if (Arazi(P) > 0.f)
+			const float Dr = KenarYer(i, 1.f, HW + 4.5f, 0.2f);
+			const FVector2D P = Ek[i] + Sg[i] * FMath::Max(Dr, HW + 4.5f);
+			if (Dr > 0.f && Arazi(P) > 0.f && !LimanIci(P, 6.f))
 			{
 				G->ZOfs = Z(P);
 				G->Shape(G->Cyl, FVector(P.X, P.Y, 4.5f), FVector(0.26f, 0.26f, 9.f), FRotator::ZeroRotator, Ahsap, 5, 0.9f);
@@ -396,8 +475,10 @@ void ATurHarita::KurKervan(ACity* InG)
 		{
 			// karşı kenardaki dikme yol boyunca kaydırılır: teğet boyunca düz kaydırınca virajda şeridin içine düşüyordu (Emre, sefer 1)
 			const int32 j = FMath::Clamp(i + s, 0, Ek.Num() - 1);
-			FVector2D P = Ek[j] + Sg[j] * (s * (HW + 1.2f));
-			if (EkUzak(P) < HW + 1.f) continue;
+			const float Dk = KenarYer(j, s, HW + 1.2f, 0.07f);
+			if (Dk < 0.f) continue;
+			const FVector2D P = Ek[j] + Sg[j] * (s * Dk);
+			if (EkUzak(P) < HW + 1.f || LimanIci(P, 1.f)) continue;
 			G->ZOfs = Z(P);
 			G->Box(FVector(P.X, P.Y, 0.5f), FVector(0.12f, 0.12f, 1.0f), Yaw, FLinearColor(0.9f, 0.9f, 0.88f), 0, 0.5f);
 			G->Box(FVector(P.X, P.Y, 0.8f), FVector(0.13f, 0.13f, 0.18f), Yaw, FLinearColor(0.03f, 0.03f, 0.03f), 0, 0.5f);
@@ -405,7 +486,8 @@ void ATurHarita::KurKervan(ACity* InG)
 		if (FMath::FloorToInt(Km / 1000.f) != SonKm)
 		{
 			SonKm = FMath::FloorToInt(Km / 1000.f);
-			const FVector2D P = Ek[i] + Sg[i] * (HW + 2.f);
+			int32 Kj = i; const float Kt = LevhaYer(Kj, HW + 2.f, 0.25f);
+			const FVector2D P = Ek[Kj] + Sg[Kj] * Kt;
 			G->ZOfs = Z(P);
 			G->Box(FVector(P.X, P.Y, 0.45f), FVector(0.25f, 0.5f, 0.9f), Yaw, FLinearColor(0.92f, 0.92f, 0.9f), 11, 0.6f);
 			G->Box(FVector(P.X, P.Y, 0.82f), FVector(0.26f, 0.52f, 0.18f), Yaw, FLinearColor(0.75f, 0.1f, 0.08f), 0, 0.6f);
@@ -463,8 +545,8 @@ void ATurHarita::KurKervan(ACity* InG)
 		G->LevhaZemin(FLinearColor(0.82f, 0.06f, 0.07f)); G->LevhaZemin(FLinearColor(0.9f, 0.9f, 0.88f)); G->LevhaZemin(FLinearColor(1.f, 0.75f, 0.08f));
 		auto Levha = [&](float Sm, int32 Lim)
 		{
-			const int32 j = EkBul(Sm);
-			const FVector2D F = Sag(Sg[j]) * -1.f, P = Ek[j] + Sg[j] * (HW + 2.4f);
+			int32 j = EkBul(Sm); const float Lo = LevhaYer(j, HW + 2.4f, 0.45f);
+			const FVector2D F = Sag(Sg[j]) * -1.f, P = Ek[j] + Sg[j] * Lo;
 			if (Arazi(P) <= 0.f) return;
 			const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
 			const float Zp = Z(P); G->ZOfs = Zp;
@@ -478,8 +560,8 @@ void ATurHarita::KurKervan(ACity* InG)
 		};
 		// rota başı (ilk 99 m 30), Klasik değişim noktaları, rota sonu (son 99 m 30); ATurOyun::KvSinir ile aynı kural
 		auto SinirAt = [&](float Sm) { int32 L = 80; for (const FVector2D& Q : KvLimS) if (Q.X <= Sm) L = (int32)Q.Y; return L; };
-		Levha(6.6f, 30); Levha(99.f, SinirAt(99.f));
-		int32 Onceki = SinirAt(99.f), LevhaN = 2;
+		Levha(6.6f, 30); int32 Onceki = SinirAt(99.f), LevhaN = 1;
+		if (Onceki != 30) { Levha(99.f, Onceki); ++LevhaN; }   // sınır değişmiyorsa levha yok: hemen ardındaki 50'nin üstüne biniyordu
 		for (const FVector2D& Q : KvLimS)
 		{
 			if (Q.X <= 99.f || Q.X >= Sx - 99.f) continue;
@@ -494,8 +576,8 @@ void ATurHarita::KurKervan(ACity* InG)
 			float Uz = 0.f; const float Cs = Izdus(FVector2D(Kn.X, Kn.Y), Uz);
 			KvEdsS.Add(Cs);
 			{   // tabela: mavi zemin, beyaz çerçeve ve yazı (dil seçilince yazı güncellenir)
-				const int32 j = EkBul(Cs - 88.f);
-				const FVector2D F = Sag(Sg[j]) * -1.f, P = Ek[j] + Sg[j] * (HW + 2.4f);
+				int32 j = EkBul(Cs - 88.f); const float Lo = LevhaYer(j, HW + 2.4f, 1.6f);
+				const FVector2D F = Sag(Sg[j]) * -1.f, P = Ek[j] + Sg[j] * Lo;
 				const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
 				const float Zp = Z(P); G->ZOfs = Zp;
 				for (int32 s = -1; s <= 1; s += 2) G->Shape(G->Cyl, FVector(P.X + Sg[j].X * s * 1.3f, P.Y + Sg[j].Y * s * 1.3f, 1.3f), FVector(0.09f, 0.09f, 2.6f), FRotator::ZeroRotator, Celik, 0, 0.4f);
@@ -506,8 +588,8 @@ void ATurHarita::KurKervan(ACity* InG)
 				EngelDaire(P, 0.3f);
 			}
 			{   // kamera direği: 6 m direk, yola uzanan kol, ucunda kamera kutusu (merceği gelen araca)
-				const int32 j = EkBul(Cs);
-				const FVector2D F = Sag(Sg[j]) * -1.f, P = Ek[j] + Sg[j] * (HW + 2.8f);
+				int32 j = EkBul(Cs); const float Lo = LevhaYer(j, HW + 2.8f, 0.12f);
+				const FVector2D F = Sag(Sg[j]) * -1.f, P = Ek[j] + Sg[j] * Lo;
 				const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(F.Y, F.X));
 				G->ZOfs = Z(P);
 				G->Shape(G->Cyl, FVector(P.X, P.Y, 3.f), FVector(0.24f, 0.24f, 6.f), FRotator::ZeroRotator, Celik, 0, 0.4f);
@@ -532,7 +614,8 @@ void ATurHarita::KurKervan(ACity* InG)
 	{
 		const float* B = &GKvBina[b * 7];
 		const FVector2D C(B[0], B[1]);
-		G->ZOfs = B[6] - 0.6f;
+		if (LimanAlani(C, FMath::Max(B[3], B[4]) * 0.6f)) continue;
+		G->ZOfs = FMath::Min(B[6], Arazi(C)) - 0.6f;
 		Basit(C, B[2], B[3], B[4], B[5] + 0.6f, b * 7 + 3);
 		EngelEkle(C, B[2], B[4], B[3]);
 	}
@@ -544,7 +627,7 @@ void ATurHarita::KurKervan(ACity* InG)
 	for (int32 c = 0; c < (int32)UE_ARRAY_COUNT(GKvCami) / 3; ++c)
 	{
 		const FVector2D C(GKvCami[c * 3], GKvCami[c * 3 + 1]);
-		if (YolUzakligi(C) < 10.f) continue;
+		if (YolUzakligi(C) < 10.f || LimanAlani(C, 12.f)) continue;
 		G->ZOfs = Arazi(C) - 0.5f;
 		Cami(C, FMath::Clamp(GKvCami[c * 3 + 2], 6.f, 11.f), 1, 26.f, 30.f, FLinearColor(0.82f, 0.8f, 0.74f));
 		EngelDaire(C, GKvCami[c * 3 + 2] * 0.9f);
@@ -556,7 +639,8 @@ void ATurHarita::KurKervan(ACity* InG)
 		const int32 i = Rng.RandRange(0, Ek.Num() - 1);
 		const float Of = (Rng.FRand() < 0.5f ? -1.f : 1.f) * Rng.FRandRange(HW + 7.f, HW + 90.f);
 		const FVector2D P = Ek[i] + Sg[i] * Of + FVector2D(Rng.FRandRange(-6.f, 6.f), Rng.FRandRange(-6.f, 6.f));
-		if (Arazi(P) < 1.f || IcindeMi(P, 3.f) || YolUzakligi(P) < HW + 4.f) continue;
+		if (Arazi(P) < 1.f || IcindeMi(P, 3.f) || LimanIci(P, 4.f) || YolUzakligi(P) < HW + 4.f) continue;
+		if (bSup && Supurulen(P, 1.6f + 0.45f)) { Rng.FRand(); Rng.FRand(); ++SupYok; continue; }
 		if (!Doga(TEXT("island_tree_02"), P, Arazi(P) - 0.2f, Rng.FRandRange(0.f, 360.f), Rng.FRandRange(0.75f, 1.15f), bMob ? 900.f : 0.f))
 		{
 			G->ZOfs = Arazi(P) - 0.15f;
@@ -571,7 +655,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		{
 			const int32 i = Rng.RandRange(0, Ek.Num() - 1);
 			P = Ek[i] + Sg[i] * ((Rng.FRand() < 0.5f ? -1.f : 1.f) * Rng.FRandRange(Min, Max)) + FVector2D(Rng.FRandRange(-5.f, 5.f), Rng.FRandRange(-5.f, 5.f));
-			return Arazi(P) > 0.6f && !IcindeMi(P, 1.5f) && YolUzakligi(P) > HW + 1.2f;
+			return Arazi(P) > 0.6f && !IcindeMi(P, 1.5f) && !LimanIci(P, 7.f) && YolUzakligi(P) > HW + 1.2f && !(bSup && Supurulen(P, 0.8f));
 		};
 		FVector2D P;
 		for (int32 k = 0; k < NOt; ++k)
@@ -625,6 +709,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		for (int32 t = 0; t < NT; ++t)
 		{
 			const FVector2D P(GKvTurbin[t * 3], GKvTurbin[t * 3 + 1]);
+			if (FVector2D::Distance(P, KvHedef) > 600.f) continue;   // Emre, 26 Ara: türbin yalnız teslim sahasında (Klasik 1.3.36, 5 türbin); yol boyunda ve limanda yok
 			const float Zt = Arazi(P);
 			if (Zt < 0.5f) continue;
 			G->ZOfs = Zt - 0.5f;
@@ -679,6 +764,7 @@ void ATurHarita::KurKervan(ACity* InG)
 	}
 
 	KvKapiKur();   // liman çıkış kapısı
+	KvLimanKur();  // rıhtım, gemi, antrepo, konteynerler, gümrük kanopisi
 	// ---- saha girişi: çakıl alan, konteyner ofis, kapı, tabela
 	{
 		const FVector2D P = KvHedef;
@@ -719,6 +805,7 @@ void ATurHarita::KurKervan(ACity* InG)
 		Tx->SetWorldSize(34.f); Tx->SetTextRenderColor(FColor::Black);
 	}
 	G->ZOfs = 0.f;
+	AgacBitir();
 	LambaMat = Cast<UMaterialInstanceDynamic>(G->Mat(FLinearColor(0.95f, 0.88f, 0.7f), 1, 0.3f, 0.25f));
 	// performans (İstanbul ile aynı kural): uzak parçalar kırpılır, yassılar gölgesiz; türbinler ve kuleler her yerden görünür
 	// -KvYolDenet: asfaltın (ve kenar çizgisinin) üstünde duran nesneleri sayar; araç yüksekliğinde (0,2–4,5 m) olanlar kusurdur
@@ -761,6 +848,30 @@ void ATurHarita::KurKervan(ACity* InG)
 		}
 		UE_LOG(LogTemp, Warning, TEXT("KERVAN yol denetimi: %d nesne bakildi, %d tanesi asfaltta (0 olmali)"), Bak, Top);
 		for (const TPair<FString, int32>& Q : Say) UE_LOG(LogTemp, Warning, TEXT("KERVAN yol denetimi: %s x%d%s"), *Q.Key, Q.Value, *Yer1[Q.Key]);
+	}
+	// -KvSupur: tırın sürüşte sınanacağı yol kenarı nesneleri (yolun 16 m yakınında, tekerlek ile güverte üstü arasında duran, 3 m'den dar)
+	if (FParse::Param(FCommandLine::Get(), TEXT("KvSupur")))
+	{
+		KvKenar.Reset();
+		TArray<UInstancedStaticMeshComponent*> Hep; G->GetComponents(Hep); { TArray<UInstancedStaticMeshComponent*> B2; GetComponents(B2); Hep.Append(B2); }
+		for (UInstancedStaticMeshComponent* I : Hep)
+		{
+			if (!I || !I->GetStaticMesh()) continue;
+			const FBox Kb = I->GetStaticMesh()->GetBoundingBox();
+			for (int32 k = 0; k < I->GetInstanceCount(); ++k)
+			{
+				FTransform Tf; I->GetInstanceTransform(k, Tf, true);
+				const FBox Wb = Kb.TransformBy(Tf); const FVector Sb = Wb.GetSize() / 100.f; const FVector2D C(Wb.GetCenter().X / 100.f, Wb.GetCenter().Y / 100.f);
+				if (FMath::Max(Sb.X, Sb.Y) > 3.f) continue;
+				float En = 256.f; int32 J = -1; for (int32 j = 0; j < Ek.Num(); ++j) { const float D = FVector2D::DistSquared(Ek[j], C); if (D < En) { En = D; J = j; } }
+				if (J < 0 || Wb.Max.Z / 100.f - Ez[J] < 0.3f || Wb.Min.Z / 100.f - Ez[J] > 1.5f) continue;
+				bool bVar = false; for (FKvKenar& Q : KvKenar) if (FVector2D::DistSquared(Q.P, C) < 0.1f) { bVar = true; Q.Ust = FMath::Max(Q.Ust, (float)(Wb.Max.Z / 100.f - Ez[J])); break; }
+				if (!bVar) KvKenar.Add({ C, (float)FMath::Min(Sb.X, Sb.Y) * 0.5f, (float)(Wb.Max.Z / 100.f - Ez[J]), I->GetStaticMesh()->GetName() });
+			}
+		}
+		int32 Ic = 0, Kure = 0; for (const FKvKenar& Q : KvKenar) if (Supurulen(Q.P, Q.R)) { ++Ic; UE_LOG(LogTemp, Warning, TEXT("KERVAN supurme alanda: %s ust %.1f m, eksene %.1f m"), *Q.Ad, Q.Ust, EkUzak(Q.P)); }
+		for (const TPair<FString, UInstancedStaticMeshComponent*>& KV : G->Pools) { TArray<FString> Pr; KV.Key.ParseIntoArray(Pr, TEXT("|"), false); if (KV.Value && KV.Value->GetStaticMesh() == G->Sph && Pr.Num() > 5 && FMath::IsNearlyEqual(FCString::Atof(*Pr[5]), 0.92f, 0.005f)) Kure += KV.Value->GetInstanceCount(); }
+		UE_LOG(LogTemp, Warning, TEXT("KERVAN supurme: %d yol kenari nesnesi, %d tanesi suprulen alanda, kaydirilan %d, konmayan %d, kure yaprak %d"), KvKenar.Num(), Ic, SupKay, SupYok, Kure);
 	}
 	const int32 Uzak = bMob ? 70000 : 140000;
 	for (TPair<FString, UInstancedStaticMeshComponent*>& KV : G->Pools)

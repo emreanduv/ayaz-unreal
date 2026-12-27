@@ -30,7 +30,7 @@ const TCHAR* KvKalemAd(int32 K, bool bTr)
 void ATurHarita::KvKapiKur()
 {
 	// Klasik: kulübe 6,6 m sağda (2,6 × 2,8 × 2,6), bariyer gövdesi 5 m sağda, 9,9 m kol, "LİMAN ÇIKIŞ" levhası, görevli
-	float S = 0.f; const float Hs = 4.f + GKapiUzak; int32 i = 0;
+	float S = 0.f; const float Hs = KvBasS + GKapiUzak; int32 i = 0;
 	while (i + 2 < Dug.Num() && S + FVector2D::Distance(Dug[i].P, Dug[i + 1].P) < Hs) { S += FVector2D::Distance(Dug[i].P, Dug[i + 1].P); ++i; }
 	const FVector2D D = (Dug[i + 1].P - Dug[i].P).GetSafeNormal(), Rt = Sag(D), P = Dug[i].P + D * (Hs - S);
 	KapiS = Hs;
@@ -87,8 +87,10 @@ void ATurOyun::KvKapiSifirla()
 {
 	// Klasik portSetup: kariyerde 'kapiBekle', serbestte 'serbest'
 	KvPst = KvSeferN > 0 && Arac == 2 ? 1 : 0; bKvKapiAcik = bKvBelge = bKvKesif = bKvKesOk = false; KvKes.Reset(); KvKolA = 0.f; KvKapiUyT = 0.f; KvKapiDurN = 0;
-	KvEtutSifirla();
+	KvEtutSifirla(); KvDenemeSifirla();
 	if (H && H->KapiYazi) H->KapiYazi->SetText(FText::FromString(T(TEXT("LİMAN ÇIKIŞ"), TEXT("PORT EXIT"))));
+	if (H && H->GumrukYazi) H->GumrukYazi->SetText(FText::FromString(T(TEXT("GÜMRÜK MUAYENE"), TEXT("CUSTOMS INSPECTION"))));
+	if (H) H->GemiYukle(KvIs);
 	KvKapiKol(0.f);
 }
 
@@ -126,13 +128,13 @@ void ATurOyun::KvBelgeSatir(TArray<FString>& Sart, TArray<TPair<FString, double>
 	if (KvRapor::Agir(Tip.Get())) Sart.Add(T(TEXT("Hız: yerleşimde 30, dışında 50 km/sa."), TEXT("Speed: 30 km/h in built-up areas, 50 km/h outside.")));
 	for (const FKsSatir& Sr : GKsSatir)
 	{
-		if (Sr.N != i || Sr.Dil != (bTr ? 0 : 1)) continue;
+		if (KvDeneme() || Sr.N != i || Sr.Dil != (bTr ? 0 : 1)) continue;
 		const FString Et = GKsStr[Sr.Etiket];
 		if (Et == T(TEXT("Taşıma izni"), TEXT("Road permit"))) Sart.Add(T(TEXT("Yalnız gece taşınır (22:00–06:00), gece ücreti navlunda."), TEXT("Night moves only (22:00–06:00), night rate included.")));
 		if (Et == T(TEXT("Güvenlik refakati"), TEXT("Security escort"))) Sart.Add(T(TEXT("Önde {k} refakat eder, köy girişlerinde trafiği durdurur."), TEXT("{k} leads the convoy and holds traffic at village entries.")).Replace(TEXT("{k}"), GKsStr[Sr.Deger]));
 	}
 	KvRapor::FKalem L[KvRapor::KalemSay];
-	const int32 N = KvRapor::Masraf(KvUcret, Tip.Get(), true, L);
+	const int32 N = KvRapor::Masraf(KvUcret, Tip.Get(), true, L, !KvDeneme());
 	for (int32 k = 0; k < N; ++k) if (L[k].Ad <= KvRapor::Prot) Bedel.Add({ KvKalemAd(L[k].Ad, bTr), -L[k].Tl });
 }
 
@@ -210,7 +212,7 @@ void ATurHUD::BelgePaneli(ATurOyun* O, float W, float Hh)
 		};
 		for (const auto& Q : Bedel) { Top += Q.Value; Satir(Q.Key, TEXT("-") + ATurOyun::KvTl(Q.Value), Sol, Neg); }
 		Satir(O->T(TEXT("Toplam"), TEXT("Total")), ATurOyun::KvTl(Top), Beyaz, Beyaz);
-		Yk += 16.f * S; const float Dh = DugY(74.f, 0.9f);
+		Yk += 16.f * S; const float Dh = FMath::Max(DugY(74.f, 0.9f), DokunBoy() - 12.f * S);
 		if (O->KvEtutVar())
 		{
 			int32 Ac = 0; for (const ATurOyun::FKvYolEngel& E : O->KvEt) Ac += O->KvEtutAcik(E) && !O->KvEtutGizli(E);
