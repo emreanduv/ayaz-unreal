@@ -1,4 +1,8 @@
 #include "Direksiyon.h"
+#include "Titresim.h"
+#include "Misc/Parse.h"
+#include "Misc/CommandLine.h"
+#include "HAL/FileManager.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Misc/FileHelper.h"
@@ -7,7 +11,20 @@
 
 namespace { constexpr float GEnCok = 135.f, GOrta = 0.26f; }   // Klasik MAX, ortalanma süresi
 
-FBox2D FDireksiyon::R(float Hv, float Wv) { const float S = Olcek(Hv, Wv), B = 377.f * S, M = 28.f * S; return FBox2D(FVector2D(M, Hv - M - B), FVector2D(M + B, Hv - M)); }   // Klasik 136 px (yatay telefon)
+FString FDireksiyon::AyarYolu()
+{
+	// kendi kendine gezen denemeler (-autoshot, -KvTusDene …) ayrı ve her açılışta boş dosyayla çalışır: deneyenin ayarları ezilmez (kayıt da kervan_oto.sav'a yazılır)
+	static const FString Yol = []()
+	{
+		FString X; const TCHAR* K = FCommandLine::Get(); const bool bDene = FParse::Value(K, TEXT("autoshot="), X) || FParse::Param(K, TEXT("KvTusDene")) || FParse::Param(K, TEXT("KvDugmeDene")) || FParse::Param(K, TEXT("KvArayuz"));
+		const FString Y = FPaths::Combine(FPaths::ProjectSavedDir(), bDene ? TEXT("ayar_oto.sav") : TEXT("ayar.sav"));
+		if (bDene) IFileManager::Get().Delete(*Y, false, false, true); return Y;
+	}();
+	return Yol;
+}
+
+float FDireksiyon::AltBosluk(float Hv, float Wv, float Birim) { const float P = Titresim::AltPay(), M = Birim * Olcek(Hv, Wv); return P > 0.f ? FMath::Max(M, Hv * (P + 2.f / 375.f)) : M; }
+FBox2D FDireksiyon::R(float Hv, float Wv) { const float S = Olcek(Hv, Wv), M = 28.f * S, Bs = AltBosluk(Hv, Wv, 28.f), B = 377.f * S - (Bs - M) * 0.5f, Al = Hv - Bs; return FBox2D(FVector2D(M, Al - B), FVector2D(M + B, Al)); }   // Klasik 136 px (yatay telefon)
 
 void FDireksiyon::Dokun(int32 Parmak, const FVector2D& P, bool bYeni, float Hv, float Wv)
 {
@@ -32,7 +49,7 @@ int32 FDireksiyon::AyarTip()
 {
 	// ATurOyun::AyarKaydet'in yazdığı satır: "ayar1 …", 13. alan direksiyon türü
 	FString S; TArray<FString> P;
-	if (!FFileHelper::LoadFileToString(S, *FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")))) return 2;
+	if (!FFileHelper::LoadFileToString(S, *FDireksiyon::AyarYolu())) return 2;
 	S.ParseIntoArrayWS(P);
 	return P.Num() > 14 && P[0] == TEXT("ayar1") ? FMath::Clamp(FCString::Atoi(*P[13]), 0, 2) : 2;
 }

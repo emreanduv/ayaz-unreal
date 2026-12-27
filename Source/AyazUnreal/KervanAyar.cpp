@@ -182,15 +182,15 @@ void ATurOyun::VeriSil()
 	// Klasik eraseData: kazanç, seferler ve ayarlar silinir. Dil ve öbür bölümün (İstanbul Turu) kayıtları kalır.
 	KvBitti.Reset(); KvPara = 0; KvKm = 0.f; KvMontK = 0; KvEtutM = 0; bKvDs = false; for (float& E : KvEnIyi) E = 0.f;
 	bSes = bTelsiz = bRadyo = bHis = bEfekt = true; YaziB = 0; FmSes = 1.f; GrafikB = 0; KvTema = 0; KvDirTip = 2; KvBoy = bOto ? 1 : 2; bKvSerit = bKvLimitle = bKvDestekIpucu = false;
-	IFileManager::Get().Delete(*KvKayitYolu()); IFileManager::Get().Delete(*FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("ayar.sav")));
+	IFileManager::Get().Delete(*KvKayitYolu()); IFileManager::Get().Delete(*FDireksiyon::AyarYolu());
 	AyTaslak.Reset(); SesUygula(); GrafikUygula(); AyarKaydet();
 	Mola = 0; Menuye();
 }
 
 void ATurOyun::GrafikUygula()
 {
-	if (GrTaban < 0) { GrAna = Scalability::GetQualityLevels(); GrTaban = FMath::Clamp(GrAna.ShadowQuality, 0, 4); GrOto = FMath::Clamp(GrTaban, 1, 3); if (GrafikB == 0) return; }
-	const int32 Kd = GrafikB == 0 ? GrOto : GrafikB;   // 1 Düşük, 2 Orta, 3 Yüksek; çözünürlük kademenin içinde
+	if (GrTaban < 0) { GrAna = Scalability::GetQualityLevels(); GrTaban = FMath::Clamp(GrAna.ShadowQuality, 0, 4); GrOto = FMath::Clamp(GrTaban, 1, 3); if (H) H->LambaKademe = GrOto; if (GrafikB == 0) return; }
+	const int32 Kd = GrafikB == 0 ? GrOto : GrafikB; if (H) H->LambaKademe = Kd;   // 1 Düşük, 2 Orta, 3 Yüksek; çözünürlük kademenin içinde
 	const bool bTaban = GrafikB == 0 && GrOto == FMath::Clamp(GrTaban, 1, 3);
 	Scalability::FQualityLevels Q = GrAna;
 	if (!bTaban) { Q.SetFromSingleQualityLevel(Kd); Q.ResolutionQuality = Kd == 1 ? 60.f : Kd == 2 ? 80.f : 100.f; }
@@ -263,12 +263,12 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 		Yard.Add({ -406, M(TEXT("Verilerimi sil"), TEXT("Erase my data")), M(TEXT("Kazanç, sefer ve ayarlar silinir."), TEXT("Earnings, trips and settings are erased.")), { bEmin ? M(TEXT("Emin misin? Tekrar dokun"), TEXT("Sure? Tap again")) : M(TEXT("Sil"), TEXT("Delete")) } });
 	}
 
-	O->DugmeR.Reset(); O->DugmeId.Reset();
+	O->DugmeR.Reset(); O->DugmeId.Reset(); O->AyKesik.Reset();
 	DrawRect(FLinearColor(0.f, 0.03f, 0.08f, 0.66f), 0, 0, W, Hh);
 	const FLinearColor Zemin(0.025f, 0.045f, 0.05f, 1.f);
 	const float Pw = FMath::Min(W - 24.f * S, (O->bDokunmatik ? 1800.f : 1360.f) * S), Px = (W - Pw) * 0.5f, Pad = 28.f * S, X0 = Px + Pad, Iw = Pw - Pad * 2.f - 14.f * S;
 	const float Ob = 0.7f, Oa = 0.6f, Dh = FMath::Max(Yuk(Ob, true) * (bDokun ? 1.7f : 1.5f), 52.f * S), Gp = 10.f * S;
-	const float Bh = FMath::Max(Yuk(1.1f, true), Dh) + 28.f * S, Ah = Dh + 28.f * S, Cy0 = Bh, Cy1 = Hh - Ah;
+	const float Bh = FMath::Max(FMath::Max(Yuk(1.1f, true), Dh) + 28.f * S, DokunBoy()), Ah = FMath::Max(Dh + 28.f * S, DokunBoy()), Cy0 = Bh, Cy1 = Hh - Ah;
 	DrawRect(Zemin, Px, 0, Pw, Hh);
 	TArray<ATurOyun::FAyOge> Og; Og.AddDefaulted_GetRef().Id = { 91 };
 	auto Hap = [&](int32 Id, float X, float Yy, float G, const FString& E, bool bSec, bool bAktif, const FLinearColor& Rk, float U0, float U1)
@@ -284,7 +284,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 		if (bAcik && bSec) { TGuardValue<bool> Tg(bAcik, false); DrawRect(FLinearColor::FromSRGBColor(Rk.R > Rk.G ? FColor(244, 205, 198) : FColor(186, 222, 188)), X + Kn, Yy + Kn, G - Kn * 2.f, Dh - Kn * 2.f); }   // açık temada seçili düğme dolu yeşil görünsün
 		if (Yy + Dh > U0 && Yy < U1) Y(E, X + G * 0.5f, Yy + (Dh - Yuk(Ob, true)) * 0.5f, Ob, bAktif ? Beyaz : FLinearColor(0.6f, 0.65f, 0.63f), true, true, G - 16.f * S);
 		const float A = FMath::Max(Yy, U0), B = FMath::Min(Yy + Dh, U1);
-		if (bAktif && B - A > Dh * 0.4f) { O->DugmeR.Add(FBox2D(FVector2D(X, A), FVector2D(X + G, B))); O->DugmeId.Add(Id); }
+		if (bAktif && B - A > Dh * 0.4f) { if (B - A < Dh - 0.5f) O->AyKesik.Add(Id); O->DugmeR.Add(FBox2D(FVector2D(X, A), FVector2D(X + G, B))); O->DugmeId.Add(Id); }
 	};
 	float Yk = Cy0 + 6.f * S - O->AyKay; const float Bas0 = Yk;
 	auto Grup = [&](const FString& Ad, const TArray<FAySatir>& L)
@@ -297,13 +297,13 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 		{
 			const bool bEylem = R.K < 0; const int32 Sim = bEylem ? -1 : O->AyarOku(R.K); const int32* Ts = bEylem ? nullptr : O->AyTaslak.Find(R.K);
 			const int32 Sc = Ts ? *Ts : Sim; const bool bDeg = Ts && *Ts != Sim;
-			TArray<float> G; float Top = 0.f; for (const FString& E : R.Sec) { G.Add(FMath::Min(Gn(E, Ob, true) + 34.f * S, Iw)); Top += G.Last() + Gp; } Top -= Gp;
+			TArray<float> G; float Top = 0.f; for (const FString& E : R.Sec) { G.Add(FMath::Min(FMath::Max(Gn(E, Ob, true) + 34.f * S, DokunBoy() - Gp), Iw)); Top += G.Last() + Gp; } Top -= Gp;
 			const bool bYan = Iw - Top - 24.f * S > Iw * 0.36f; const float Tg = bYan ? Iw - Top - 24.f * S : Iw;
 			const TArray<FString> Bs = Sar(R.Bas, Tg, Ob, true), Ac = Sar(R.Acik, Tg, Oa);
 			const float Yz = Bs.Num() * Yuk(Ob, true) + Ac.Num() * Yuk(Oa);
 			// haplar sığmazsa alt satıra kırılır
-			TArray<FVector2D> Yer; float Hx = bYan ? X0 + Iw - Top : X0, Hy = bYan ? 0.f : Yz + 8.f * S; for (float g : G) { if (!bYan && Yer.Num() && Hx + g > X0 + Iw) { Hx = X0; Hy += Dh + Gp; } Yer.Add(FVector2D(Hx, Hy)); Hx += g + Gp; }
-			const float Rh = (bYan ? FMath::Max(Yz, Dh) : Hy + Dh) + 22.f * S;
+			TArray<FVector2D> Yer; float Hx = bYan ? X0 + Iw - Top : X0, Hy = bYan ? 0.f : Yz + 8.f * S; for (float g : G) { if (!bYan && Yer.Num() && Hx + g > X0 + Iw) { Hx = X0; Hy += FMath::Max(Dh + Gp, DokunBoy()); } Yer.Add(FVector2D(Hx, Hy)); Hx += g + Gp; }
+			const float Rh = FMath::Max((bYan ? FMath::Max(Yz, Dh) : Hy + Dh) + 22.f * S, DokunBoy());
 			{
 				ATurOyun::FAyOge& Oe = Og.AddDefaulted_GetRef(); Oe.Y0 = Yk - Bas0; Oe.Y1 = Yk - Bas0 + Rh; Oe.Sec = bEylem ? 0 : FMath::Clamp(Sc, 0, R.Sec.Num() - 1);
 				for (int32 k = 0; k < R.Sec.Num(); ++k) Oe.Id.Add(bEylem ? -R.K : 200 + R.K * 10 + k);
@@ -339,6 +339,8 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	const FString Kd = M(TEXT("Değişiklikleri kaydet"), TEXT("Save changes")), Vz = M(TEXT("Vazgeç"), TEXT("Discard"));
 	const float Kdg = Gn(Kd, Ob, true) + 40.f * S, Vzg = Gn(Vz, Ob, true) + 40.f * S, By = Cy1 + (Ah - Dh) * 0.5f, Bx = Px + Pw - Pad - Kdg;
 	Hap(402, Bx, By, Kdg, Kd, N > 0, N > 0 && !O->bAySoru, Yesil, 0.f, Hh); Hap(401, Bx - Gp - Vzg, By, Vzg, Vz, false, N > 0 && !O->bAySoru, Yesil, 0.f, Hh);
+	// başlık ve alt çubuk boydan boya düğmenindir: altından kayan satırlar oraya taşmaz
+	if (O->bDokunmatik) for (int32 i = 0; i < O->DugmeId.Num(); ++i) { FBox2D& Q = O->DugmeR[i]; if (O->DugmeId[i] == 91) { Q.Min.Y = 0.0; Q.Max.Y = Cy0; } else if (O->DugmeId[i] == 401 || O->DugmeId[i] == 402) { Q.Min.Y = Cy1; Q.Max.Y = Hh; } }
 	const FString Dr = N ? FString::Printf(TEXT("%d%s"), N, bT ? TEXT(" değişiklik kaydedilmedi") : TEXT(" unsaved change(s)")) : O->AySonuc > 0.f ? M(TEXT("Ayarlar kaydedildi"), TEXT("Settings saved")) : M(TEXT("Kaydedilmemiş değişiklik yok"), TEXT("No unsaved changes"));
 	Y(Dr, X0, Cy1 + (Ah - Yuk(Ob)) * 0.5f, Ob, N ? FLinearColor(1.f, 0.62f, 0.3f) : O->AySonuc > 0.f ? Yesil : Sol, false, false, Bx - Gp * 2.f - Vzg - X0);
 	if (N > 0) { ATurOyun::FAyOge& Oe = Og.AddDefaulted_GetRef(); Oe.Id = { 401, 402 }; Oe.Sec = 1; }

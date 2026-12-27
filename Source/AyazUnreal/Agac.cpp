@@ -255,6 +255,7 @@ void ATurHarita::AgacBitir()
 	UTexture2D* Dr = DokuYap(Dk.P, false); UTexture2D* Do = DokuYap(Dk.P, true); if (!Dr || !Do) { Hepsi(); return; }
 	UMaterialInstanceDynamic* Yp = UMaterialInstanceDynamic::Create(My, this);
 	Yp->SetTextureParameterValue(TEXT("Diff"), Dr); Yp->SetTextureParameterValue(TEXT("Alpha"), Do); Yp->SetScalarParameterValue(TEXT("Rough"), 0.75f); YaprakM = Yp; YaprakIsik();
+	if (float Gv = 0.f; !My->GetScalarParameterValue(FHashedMaterialParameterInfo(TEXT("Gecir")), Gv)) UE_LOG(LogTemp, Error, TEXT("AGAC: M_DogaYaprak ESKI, Gecir ayari yok; golgedeki selvi siyah kalir. Tools/make_chars.py yeniden calistirilmali"));
 	UTexture* Kd = LoadObject<UTexture>(nullptr, TEXT("/Game/Gen/Doga/Tex/T_island_tree_02_branches_diff_1k.T_island_tree_02_branches_diff_1k"));
 	UTexture* Kn = LoadObject<UTexture>(nullptr, TEXT("/Game/Gen/Doga/Tex/T_island_tree_02_branches_nor_gl_1k.T_island_tree_02_branches_nor_gl_1k"));
 	const FLinearColor Ton[4] = { FLinearColor(1.5f, 1.45f, 1.3f), FLinearColor(0.8f, 0.7f, 0.6f), FLinearColor(1.1f, 0.8f, 0.6f), FLinearColor(0.7f, 0.6f, 0.55f) };
