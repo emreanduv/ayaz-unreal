@@ -349,7 +349,7 @@ void ATurHUD::AyarPaneli(ATurOyun* O, float W, float Hh)
 	Y(Dr, X0, Cy1 + (Ah - Yuk(Ob)) * 0.5f, Ob, N ? FLinearColor(1.f, 0.62f, 0.3f) : O->AySonuc > 0.f ? Yesil : Sol, false, false, Bx - Gp * 2.f - Vzg - X0);
 	if (N > 0) { ATurOyun::FAyOge& Oe = Og.AddDefaulted_GetRef(); Oe.Id = { 401, 402 }; Oe.Sec = 1; }
 	if (O->bAySoru) { Og.Reset(); ATurOyun::FAyOge& Oe = Og.AddDefaulted_GetRef(); Oe.Id = { 403, 404 }; Oe.Sec = 1; }
-	O->AyOge = Og; O->AyGor = Ch - 12.f * S;
+	O->AyOge = Og; O->AyGor = Ch - 12.f * S; O->AyUst = Cy0; O->AyAlt = Cy1;
 	if (!O->bAySoru) return;
 	// kaydetmeden çıkış sorusu: Kaydet öne seçili; Esc soruyu kapatır, Ayarlar'da kalınır
 	O->DugmeR.Reset(); O->DugmeId.Reset();

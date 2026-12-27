@@ -10,7 +10,7 @@ void ATurOyun::DugmeDene()
 		// Ayarlar listesi baştan sona 9 piksel adımla kayar, beş yazı boyu ve iki dil; 44 noktadan küçük dokunma alanı BoyBak'ta "YAZI SORUN" diye düşer
 		static int32 A = 0, Say = 0; static float Kay = 0.f;
 		if (Mola != 2) { Bas(1); Bas(90); return; }
-		if (A >= 10) { UE_LOG(LogTemp, Warning, TEXT("AYARKAYDIR bitti: %d konum"), Say); FPlatformMisc::RequestExit(false, TEXT("ayarkaydir")); return; }
+		if (A >= 10) { UE_LOG(LogTemp, Warning, TEXT("AYARKAYDIR bitti: %d konum, listeden tasan %d (0 olmali)"), Say, AyTasan); FPlatformMisc::RequestExit(false, TEXT("ayarkaydir")); return; }
 		YaziB = A % 5; bTr = A < 5; AyKay = Kay; ++Say; Kay += 9.f;
 		if (Kay == 45.f) Foto(*FString::Printf(TEXT("ayar_y%d_%s"), YaziB, bTr ? TEXT("tr") : TEXT("en")));
 		if (Kay > AyKayMax + 9.f && Kay > 60.f) { Kay = 0.f; ++A; }
